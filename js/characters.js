@@ -311,14 +311,20 @@
         const cx = 64, cy = -86;
         const sep = (1 - m) * 52;
         ctx.globalCompositeOperation = "lighter";
-        ctx.fillStyle = "#00b0ff";
-        ctx.fillRect(Math.round(cx - sep - 12), Math.round(cy - sep * 0.4 - 12), 24, 24);
-        ctx.fillStyle = "#ff1744";
-        ctx.fillRect(Math.round(cx + sep - 12), Math.round(cy + sep * 0.4 - 12), 24, 24);
+        ctx.fillStyle = "rgba(0, 176, 255, 0.85)";
+        ctx.beginPath(); ctx.arc(cx - sep, cy - sep * 0.4, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#e1f5fe";
+        ctx.beginPath(); ctx.arc(cx - sep, cy - sep * 0.4, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(255, 23, 68, 0.85)";
+        ctx.beginPath(); ctx.arc(cx + sep, cy + sep * 0.4, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffebee";
+        ctx.beginPath(); ctx.arc(cx + sep, cy + sep * 0.4, 7, 0, Math.PI * 2); ctx.fill();
         if (m > 0.65) {
-          const sz = Math.round((m - 0.65) * 160);
-          ctx.fillStyle = "#d500f9";
-          ctx.fillRect(Math.round(cx - sz * 0.5), Math.round(cy - sz * 0.5), sz, sz);
+          const r = (m - 0.65) * 95;
+          ctx.fillStyle = "rgba(213, 0, 249, 0.82)";
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(cx, cy, r * 0.48, 0, Math.PI * 2); ctx.fill();
         }
       }
 
@@ -327,13 +333,6 @@
         ctx.globalCompositeOperation = "lighter";
         ctx.fillStyle = "rgba(255, 214, 0, 0.72)";
         ctx.beginPath(); ctx.arc(28 + Math.sin(t) * 8, -86 + Math.cos(t) * 8, 3.5, 0, Math.PI * 2); ctx.fill();
-      } else if (charId === "gojo") {
-        ctx.globalCompositeOperation = "lighter";
-        ctx.strokeStyle = "rgba(0, 229, 255, 0.22)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(0, -92, 66 + Math.sin(t * 0.15) * 4, 0, Math.PI * 2);
-        ctx.stroke();
       }
 
       if (charId === "deku" || charId === "sasuke" || charId === "yuji" || awakened || isCharging) {
