@@ -249,19 +249,177 @@
     const p = new Image(); p.src = c.portraitSrc; PORTRAITS[c.id] = p;
   });
 
-  function drawPixelAura(ctx, t, color, coreColor, height, intensity = 1) {
+  function drawAnimeAura(ctx, t, color, coreColor, height, intensity = 1) {
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    const px = 4;
-    for (let i = 0; i < 16; i++) {
-      const seed = Math.floor(t / 2) * 7 + i * 29;
-      const rx = Math.round((Math.sin(seed * 1.3) * 56) / px) * px;
-      const ry = -Math.round(((t * 5 + i * 23) % (height * 0.95)) / px) * px;
-      const sz = (i % 3 === 0 ? 3 : 2) * px;
-      ctx.globalAlpha = 0.55 * intensity;
-      ctx.fillStyle = i % 3 === 0 ? "#ffffff" : i % 2 === 0 ? coreColor : color;
-      ctx.fillRect(rx - sz * 0.5, ry - sz, sz, sz * 1.8);
+    const h = height || 175;
+    const pulse = 1 + Math.sin(t * 0.34) * 0.065;
+    const baseW = 54 * pulse * (0.92 + intensity * 0.14);
+    const peakH = (h + 28) * (0.94 + intensity * 0.1);
+
+    // 1) Ground Ki Shockwave Rings (expanding pulsing ellipses beneath feet)
+    for (let r = 0; r < 2; r++) {
+      const phase = ((t * 0.045 + r * 0.5) % 1);
+      const rx = 28 + phase * (58 * intensity);
+      const ry = 8 + phase * (16 * intensity);
+      ctx.globalAlpha = (1 - phase) * 0.52 * intensity;
+      ctx.strokeStyle = r === 0 ? color : coreColor;
+      ctx.lineWidth = 3.2 - phase * 2.0;
+      ctx.beginPath();
+      ctx.ellipse(0, -3, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
     }
+
+    // 2) Soft Radial Aura Halo Glow behind fighter
+    const halo = ctx.createRadialGradient(0, -h * 0.48, 12, 0, -h * 0.48, peakH * 0.66);
+    halo.addColorStop(0, coreColor);
+    halo.addColorStop(0.45, color);
+    halo.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.globalAlpha = 0.28 * intensity;
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.ellipse(0, -h * 0.48, baseW * 1.35, peakH * 0.62, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3) Multi-Layer Sculpted Blazing Anime Flame Silhouette (Outer -> Mid -> Inner White-Hot Core)
+    const layers = [
+      { wScale: 1.18, hScale: 1.04, col: color, alpha: 0.34 * intensity, freq: 0.26, phase: 0 },
+      { wScale: 0.88, hScale: 0.96, col: coreColor, alpha: 0.44 * intensity, freq: 0.38, phase: 2.1 },
+      { wScale: 0.58, hScale: 0.84, col: "#ffffff", alpha: 0.26 * intensity, freq: 0.48, phase: 4.3 },
+    ];
+    for (let l = 0; l < layers.length; l++) {
+      const L = layers[l];
+      const lw = baseW * L.wScale;
+      const lh = peakH * L.hScale;
+      const grad = ctx.createLinearGradient(0, 4, 0, -lh);
+      grad.addColorStop(0, L.col);
+      grad.addColorStop(0.65, L.col);
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.globalAlpha = L.alpha;
+      ctx.fillStyle = grad;
+
+      const segs = 12;
+      ctx.beginPath();
+      ctx.moveTo(-lw * 0.72, 2);
+      // Left ascending flame edge
+      for (let i = 1; i <= segs; i++) {
+        const p = i / segs;
+        const taper = Math.sin(p * Math.PI * 0.88 + 0.22);
+        const lick = Math.sin(t * L.freq - p * 9.5 + L.phase) * (8 + p * 7) +
+                     Math.cos(t * (L.freq * 1.6) - p * 16 + L.phase) * 4;
+        const px = -lw * taper + lick * (0.4 + p * 0.6);
+        const py = -p * lh;
+        ctx.lineTo(px, py);
+      }
+      // Blazing jagged crown tip
+      const tipSway = Math.sin(t * (L.freq * 1.4) + L.phase) * 9;
+      ctx.lineTo(tipSway, -lh - 14 - Math.sin(t * 0.5 + L.phase) * 8);
+      // Right descending flame edge
+      for (let i = segs; i >= 1; i--) {
+        const p = i / segs;
+        const taper = Math.sin(p * Math.PI * 0.88 + 0.22);
+        const lick = Math.sin(t * L.freq - p * 9.5 + L.phase + 1.7) * (8 + p * 7) +
+                     Math.cos(t * (L.freq * 1.6) - p * 16 + L.phase + 0.9) * 4;
+        const px = lw * taper + lick * (0.4 + p * 0.6);
+        const py = -p * lh;
+        ctx.lineTo(px, py);
+      }
+      ctx.lineTo(lw * 0.72, 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 4) Tapered Rising Energy Wisps & Glowing Embers (sleek anime streaks, zero boxy rectangles!)
+    for (let i = 0; i < 10; i++) {
+      const p = ((t * 0.042 + i * 0.13) % 1);
+      const side = (i % 2 === 0 ? 1 : -1);
+      const sx = side * (16 + ((i * 19) % 44)) + Math.sin(t * 0.22 + i) * 7;
+      const sy = -p * (h + 36);
+      const len = 18 + (1 - p) * 26;
+      const w = 1.6 + (1 - p) * 2.8;
+      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.72 * intensity;
+      ctx.fillStyle = i % 3 === 0 ? "#ffffff" : (i % 2 === 0 ? coreColor : color);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - len);
+      ctx.quadraticCurveTo(sx + w, sy - len * 0.35, sx, sy);
+      ctx.quadraticCurveTo(sx - w, sy - len * 0.35, sx, sy - len);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawFrontAuraStreams(ctx, t, color, coreColor, height, intensity = 1) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const h = height || 175;
+    for (let i = 0; i < 4; i++) {
+      const p = ((t * 0.052 + i * 0.27) % 1);
+      const sx = Math.sin(i * 2.3 + t * 0.08) * 34;
+      const sy = -10 - p * (h * 0.85);
+      const len = 20 + (1 - p) * 22;
+      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.42 * intensity;
+      ctx.fillStyle = i % 2 === 0 ? "#ffffff" : coreColor;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - len);
+      ctx.quadraticCurveTo(sx + 3.2, sy - len * 0.4, sx, sy);
+      ctx.quadraticCurveTo(sx - 3.2, sy - len * 0.4, sx, sy - len);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawGuardBarrier(ctx, t, themeColor, guardTimer) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const isParryWindow = (guardTimer || 0) > 0;
+    const primary = isParryWindow ? "#ffe066" : (themeColor || "#00e5ff");
+    const core = isParryWindow ? "#ffffff" : "#b8faff";
+    const cx = 14;
+    const cy = -88;
+    const rx = isParryWindow ? 52 : 46;
+    const ry = isParryWindow ? 74 : 68;
+    const pulse = Math.sin(t * 0.35) * 2.5;
+
+    // 1) Translucent Curved Energy Dome Fill in front of the fighter
+    const grad = ctx.createRadialGradient(cx + rx * 0.65, cy, 4, cx + 10, cy, ry);
+    grad.addColorStop(0, core);
+    grad.addColorStop(0.42, primary);
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.globalAlpha = isParryWindow ? 0.42 : 0.24;
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx + pulse, ry + pulse, 0, -Math.PI * 0.46, Math.PI * 0.46);
+    ctx.quadraticCurveTo(cx + 12, cy, cx + Math.cos(-Math.PI * 0.46) * (rx + pulse), cy + Math.sin(-Math.PI * 0.46) * (ry + pulse));
+    ctx.closePath();
+    ctx.fill();
+
+    // 2) Outer Luminous Crescent Arc
+    ctx.globalAlpha = isParryWindow ? 0.95 : 0.78;
+    ctx.strokeStyle = primary;
+    ctx.lineWidth = isParryWindow ? 6 : 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx + pulse, ry + pulse, 0, -Math.PI * 0.44, Math.PI * 0.44);
+    ctx.stroke();
+
+    // 3) Inner Crisp White-Hot Energy Rim
+    ctx.globalAlpha = isParryWindow ? 0.95 : 0.65;
+    ctx.strokeStyle = core;
+    ctx.lineWidth = isParryWindow ? 2.6 : 1.8;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx - 4 + pulse, ry - 5 + pulse, 0, -Math.PI * 0.38, Math.PI * 0.38);
+    ctx.stroke();
+
+    // 4) Subtle Floating Energy Ripple Rings on Shield Impact Face
+    const rip = (t * 0.08) % 1;
+    ctx.globalAlpha = (1 - rip) * (isParryWindow ? 0.75 : 0.42);
+    ctx.strokeStyle = core;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(cx + rx * 0.78, cy, 5 + rip * 14, 12 + rip * 34, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
     ctx.restore();
   }
 
@@ -269,10 +427,11 @@
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     ctx.strokeStyle = color;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = "round";
     const seed = Math.floor(t / 3) * 17;
     for (let b = 0; b < 3; b++) {
-      const bx = Math.round(Math.sin(seed + b * 2.1) * 44);
+      const bx = Math.round(Math.sin(seed + b * 2.1) * 42);
       const by = -20 - ((seed * 3 + b * 41) % Math.round(height * 0.7));
       ctx.beginPath();
       ctx.moveTo(bx, by);
@@ -283,17 +442,19 @@
     ctx.restore();
   }
 
-  function drawCharacterSprite(ctx, charId, x, y, facing, state, animTick, awakened, tintOverride, poseTag, stateProgress) {
+  function drawCharacterSprite(ctx, charId, x, y, facing, state, animTick, awakened, tintOverride, poseTag, stateProgress, guardTimer) {
     const charData = CHARACTERS.find((c) => c.id === charId) || CHARACTERS[0];
     const t = animTick || 0;
     const isCharging = state === "charge";
     const isGuarding = state === "guard";
+    const hasAura = !tintOverride && (isCharging || awakened || state === "ult");
+    const auraIntensity = state === "ult" ? 1.32 : isCharging ? 1.08 : 0.88;
+    const auraCol = awakened ? charData.awakenedColor : charData.themeColor;
 
-    if (!tintOverride && (isCharging || awakened || state === "ult")) {
+    if (hasAura) {
       ctx.save();
       ctx.translate(Math.round(x), Math.round(y));
-      const auraCol = awakened ? charData.awakenedColor : charData.themeColor;
-      drawPixelAura(ctx, t, auraCol, charData.accentColor, charData.targetHeight, state === "ult" ? 1.35 : 1.0);
+      drawAnimeAura(ctx, t, auraCol, charData.accentColor, charData.targetHeight, auraIntensity);
       ctx.restore();
     }
 
@@ -305,6 +466,10 @@
       ctx.save();
       ctx.translate(Math.round(x), Math.round(y));
       ctx.scale(facing, 1);
+
+      if (hasAura) {
+        drawFrontAuraStreams(ctx, t, auraCol, charData.accentColor, charData.targetHeight, auraIntensity);
+      }
 
       if (poseTag === "gojo_domain" && stateProgress > 0.32 && stateProgress < 0.7) {
         const m = (stateProgress - 0.32) / 0.38;
@@ -345,12 +510,7 @@
       }
 
       if (isGuarding) {
-        ctx.globalCompositeOperation = "lighter";
-        ctx.strokeStyle = "#00e5ff";
-        ctx.lineWidth = 4;
-        ctx.strokeRect(24, -140, 12, 118);
-        ctx.fillStyle = "rgba(0, 229, 255, 0.25)";
-        ctx.fillRect(24, -140, 12, 118);
+        drawGuardBarrier(ctx, t, charData.themeColor, guardTimer);
       }
       ctx.restore();
     }

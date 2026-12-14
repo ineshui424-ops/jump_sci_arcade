@@ -1249,10 +1249,10 @@
       if (this.invulnTimer > 0 && this.invulnTimer % 4 < 2 && this.state !== "ult") {
         ctx.save();
         ctx.globalAlpha = 0.55;
-        window.drawCharacterSprite(ctx, this.char.id, this.x, this.y, this.facing, this.state, this.animTick, this.awakenedTimer > 0, null, this.poseTag, prog);
+        window.drawCharacterSprite(ctx, this.char.id, this.x, this.y, this.facing, this.state, this.animTick, this.awakenedTimer > 0, null, this.poseTag, prog, this.guardTimer);
         ctx.restore();
       } else {
-        window.drawCharacterSprite(ctx, this.char.id, this.x, this.y, this.facing, this.state, this.animTick, this.awakenedTimer > 0, null, this.poseTag, prog);
+        window.drawCharacterSprite(ctx, this.char.id, this.x, this.y, this.facing, this.state, this.animTick, this.awakenedTimer > 0, null, this.poseTag, prog, this.guardTimer);
       }
 
       const topY = this.y - (this.char.targetHeight || 175) - 18;
