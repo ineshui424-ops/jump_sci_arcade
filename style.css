@@ -530,19 +530,20 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
+  gap: 6px;
+  min-height: 0;
 }
 
 .roster-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
+  gap: 6px;
 }
 
 .anime-col {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .anime-col-header {
@@ -550,7 +551,7 @@ html, body {
   font-size: 11px;
   font-weight: 900;
   letter-spacing: 1px;
-  padding: 3px 4px;
+  padding: 2px 4px;
   border-radius: 4px;
   color: #fff;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
@@ -558,7 +559,7 @@ html, body {
 
 .roster-card {
   position: relative;
-  height: 98px;
+  height: 82px;
   border-radius: 7px;
   overflow: hidden;
   cursor: pointer;
@@ -651,26 +652,26 @@ html, body {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 6px 10px;
 }
 
 .stage-picker-title {
   font-size: 12px;
   font-weight: 900;
   color: var(--accent-gold);
-  margin-bottom: 8px;
+  margin-bottom: 5px;
   letter-spacing: 2px;
 }
 
 .stage-buttons {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: 5px;
 }
 
 .stage-btn {
   position: relative;
-  height: 50px;
+  height: 44px;
   border-radius: 7px;
   overflow: hidden;
   border: 2px solid rgba(255, 255, 255, 0.22);
@@ -680,7 +681,7 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 5px 8px;
+  padding: 4px 8px;
   text-align: left;
   color: #fff;
   transition: all 0.16s ease;
@@ -724,7 +725,12 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+}
+
+.fight-btn {
+  padding: 8px 42px !important;
+  min-width: 260px;
 }
 
 .step-hint {
@@ -1296,27 +1302,89 @@ body.touch-mode .quick-keys {
   box-shadow: 0 0 22px rgba(0, 229, 255, 0.85);
 }
 
-.t-dir {
-  width: 88px;
-  height: 88px;
-  font-size: 32px;
-  border-radius: 22px;
-  border-color: rgba(0, 229, 255, 0.55);
+.touch-dpad-cross {
+  display: grid;
+  grid-template-columns: 74px 74px 74px;
+  grid-template-rows: 70px 70px 70px;
+  gap: 6px;
+  align-items: center;
+  justify-items: center;
+  padding: 6px;
+  background: rgba(8, 6, 14, 0.36);
+  border-radius: 26px;
+  border: 1.5px solid rgba(255, 213, 79, 0.25);
+  touch-action: none;
 }
 
-.t-jump, .t-guard {
-  width: 88px;
-  height: 54px;
+.t-cross {
+  width: 72px;
+  height: 68px;
   border-radius: 16px;
-  font-size: 18px;
+  font-size: 26px;
+  line-height: 1;
 }
 
-.t-jump {
-  border-color: rgba(128, 243, 255, 0.55);
+.t-cross small {
+  font-size: 11px;
+  margin-top: 2px;
 }
 
-.t-guard {
-  border-color: rgba(255, 212, 59, 0.55);
+.t-up {
+  grid-column: 2;
+  grid-row: 1;
+  border-color: rgba(128, 243, 255, 0.65);
+}
+
+.t-left-btn {
+  grid-column: 1;
+  grid-row: 2;
+  border-color: rgba(0, 229, 255, 0.6);
+}
+
+.t-cross-hub {
+  grid-column: 2;
+  grid-row: 2;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 213, 79, 0.35), rgba(10, 8, 18, 0.7));
+  border: 1.5px solid rgba(255, 213, 79, 0.45);
+  pointer-events: none;
+}
+
+.t-right-btn {
+  grid-column: 3;
+  grid-row: 2;
+  border-color: rgba(0, 229, 255, 0.6);
+}
+
+.t-down {
+  grid-column: 2;
+  grid-row: 3;
+  border-color: rgba(255, 212, 59, 0.78);
+  background: rgba(65, 42, 10, 0.64);
+}
+
+.t-down.pressed {
+  background: rgba(255, 196, 0, 0.62);
+  box-shadow: 0 0 22px rgba(255, 212, 59, 0.9);
+}
+
+.touch-guard-guide {
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffe082;
+  background: rgba(10, 7, 16, 0.76);
+  border: 1px solid rgba(255, 213, 79, 0.42);
+  border-radius: 999px;
+  padding: 3px 12px;
+  text-shadow: 0 1px 4px #000;
+  white-space: nowrap;
+}
+
+.touch-guard-guide b {
+  color: #fff;
 }
 
 .t-atk {

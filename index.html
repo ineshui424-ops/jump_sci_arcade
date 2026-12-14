@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Yuji+Boku&family=Yuji+Mai&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=hd24" />
+  <link rel="stylesheet" href="style.css?v=hd27" />
 </head>
 <body>
   <div id="app">
@@ -213,12 +213,12 @@
       <!-- Mobile / Tablet Multi-Touch Arcade Virtual Gamepad (hidden on desktop even without CSS cache) -->
       <div id="touch-controls" class="touch-controls" style="display:none" aria-label="觸控手掣">
         <div class="touch-left">
-          <div class="touch-dpad-cross" id="touch-dpad-cross">
-            <button class="t-btn t-cross t-up" data-key="KeyW" aria-label="上 / 跳躍"><span>▲</span><small>跳躍</small></button>
-            <button class="t-btn t-cross t-left-btn" data-key="KeyA" aria-label="左移"><span>◀</span></button>
-            <div class="t-cross-hub"></div>
-            <button class="t-btn t-cross t-right-btn" data-key="KeyD" aria-label="右移"><span>▶</span></button>
-            <button class="t-btn t-cross t-down" data-key="KeyS" aria-label="下 / 防禦彈反"><span>▼</span><small>防禦</small></button>
+          <div class="touch-dpad-cross" id="touch-dpad-cross" style="display:grid;grid-template-columns:76px 76px 76px;grid-template-rows:72px 72px 72px;gap:6px;">
+            <button class="t-btn t-cross t-up" data-key="KeyW" style="grid-column:2;grid-row:1;width:74px;height:70px;border-radius:16px;" aria-label="上 / 跳躍"><span>▲</span><small>跳躍</small></button>
+            <button class="t-btn t-cross t-left-btn" data-key="KeyA" style="grid-column:1;grid-row:2;width:74px;height:70px;border-radius:16px;" aria-label="左移"><span>◀</span></button>
+            <div class="t-cross-hub" style="grid-column:2;grid-row:2;"></div>
+            <button class="t-btn t-cross t-right-btn" data-key="KeyD" style="grid-column:3;grid-row:2;width:74px;height:70px;border-radius:16px;" aria-label="右移"><span>▶</span></button>
+            <button class="t-btn t-cross t-down" data-key="KeyS" style="grid-column:2;grid-row:3;width:74px;height:70px;border-radius:16px;" aria-label="下 / 防禦彈反"><span>▼</span><small>防禦</small></button>
           </div>
           <div class="touch-guard-guide">🛡 按住 <b>▼</b> 防禦 · 受擊瞬間按 <b>▼</b> 完美彈反！</div>
         </div>
