@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Yuji+Boku&family=Yuji+Mai&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=hd22" />
+  <link rel="stylesheet" href="style.css?v=hd24" />
 </head>
 <body>
   <div id="app">
@@ -112,7 +112,7 @@
               <button class="quiz-lang-btn" data-lang="en">🇬🇧 英文串字</button>
             </div>
             <select id="quiz-unit-select" class="quiz-unit-select" title="選擇溫習單元"></select>
-            <button id="btn-quiz-admin" class="btn-mini quiz-admin-btn" title="老師／測試管理模式 (密碼 2048)">🔑 老師</button>
+            <button id="btn-quiz-admin" class="btn-mini quiz-admin-btn" title="老師管理模式">🔑 老師</button>
           </div>
           <div id="roster-grid" class="roster-grid"></div>
 
@@ -213,14 +213,14 @@
       <!-- Mobile / Tablet Multi-Touch Arcade Virtual Gamepad (hidden on desktop even without CSS cache) -->
       <div id="touch-controls" class="touch-controls" style="display:none" aria-label="觸控手掣">
         <div class="touch-left">
-          <div class="touch-dpad-row">
-            <button class="t-btn t-dir" data-key="KeyA" aria-label="左移">◀</button>
-            <button class="t-btn t-dir" data-key="KeyD" aria-label="右移">▶</button>
+          <div class="touch-dpad-cross" id="touch-dpad-cross">
+            <button class="t-btn t-cross t-up" data-key="KeyW" aria-label="上 / 跳躍"><span>▲</span><small>跳躍</small></button>
+            <button class="t-btn t-cross t-left-btn" data-key="KeyA" aria-label="左移"><span>◀</span></button>
+            <div class="t-cross-hub"></div>
+            <button class="t-btn t-cross t-right-btn" data-key="KeyD" aria-label="右移"><span>▶</span></button>
+            <button class="t-btn t-cross t-down" data-key="KeyS" aria-label="下 / 防禦彈反"><span>▼</span><small>防禦</small></button>
           </div>
-          <div class="touch-sub-row">
-            <button class="t-btn t-jump" data-key="KeyW">跳躍</button>
-            <button class="t-btn t-guard" data-key="KeyS">防禦</button>
-          </div>
+          <div class="touch-guard-guide">🛡 按住 <b>▼</b> 防禦 · 受擊瞬間按 <b>▼</b> 完美彈反！</div>
         </div>
         <div class="touch-right">
           <div class="touch-skills-row">
@@ -259,7 +259,7 @@
           <img id="quiz-char-portrait" class="quiz-char-thumb" src="assets/portraits/goku.jpg" alt="Character" />
           <div class="quiz-header-meta">
             <div id="quiz-mode-pill" class="quiz-mode-pill">🧬 生物科 · 中文點字砌詞</div>
-            <h3 class="quiz-title"><span id="quiz-char-name">孫悟空</span> · 封印解鎖試煉</h3>
+            <h3 class="quiz-title"><span id="quiz-char-name">孫悟空</span> · 出戰答題試煉</h3>
             <div class="quiz-progress-row">
               <div id="quiz-stamps" class="quiz-stamps"></div>
               <span id="quiz-progress-text" class="quiz-progress-text">解封進度 0 / 5</span>
@@ -369,16 +369,16 @@
   </div>
 
   <script src="https://www.youtube.com/iframe_api"></script>
-  <script src="js/audio.js?v=hd22"></script>
+  <script src="js/audio.js?v=hd23"></script>
   <script src="js/effects.js?v=hd22"></script>
   <script src="js/stages.js?v=hd22"></script>
   <script src="js/sheetManifest.js?v=hd22"></script>
   <script src="js/spriteEngine.js?v=hd22"></script>
   <script src="js/characters.js?v=hd22"></script>
   <script src="js/quizBank.js?v=hd22"></script>
-  <script src="js/quizUI.js?v=hd22"></script>
+  <script src="js/quizUI.js?v=hd26"></script>
   <script src="js/fighter.js?v=hd22"></script>
   <script src="js/ai.js?v=hd22"></script>
-  <script src="js/game.js?v=hd22"></script>
+  <script src="js/game.js?v=hd26"></script>
 </body>
 </html>

@@ -148,13 +148,14 @@
         btn.classList.add("pressed");
       });
 
-      // Allow smooth thumb sliding between Left (KeyA) and Right (KeyD)
-      if (code === "KeyA" || code === "KeyD") {
+      // Allow smooth 4-way thumb sliding across the Cross D-Pad (Up/Down/Left/Right)
+      const dpadKeys = ["KeyA", "KeyD", "KeyW", "KeyS"];
+      if (dpadKeys.includes(code)) {
         btn.addEventListener("pointermove", (e) => {
           if (!activeTouchPointers.has(e.pointerId)) return;
           const el = document.elementFromPoint(e.clientX, e.clientY);
           const targetBtn = el && el.closest ? el.closest(".t-btn[data-key]") : null;
-          const newCode = targetBtn && (targetBtn.dataset.key === "KeyA" || targetBtn.dataset.key === "KeyD")
+          const newCode = targetBtn && dpadKeys.includes(targetBtn.dataset.key)
             ? targetBtn.dataset.key : null;
           const curCode = activeTouchPointers.get(e.pointerId);
           if (newCode && newCode !== curCode) {
@@ -290,20 +291,7 @@
 
       if (window.QuizUnlock) {
         window.QuizUnlock.initControls();
-        window.QuizUnlock.onUnlockChange = () => this.refreshSelectUI();
-        window.QuizUnlock.onCharacterUnlocked = (char) => {
-          const unlockedIdx = window.CHARACTERS.findIndex((c) => c.id === char.id);
-          if (unlockedIdx >= 0) {
-            if (this.selectingSlot === 0 || this.mode !== "pvp") {
-              this.p1CharIdx = unlockedIdx;
-              this.selectingSlot = 1;
-            } else {
-              this.p2CharIdx = unlockedIdx;
-              this.selectingSlot = 0;
-            }
-          }
-          this.refreshSelectUI();
-        };
+        window.QuizUnlock.onStateChange = () => this.refreshSelectUI();
       }
 
       const toggleBgmHandler = () => {
@@ -380,7 +368,19 @@
             const needUnlock = window.QuizUnlock && !window.QuizUnlock.isUnlocked(char.id) &&
               (this.selectingSlot === 0 || this.mode === "pvp");
             if (needUnlock) {
-              window.QuizUnlock.openTrial(char);
+              window.QuizUnlock.openUnlockTrial(char, (unlockedChar) => {
+                const uIdx = window.CHARACTERS.findIndex((c) => c.id === unlockedChar.id);
+                if (uIdx >= 0) {
+                  if (this.selectingSlot === 0 || this.mode !== "pvp") {
+                    this.p1CharIdx = uIdx;
+                    this.selectingSlot = 1;
+                  } else {
+                    this.p2CharIdx = uIdx;
+                    this.selectingSlot = 0;
+                  }
+                }
+                this.refreshSelectUI();
+              });
               return;
             }
             if (this.selectingSlot === 0) {
@@ -432,15 +432,23 @@
       document.getElementById("btn-start-battle").addEventListener("click", () => {
         window.Sound.init();
         const p1Char = window.CHARACTERS[this.p1CharIdx];
-        if (window.QuizUnlock && p1Char && !window.QuizUnlock.isUnlocked(p1Char.id)) {
-          window.Sound.sfxGuard();
-          window.QuizUnlock.openTrial(p1Char);
-          return;
-        }
-        const p2Char = window.CHARACTERS[this.p2CharIdx];
-        if (this.mode === "pvp" && window.QuizUnlock && p2Char && !window.QuizUnlock.isUnlocked(p2Char.id)) {
-          window.Sound.sfxGuard();
-          window.QuizUnlock.openTrial(p2Char);
+        if (window.QuizUnlock && !window.QuizUnlock.bypassTrial) {
+          if (!window.QuizUnlock.isUnlocked(p1Char.id)) {
+            window.Sound.sfxGuard();
+            window.QuizUnlock.openUnlockTrial(p1Char, () => this.refreshSelectUI());
+            return;
+          }
+          const p2Char = window.CHARACTERS[this.p2CharIdx];
+          if (this.mode === "pvp" && !window.QuizUnlock.isUnlocked(p2Char.id)) {
+            window.Sound.sfxGuard();
+            window.QuizUnlock.openUnlockTrial(p2Char, () => this.refreshSelectUI());
+            return;
+          }
+          window.Sound.sfxSelect();
+          window.QuizUnlock.openBattleTrial(p1Char, () => {
+            window.Sound.sfxRoundStart();
+            this.startMatch();
+          });
           return;
         }
         window.Sound.sfxRoundStart();
@@ -535,17 +543,23 @@
       });
 
       const startBtnLabel = document.querySelector("#btn-start-battle .btn-label");
+      const bypass = window.QuizUnlock && window.QuizUnlock.bypassTrial;
       const p1Unlocked = !window.QuizUnlock || window.QuizUnlock.isUnlocked(p1.id);
+      const hasPass = window.QuizUnlock && window.QuizUnlock.hasFreeBattlePass(p1.id);
       if (startBtnLabel) {
-        startBtnLabel.textContent = p1Unlocked ? "開戰！FIGHT!!" : `🔒 答題解鎖 ${p1.name}`;
+        if (bypass || hasPass) startBtnLabel.textContent = "開戰！FIGHT!!";
+        else if (!p1Unlocked) startBtnLabel.textContent = `🔒 答對 5 題解鎖 ${p1.name}`;
+        else startBtnLabel.textContent = "⚔️ 答對 5 題即開戰！";
       }
 
       const hint = document.getElementById("select-step-hint");
       hint.textContent = !p1Unlocked
-        ? `點擊任何 🔒 角色累積答對 5 題即解封！（已解鎖 ${window.QuizUnlock.getUnlockedCount()} / ${window.CHARACTERS.length}）`
-        : this.selectingSlot === 0
-          ? "點擊角色頭像切換 1P 戰士（或直接按開戰！）"
-          : `點擊角色頭像切換 ${this.mode === "pvp" ? "2P" : "對手"} 戰士（或直接按開戰！）`;
+        ? `點 🔒 角色累積答對 5 題即永久解封（已解鎖 ${window.QuizUnlock.getUnlockedCount()}/${window.CHARACTERS.length}）`
+        : hasPass
+          ? `🔥 新解鎖 ${p1.name} 獲首場直接開戰資格！按開戰即打！`
+          : this.selectingSlot === 0
+            ? "點擊角色切換 1P（未解鎖角色點一下即可答題解封）"
+            : `點擊頭像切換 ${this.mode === "pvp" ? "2P" : "對手"} 戰士（按開戰答對 5 題即打！）`;
     }
 
     fillPreview(prefix, char, keys) {

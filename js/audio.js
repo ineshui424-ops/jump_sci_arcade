@@ -84,18 +84,65 @@
     }
 
     init() {
+      try {
+        if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+          navigator.audioSession.type = "playback";
+        }
+      } catch (_) {}
+
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (AudioCtx) {
           this.ctx = new AudioCtx();
+          const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+          // Compressor + punchy SFX gain so Web Audio SFX cuts cleanly through YouTube BGM on iPad/iPhone!
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.value = -14;
+          comp.ratio.value = 6;
           this.masterGain = this.ctx.createGain();
-          this.masterGain.gain.value = 0.36;
-          this.masterGain.connect(this.ctx.destination);
+          this.masterGain.gain.value = isTouch ? 0.88 : 0.50;
+          this.masterGain.connect(comp);
+          comp.connect(this.ctx.destination);
+          this._bindMobileAudioWake();
         }
-      } else if (this.ctx.state === "suspended") {
-        this.ctx.resume();
       }
+      this._ensureSfxRunning();
       this.initYouTubePlayer();
+    }
+
+    _ensureSfxRunning() {
+      if (!this.ctx) return;
+      if (this.ctx.state !== "running") {
+        try {
+          const p = this.ctx.resume();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        } catch (_) {}
+      }
+    }
+
+    _bindMobileAudioWake() {
+      if (this._wakeBound) return;
+      this._wakeBound = true;
+      const wake = () => {
+        if (!this.ctx) return;
+        if (this.ctx.state !== "running") {
+          try {
+            const p = this.ctx.resume();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          } catch (_) {}
+          // Play 1-sample silent buffer on iOS/iPadOS gesture to reclaim Web Audio output after YouTube playback!
+          try {
+            const buf = this.ctx.createBuffer(1, 1, 22050);
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            src.connect(this.ctx.destination);
+            src.start(0);
+          } catch (_) {}
+        }
+      };
+      window.addEventListener("touchstart", wake, { passive: true });
+      window.addEventListener("pointerdown", wake, { passive: true });
+      window.addEventListener("keydown", wake, { passive: true });
     }
 
     initYouTubePlayer() {
@@ -124,6 +171,9 @@
                 this._clearWatchdog();
                 this.stopSynthBgm();
                 this._notifyThemeUI(false);
+                // Re-wake Web Audio SFX in case iOS/iPadOS interrupted AudioContext when YouTube started!
+                setTimeout(() => this._ensureSfxRunning(), 120);
+                setTimeout(() => this._ensureSfxRunning(), 450);
               } else if (ev.data === window.YT.PlayerState.ENDED && this.bgmEnabled && this.bgmMode === "battle") {
                 try {
                   this.ytPlayer.seekTo(0);
@@ -190,7 +240,7 @@
       try {
         this.stopSynthBgm();
         this.ytPlayer.unMute && this.ytPlayer.unMute();
-        this.ytPlayer.setVolume(65);
+        this.ytPlayer.setVolume(48);
         this.ytPlayer.loadVideoById({ videoId: nextId, startSeconds: 0 });
         this.ytPlayer.playVideo();
 
@@ -314,6 +364,7 @@
     // === SFX ===
     playNoise(duration, volume = 0.3, filterFreq = 1200, filterType = "bandpass") {
       if (!this.ctx) return;
+      this._ensureSfxRunning();
       const now = this.ctx.currentTime;
       const bufferSize = Math.floor(this.ctx.sampleRate * duration);
       const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
@@ -333,6 +384,7 @@
 
     playTone(type, startFreq, endFreq, duration, volume = 0.3, delay = 0) {
       if (!this.ctx) return;
+      this._ensureSfxRunning();
       const now = this.ctx.currentTime + delay;
       const osc = this.ctx.createOscillator();
       osc.type = type;

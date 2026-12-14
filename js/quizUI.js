@@ -1,44 +1,50 @@
-// Sumi-e Brush Character Unlock Trial Engine
-// - All 15 characters start locked (0/5) -> answer 5 cumulative questions to break the seal!
-// - Chinese Mode (C2): Tap shuffled Chinese character tiles to build the scientific term (no IME needed!)
-// - English Mode: Spelling challenge supporting BOTH keyboard typing AND on-screen letter tiles!
-// - Teacher Admin Lock (password "2048") for instant Unlock All / Reset All Seals during class/testing
+// Sumi-e Brush Dual Quiz System:
+// 1) Character Unlock Trial: Locked characters (0/5) require 5 cumulative correct answers to permanently unlock!
+//    (Unlocking a new character grants 1 instant "First Fight Pass" so students can play it right away!)
+// 2) Pre-Battle Entry Trial: Starting a match with an unlocked character requires 5 cumulative correct answers!
+// 3) C2 Chinese Tile-Building (no IME) + English Spelling (keyboard + touch tiles) across HK Bio & Science
+// 4) Teacher Mode (hidden password): temporary full access + bypass without erasing student progress; 1-click Logout!
 (function () {
-  const STORAGE_KEY = "anime_brawl_unlock_v1";
+  const STORAGE_KEY = "anime_brawl_quiz_v3";
   const REQUIRED_CORRECT = 5;
   const ADMIN_PASS = "2048";
 
-  class QuizUnlockManager {
+  class QuizTrialManager {
     constructor() {
       this.subject = "bio"; // "bio" | "sci"
       this.lang = "zh";     // "zh" (C2 tile build) | "en" (spelling)
       this.unit = "all";
       this.progress = {};   // charId -> number (0..5)
       this.unlocked = {};   // charId -> true
+      this.bypassTrial = false; // Teacher mode (temporary full access + no quiz)
+      this.freePassCharId = null; // 1 instant battle pass right after unlocking a new character!
 
+      this.trialMode = "unlock"; // "unlock" | "battle"
       this.activeChar = null;
+      this.battleCorrect = 0;
       this.activeQuestion = null;
       this.tiles = [];
-      this.selectedTileIndices = []; // indices into this.tiles (for C2 & EN tap)
-      this.enTyped = "";             // current typed string for EN spelling
+      this.selectedTileIndices = [];
+      this.enTyped = "";
       this.lockedInput = false;
       this.recentIds = [];
-      this.onUnlockChange = null;
-      this.onCharacterUnlocked = null;
+      this.onCompleteCallback = null;
+      this.onStateChange = null;
 
       this.loadState();
     }
 
     loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("anime_brawl_unlock_v1");
         if (raw) {
           const parsed = JSON.parse(raw);
-          this.progress = parsed.progress || {};
-          this.unlocked = parsed.unlocked || {};
           if (parsed.subject) this.subject = parsed.subject;
           if (parsed.lang) this.lang = parsed.lang;
           if (parsed.unit) this.unit = parsed.unit;
+          if (parsed.progress) this.progress = parsed.progress;
+          if (parsed.unlocked) this.unlocked = parsed.unlocked;
+          if (typeof parsed.bypassTrial === "boolean") this.bypassTrial = parsed.bypassTrial;
         }
       } catch (_) {}
     }
@@ -46,42 +52,35 @@
     saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          progress: this.progress,
-          unlocked: this.unlocked,
           subject: this.subject,
           lang: this.lang,
           unit: this.unit,
+          progress: this.progress,
+          unlocked: this.unlocked,
+          bypassTrial: this.bypassTrial,
         }));
       } catch (_) {}
     }
 
     isUnlocked(charId) {
-      return !!this.unlocked[charId];
+      return this.bypassTrial || !!this.unlocked[charId];
     }
 
     getProgress(charId) {
-      return this.unlocked[charId] ? REQUIRED_CORRECT : (this.progress[charId] || 0);
+      return this.isUnlocked(charId) ? REQUIRED_CORRECT : (this.progress[charId] || 0);
     }
 
     getUnlockedCount() {
+      if (this.bypassTrial && window.CHARACTERS) return window.CHARACTERS.length;
       return Object.keys(this.unlocked).filter((k) => this.unlocked[k]).length;
     }
 
-    unlockAll() {
-      if (!window.CHARACTERS) return;
-      window.CHARACTERS.forEach((c) => {
-        this.unlocked[c.id] = true;
-        this.progress[c.id] = REQUIRED_CORRECT;
-      });
-      this.saveState();
-      if (this.onUnlockChange) this.onUnlockChange();
+    hasFreeBattlePass(charId) {
+      return !!(this.freePassCharId && this.freePassCharId === charId);
     }
 
-    resetAllLocks() {
-      this.progress = {};
-      this.unlocked = {};
-      this.saveState();
-      if (this.onUnlockChange) this.onUnlockChange();
+    consumeFreeBattlePass() {
+      this.freePassCharId = null;
     }
 
     initControls() {
@@ -103,6 +102,14 @@
         if (!list.some((u) => u.id === this.unit)) this.unit = "all";
         unitSelect.value = this.unit;
       };
+
+      const syncAdminBtn = () => {
+        if (adminBtn) {
+          adminBtn.textContent = this.bypassTrial ? "🔓 老師登出" : "🔑 老師";
+          adminBtn.title = this.bypassTrial ? "點擊登出老師模式，恢復角色封印與答題試煉" : "老師管理模式";
+        }
+      };
+      syncAdminBtn();
 
       subjBtns.forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.subj === this.subject);
@@ -136,28 +143,28 @@
 
       if (adminBtn) {
         adminBtn.addEventListener("click", () => {
-          const pwd = window.prompt("🔑 老師／測試管理模式\n請輸入密碼（預設 2048）：");
+          if (this.bypassTrial) {
+            this.bypassTrial = false;
+            this.saveState();
+            syncAdminBtn();
+            if (this.onStateChange) this.onStateChange();
+            window.alert("🔒 已登出老師模式，已恢復角色封印與答題試煉！");
+            return;
+          }
+          const pwd = window.prompt("🔑 老師管理登入\n請輸入管理密碼：");
           if (pwd === null) return;
           if (pwd.trim() !== ADMIN_PASS) {
             window.alert("密碼錯誤！");
             return;
           }
-          const allOpen = window.CHARACTERS && this.getUnlockedCount() >= window.CHARACTERS.length;
-          if (allOpen) {
-            if (window.confirm("目前全部 15 位角色已解鎖。\n要「重設全部角色封印（恢復為 0/5）」嗎？")) {
-              this.resetAllLocks();
-            }
-          } else {
-            if (window.confirm("確定要「一鍵全部解鎖 15 位角色」嗎？\n（按取消可選擇重設全部封印）")) {
-              this.unlockAll();
-            } else if (window.confirm("改為「重設全部角色封印（0/5）」？")) {
-              this.resetAllLocks();
-            }
-          }
+          this.bypassTrial = true;
+          this.saveState();
+          syncAdminBtn();
+          if (this.onStateChange) this.onStateChange();
+          window.alert("✅ 已登入老師模式（全角色開放＋免答題直接開戰）！\n按「🔓 老師登出」即恢復原本學生進度與答題模式。");
         });
       }
 
-      // Modal action buttons
       const closeBtn = document.getElementById("btn-quiz-close");
       const clearBtn = document.getElementById("btn-quiz-clear");
       const hintBtn = document.getElementById("btn-quiz-hint");
@@ -168,7 +175,6 @@
       if (hintBtn) hintBtn.addEventListener("click", () => this.giveHint());
       if (nextBtn) nextBtn.addEventListener("click", () => this.nextQuestion());
 
-      // Keyboard typing support for English Spelling mode!
       window.addEventListener("keydown", (e) => {
         const modal = document.getElementById("modal-quiz");
         if (!modal || modal.classList.contains("hidden")) return;
@@ -204,13 +210,39 @@
       return pool;
     }
 
-    openTrial(char) {
+    openUnlockTrial(char, onUnlocked) {
+      this.trialMode = "unlock";
       this.activeChar = char;
       this.recentIds = [];
+      this.onCompleteCallback = onUnlocked;
+      this._showModal(`${char.name} · 封印解鎖試煉`);
+    }
+
+    openBattleTrial(char, onPassed) {
+      if (this.bypassTrial) {
+        if (typeof onPassed === "function") onPassed();
+        return;
+      }
+      if (this.hasFreeBattlePass(char.id)) {
+        this.consumeFreeBattlePass();
+        if (this.onStateChange) this.onStateChange();
+        if (typeof onPassed === "function") onPassed();
+        return;
+      }
+      this.trialMode = "battle";
+      this.activeChar = char;
+      this.battleCorrect = 0;
+      this.recentIds = [];
+      this.onCompleteCallback = onPassed;
+      this._showModal(`${char.name} · 出戰答題試煉`);
+    }
+
+    _showModal(titleText) {
       const modal = document.getElementById("modal-quiz");
-      if (!modal) return;
-      document.getElementById("quiz-char-portrait").src = char.portraitSrc;
-      document.getElementById("quiz-char-name").textContent = char.name;
+      if (!modal || !this.activeChar) return;
+      document.getElementById("quiz-char-portrait").src = this.activeChar.portraitSrc;
+      const titleEl = modal.querySelector(".quiz-title");
+      if (titleEl) titleEl.textContent = titleText;
       document.getElementById("quiz-mode-pill").textContent =
         `${this.subject === "bio" ? "🧬 生物科" : "⚡ 科學科"} · ${this.lang === "zh" ? "中文點字砌詞" : "英文串字試煉"}`;
       modal.classList.remove("hidden");
@@ -222,20 +254,31 @@
       const modal = document.getElementById("modal-quiz");
       if (modal) modal.classList.add("hidden");
       this.activeChar = null;
+      this.onCompleteCallback = null;
+    }
+
+    getCurrentDone() {
+      if (!this.activeChar) return 0;
+      return this.trialMode === "unlock"
+        ? (this.progress[this.activeChar.id] || 0)
+        : this.battleCorrect;
     }
 
     renderStamps() {
-      if (!this.activeChar) return;
-      const done = this.getProgress(this.activeChar.id);
+      const done = this.getCurrentDone();
       const wrap = document.getElementById("quiz-stamps");
       const label = document.getElementById("quiz-progress-text");
-      if (label) label.textContent = `解封進度 ${done} / ${REQUIRED_CORRECT}`;
+      if (label) {
+        label.textContent = this.trialMode === "unlock"
+          ? `解封進度 ${done} / ${REQUIRED_CORRECT}`
+          : `出戰進度 ${done} / ${REQUIRED_CORRECT}`;
+      }
       if (!wrap) return;
       wrap.innerHTML = "";
       for (let i = 0; i < REQUIRED_CORRECT; i++) {
         const s = document.createElement("span");
         s.className = "quiz-stamp" + (i < done ? " lit" : "");
-        s.textContent = i < done ? "破" : "封";
+        s.textContent = this.trialMode === "unlock" ? (i < done ? "破" : "封") : (i < done ? "勝" : "戰");
         wrap.appendChild(s);
       }
     }
@@ -251,10 +294,11 @@
 
     nextQuestion() {
       if (!this.activeChar) return;
-      if (this.isUnlocked(this.activeChar.id)) {
-        const unlockedChar = this.activeChar;
+      if (this.getCurrentDone() >= REQUIRED_CORRECT) {
+        const charDone = this.activeChar;
+        const cb = this.onCompleteCallback;
         this.closeTrial();
-        if (this.onCharacterUnlocked) this.onCharacterUnlocked(unlockedChar);
+        if (typeof cb === "function") cb(charDone);
         return;
       }
 
@@ -281,7 +325,6 @@
       const subClueEl = document.getElementById("quiz-subclue");
 
       if (this.lang === "zh") {
-        // C2 Chinese Tile-Building Mode!
         clueEl.textContent = q.zhClue;
         subClueEl.textContent = `請按順序點擊下方字磚，砌出正確科學詞語（共 ${q.zh.length} 字）`;
 
@@ -297,11 +340,10 @@
         }
         this.tiles = this.shuffle(targetChars.concat(extras));
       } else {
-        // English Spelling Mode (First letter pre-filled for student-friendly speed!)
         const word = q.en.toLowerCase().replace(/[^a-z]/g, "");
         clueEl.textContent = `${q.zh}`;
         subClueEl.textContent = `${q.enClue}（可直接打字或點字母，共 ${word.length} 字母）`;
-        this.enTyped = word[0]; // Reveal first letter!
+        this.enTyped = word[0];
 
         const restLetters = Array.from(word.slice(1));
         const alpha = "aeiourstlncpmbdghfvyw";
@@ -352,9 +394,7 @@
             window.Sound && window.Sound.sfxSelect();
             this.selectedTileIndices.push(idx);
             this.renderBoard();
-            if (this.selectedTileIndices.length === target.length) {
-              this.checkAnswer();
-            }
+            if (this.selectedTileIndices.length === target.length) this.checkAnswer();
           });
           tilesEl.appendChild(btn);
         });
@@ -386,9 +426,7 @@
             this.selectedTileIndices.push(idx);
             this.enTyped += ch;
             this.renderBoard();
-            if (this.enTyped.length >= word.length) {
-              this.checkAnswer();
-            }
+            if (this.enTyped.length >= word.length) this.checkAnswer();
           });
           tilesEl.appendChild(btn);
         });
@@ -399,7 +437,6 @@
       if (!this.activeQuestion || this.lockedInput) return;
       const word = this.activeQuestion.en.toLowerCase().replace(/[^a-z]/g, "");
       if (this.enTyped.length >= word.length) return;
-      // Match an unused tile if available for visual consistency
       const matchIdx = this.tiles.findIndex((t, i) => t === letter && !this.selectedTileIndices.includes(i));
       if (matchIdx >= 0) this.selectedTileIndices.push(matchIdx);
       else this.selectedTileIndices.push(-1);
@@ -430,11 +467,8 @@
       window.Sound && window.Sound.sfxSelect();
       if (this.lang === "zh") {
         const target = Array.from(this.activeQuestion.zh);
-        // Find first incorrect or empty position
         let pos = 0;
-        while (pos < this.selectedTileIndices.length && this.tiles[this.selectedTileIndices[pos]] === target[pos]) {
-          pos++;
-        }
+        while (pos < this.selectedTileIndices.length && this.tiles[this.selectedTileIndices[pos]] === target[pos]) pos++;
         this.selectedTileIndices = this.selectedTileIndices.slice(0, pos);
         if (pos < target.length) {
           const want = target[pos];
@@ -449,9 +483,7 @@
         while (pos < this.enTyped.length && this.enTyped[pos] === word[pos]) pos++;
         this.enTyped = this.enTyped.slice(0, pos);
         this.selectedTileIndices = this.selectedTileIndices.slice(0, pos - 1);
-        if (pos < word.length) {
-          this.typeEnLetter(word[pos]);
-        }
+        if (pos < word.length) this.typeEnLetter(word[pos]);
       }
     }
 
@@ -468,38 +500,51 @@
       const nextBtn = document.getElementById("btn-quiz-next");
 
       if (attempt === target) {
-        const id = this.activeChar.id;
-        const nextCount = Math.min(REQUIRED_CORRECT, (this.progress[id] || 0) + 1);
-        this.progress[id] = nextCount;
-        const justUnlocked = nextCount >= REQUIRED_CORRECT;
-        if (justUnlocked) this.unlocked[id] = true;
-        this.saveState();
+        let done;
+        if (this.trialMode === "unlock") {
+          const id = this.activeChar.id;
+          done = Math.min(REQUIRED_CORRECT, (this.progress[id] || 0) + 1);
+          this.progress[id] = done;
+          if (done >= REQUIRED_CORRECT) {
+            this.unlocked[id] = true;
+            this.freePassCharId = id; // Grant 1 immediate maiden match pass!
+          }
+          this.saveState();
+          if (this.onStateChange) this.onStateChange();
+        } else {
+          done = Math.min(REQUIRED_CORRECT, this.battleCorrect + 1);
+          this.battleCorrect = done;
+        }
         this.renderStamps();
-        if (this.onUnlockChange) this.onUnlockChange();
 
-        if (justUnlocked) {
+        if (done >= REQUIRED_CORRECT) {
           window.Sound && window.Sound.sfxKO();
           feedbackEl.className = "quiz-feedback unlocked";
-          feedbackEl.textContent = `🔥 封印解除！！已正式解鎖【${this.activeChar.name}】！（${q.zh} / ${q.en}）`;
-          nextBtn.textContent = `立即使用 ${this.activeChar.name} →`;
+          if (this.trialMode === "unlock") {
+            feedbackEl.textContent = `🔥 封印解除！！已永久解鎖【${this.activeChar.name}】（贈送首場免試煉直接開戰！）`;
+            nextBtn.innerHTML = `<span class="btn-label">選用 ${this.activeChar.name} →</span>`;
+          } else {
+            feedbackEl.textContent = `🔥 試煉通過！！【${this.activeChar.name}】全燃出戰！（${q.zh} / ${q.en}）`;
+            nextBtn.innerHTML = `<span class="btn-label">開戰！FIGHT!!</span>`;
+          }
           nextBtn.classList.remove("hidden");
         } else {
           window.Sound && window.Sound.sfxBurst();
           feedbackEl.className = "quiz-feedback ok";
-          feedbackEl.textContent = `✅ 答對！${q.zh}（${q.en}）— 進度 ${nextCount}/${REQUIRED_CORRECT}`;
+          feedbackEl.textContent = `✅ 答對！${q.zh}（${q.en}）— 進度 ${done}/${REQUIRED_CORRECT}`;
           setTimeout(() => {
             if (this.activeChar && this.lockedInput) this.nextQuestion();
-          }, 850);
+          }, 800);
         }
       } else {
         window.Sound && window.Sound.sfxGuard();
         feedbackEl.className = "quiz-feedback wrong";
         feedbackEl.textContent = `❌ 差少少！正確答案係：【${q.zh}】(${q.en}) — 進度保留唔扣分`;
-        nextBtn.textContent = "繼續下一題 →";
+        nextBtn.innerHTML = `<span class="btn-label">繼續下一題 →</span>`;
         nextBtn.classList.remove("hidden");
       }
     }
   }
 
-  window.QuizUnlock = new QuizUnlockManager();
+  window.QuizUnlock = new QuizTrialManager();
 })();
