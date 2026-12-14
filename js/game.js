@@ -9,10 +9,19 @@
   const appEl = document.getElementById("app");
 
   function fitViewport() {
-    const scale = Math.min(window.innerWidth / CANVAS_W, window.innerHeight / CANVAS_H);
+    const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const scale = Math.min(vw / CANVAS_W, vh / CANVAS_H);
     appEl.style.transform = `scale(${scale})`;
+    const rotEl = document.getElementById("rotate-hint");
+    if (rotEl && !rotEl.dataset.dismissed) {
+      const isPortraitPhone = ("ontouchstart" in window || navigator.maxTouchPoints > 0) && vh > vw && vw < 760;
+      rotEl.classList.toggle("hidden", !isPortraitPhone);
+    }
   }
   window.addEventListener("resize", fitViewport);
+  window.addEventListener("orientationchange", () => setTimeout(fitViewport, 120));
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", fitViewport);
   fitViewport();
 
   const screenTitle = document.getElementById("screen-title");
@@ -42,6 +51,104 @@
   window.addEventListener("keyup", (e) => {
     keysDown.delete(e.code);
   });
+
+  // ==================== MOBILE & TABLET MULTI-TOUCH GAMEPAD ====================
+  const activeTouchPointers = new Map(); // pointerId -> keyCode
+  function setVirtualKey(code, isDown) {
+    if (!code) return;
+    if (isDown) {
+      if (!keysDown.has(code)) keysJustPressed.add(code);
+      keysDown.add(code);
+    } else {
+      // Only release if no other pointer is holding the same key
+      let stillHeld = false;
+      activeTouchPointers.forEach((v) => { if (v === code) stillHeld = true; });
+      if (!stillHeld) keysDown.delete(code);
+    }
+  }
+
+  function initTouchGamepad() {
+    const isTouchCapable = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+    if (isTouchCapable) document.body.classList.add("touch-mode");
+
+    const toggleBtn = document.getElementById("btn-hud-touch");
+    if (toggleBtn) {
+      const syncLabel = () => {
+        toggleBtn.textContent = document.body.classList.contains("touch-mode") ? "📱 手掣：開" : "📱 手掣：關";
+      };
+      syncLabel();
+      toggleBtn.addEventListener("click", () => {
+        document.body.classList.toggle("touch-mode");
+        syncLabel();
+      });
+    }
+
+    const dismissRot = document.getElementById("btn-dismiss-rotate");
+    const rotHint = document.getElementById("rotate-hint");
+    if (dismissRot && rotHint) {
+      dismissRot.addEventListener("click", () => {
+        rotHint.dataset.dismissed = "1";
+        rotHint.classList.add("hidden");
+      });
+    }
+
+    const pad = document.getElementById("touch-controls");
+    if (!pad) return;
+
+    const buttons = pad.querySelectorAll(".t-btn[data-key]");
+    const releasePointer = (pid) => {
+      const prev = activeTouchPointers.get(pid);
+      if (prev) {
+        activeTouchPointers.delete(pid);
+        setVirtualKey(prev, false);
+        buttons.forEach((b) => {
+          if (b.dataset.key === prev && !keysDown.has(prev)) b.classList.remove("pressed");
+        });
+      }
+    };
+
+    buttons.forEach((btn) => {
+      const code = btn.dataset.key;
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        window.Sound && window.Sound.init();
+        if (btn.setPointerCapture) {
+          try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+        activeTouchPointers.set(e.pointerId, code);
+        setVirtualKey(code, true);
+        btn.classList.add("pressed");
+      });
+
+      // Allow smooth thumb sliding between Left (KeyA) and Right (KeyD)
+      if (code === "KeyA" || code === "KeyD") {
+        btn.addEventListener("pointermove", (e) => {
+          if (!activeTouchPointers.has(e.pointerId)) return;
+          const el = document.elementFromPoint(e.clientX, e.clientY);
+          const targetBtn = el && el.closest ? el.closest(".t-btn[data-key]") : null;
+          const newCode = targetBtn && (targetBtn.dataset.key === "KeyA" || targetBtn.dataset.key === "KeyD")
+            ? targetBtn.dataset.key : null;
+          const curCode = activeTouchPointers.get(e.pointerId);
+          if (newCode && newCode !== curCode) {
+            releasePointer(e.pointerId);
+            activeTouchPointers.set(e.pointerId, newCode);
+            setVirtualKey(newCode, true);
+            targetBtn.classList.add("pressed");
+          }
+        });
+      }
+
+      btn.addEventListener("pointerup", (e) => { e.preventDefault(); releasePointer(e.pointerId); });
+      btn.addEventListener("pointercancel", (e) => { e.preventDefault(); releasePointer(e.pointerId); });
+    });
+
+    window.addEventListener("blur", () => {
+      activeTouchPointers.clear();
+      keysDown.clear();
+      buttons.forEach((b) => b.classList.remove("pressed"));
+    });
+  }
+  initTouchGamepad();
 
   function readPlayerInput(playerIndex) {
     if (playerIndex === 0) {
@@ -607,6 +714,10 @@
       enEl.classList.toggle("max", enPct >= 100);
       pFrame.classList.toggle("ult-ready", enPct >= 100);
       enTxt.textContent = enPct >= 100 ? "MAX 奧義!" : `${enPct}%`;
+      if (prefix === "p1") {
+        const tUlt = document.getElementById("t-btn-ult");
+        if (tUlt) tUlt.classList.toggle("ult-ready", enPct >= 100);
+      }
 
       const dots = document.querySelectorAll(`#hud-${prefix}-rounds .dot`);
       dots.forEach((d, idx) => d.classList.toggle("won", idx < roundsWon));
@@ -668,14 +779,19 @@
 
     startLoop() {
       const tick = () => {
-        if (this.scene === "battle") {
-          this.updateBattle();
-        } else {
-          this.frameCounter++;
-        }
-        this.render();
-        keysJustPressed.clear();
         requestAnimationFrame(tick);
+        try {
+          if (this.scene === "battle") {
+            this.updateBattle();
+          } else {
+            this.frameCounter++;
+          }
+          this.render();
+        } catch (err) {
+          console.error("[AnimeBrawl Loop Error]", err);
+        } finally {
+          keysJustPressed.clear();
+        }
       };
       requestAnimationFrame(tick);
     }

@@ -1,6 +1,6 @@
 // Fighter Physics, Combat State Machine & Full 15-Character Unique Skills & Cinematic Ultimates
 (function () {
-  const GRAVITY = 0.86;
+  const GRAVITY = 1.06;
   const STAGE_LEFT = 70;
   const STAGE_RIGHT = 1210;
 
@@ -213,7 +213,7 @@
       if (input.charge && this.isGrounded()) {
         this.setState("charge", 0, null);
         this.vx *= 0.72;
-        this.addEnergy(0.7);
+        this.addEnergy(0.95);
         if (this.animTick % 5 === 0) {
           window.Sound.sfxChargeTick();
           window.Effects.spawnParticles(this.x + (Math.random() - 0.5) * 60, this.y - 12, this.char.themeColor, 3, 5, 4.5, -0.38);
@@ -223,7 +223,7 @@
       }
 
       if (input.jumpPressed && this.jumpsLeft > 0) {
-        this.vy = -this.char.jumpPower;
+        this.vy = -this.char.jumpPower * 1.12;
         this.jumpsLeft--;
         this.setState("jump", 0, null);
         window.Sound.sfxDash();
@@ -232,12 +232,12 @@
 
       const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
       if (moveDir !== 0) {
-        const accel = this.isGrounded() ? this.char.speed : this.char.speed * 0.88;
+        const accel = this.isGrounded() ? this.char.speed * 1.28 : this.char.speed * 1.14;
         this.vx = moveDir * accel;
         this.facing = moveDir;
         if (this.isGrounded()) this.setState("move", 0, null);
       } else {
-        this.vx *= this.isGrounded() ? 0.72 : 0.92;
+        this.vx *= this.isGrounded() ? 0.68 : 0.90;
         if (Math.abs(this.vx) < 0.3) this.vx = 0;
         if (this.isGrounded()) this.setState("idle", 0, null);
       }
@@ -270,11 +270,11 @@
     startDash(input) {
       const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0) || this.facing;
       this.facing = dir;
-      this.setState("dash", 12, null);
-      this.dashCooldown = 22;
+      this.setState("dash", 10, null);
+      this.dashCooldown = 16;
       this.invulnTimer = 8;
-      this.vx = dir * 19;
-      this.vy = this.isGrounded() ? 0 : -2;
+      this.vx = dir * 24.5;
+      this.vy = this.isGrounded() ? 0 : -2.2;
       window.Sound.sfxDash();
       window.Effects.spawnParticles(this.x, this.y - 75, this.char.accentColor, 12, 7, 4.5, 0);
     }
@@ -287,43 +287,43 @@
       this.attackHitConnected = false;
       const isSword = this.isSwordUser();
       if (!this.isGrounded()) {
-        this.setState("airAttack", 20, null);
-        this.vx = this.facing * 6;
+        this.setState("airAttack", 15, null);
+        this.vx = this.facing * 8.5;
         this.currentMoveData = {
-          activeStart: 15, activeEnd: 6, range: 94,
+          activeStart: 12, activeEnd: 4, range: 98,
           damage: Math.round(52 * this.char.attackPower),
-          knockbackX: 8, knockbackY: 4, hitstun: 18, heavy: false,
+          knockbackX: 8.5, knockbackY: 4, hitstun: 17, heavy: false,
         };
         if (isSword) window.Sound.sfxSlash(); else window.Sound.sfxSwing();
         return;
       }
 
       this.comboStep = (this.comboStep % 3) + 1;
-      this.comboWindow = 34;
+      this.comboWindow = 36;
 
       if (this.comboStep === 1) {
-        this.setState("attack1", 16, null);
-        this.vx = this.facing * 6;
+        this.setState("attack1", 11, null);
+        this.vx = this.facing * 8.2;
         this.currentMoveData = {
-          activeStart: 12, activeEnd: 5, range: isSword ? 128 : 90,
+          activeStart: 9, activeEnd: 3, range: isSword ? 132 : 94,
           damage: Math.round(44 * this.char.attackPower),
-          knockbackX: 5.5, knockbackY: -2, hitstun: 18, heavy: false,
+          knockbackX: 6, knockbackY: -2, hitstun: 17, heavy: false,
         };
       } else if (this.comboStep === 2) {
-        this.setState("attack2", 19, null);
-        this.vx = this.facing * 7.8;
+        this.setState("attack2", 14, null);
+        this.vx = this.facing * 10.5;
         this.currentMoveData = {
-          activeStart: 14, activeEnd: 6, range: isSword ? 138 : 98,
+          activeStart: 11, activeEnd: 4, range: isSword ? 142 : 102,
           damage: Math.round(56 * this.char.attackPower),
-          knockbackX: 7.5, knockbackY: -3.5, hitstun: 21, heavy: false,
+          knockbackX: 8, knockbackY: -3.5, hitstun: 20, heavy: false,
         };
       } else {
-        this.setState("attack3", 26, null);
-        this.vx = this.facing * 10;
+        this.setState("attack3", 19, null);
+        this.vx = this.facing * 13.5;
         this.currentMoveData = {
-          activeStart: 18, activeEnd: 7, range: isSword ? 148 : 108,
+          activeStart: 14, activeEnd: 5, range: isSword ? 152 : 112,
           damage: Math.round(85 * this.char.attackPower),
-          knockbackX: 16, knockbackY: -10, hitstun: 28, heavy: true,
+          knockbackX: 17, knockbackY: -10.5, hitstun: 26, heavy: true,
         };
       }
       if (isSword) window.Sound.sfxSlash(); else window.Sound.sfxSwing();
@@ -535,7 +535,7 @@
         this.vx = 0;
         window.Sound.sfxBurst();
         const iceX = Math.max(STAGE_LEFT + 30, Math.min(STAGE_RIGHT - 30, opponent.x));
-        window.Effects.spawnGiantSummon("todoroki_glacier", this.x, this.groundY, this.facing, 34);
+        window.Effects.spawnSummon({ type: "todoroki_glacier", x: this.x, y: this.groundY, facing: this.facing, life: 34 });
         window.Effects.spawnParticles(this.x + this.facing * 60, this.y - 45, "#a6f4ff", 18, 9, 5, 0);
         this.scheduleStep(6, () => {
           window.Sound.sfxExplosion();
@@ -773,7 +773,7 @@
         this.vx = -this.facing * 3;
         window.Sound.sfxExplosion();
         game.shake = 14;
-        window.Effects.spawnGiantSummon("todoroki_inferno", this.x, this.groundY, this.facing, 34);
+        window.Effects.spawnSummon({ type: "todoroki_inferno", x: this.x, y: this.groundY, facing: this.facing, life: 34 });
         window.Effects.spawnParticles(this.x + this.facing * 65, this.y - 82, "#ff9100", 26, 14, 6, -0.1);
         window.Effects.spawnBeam({
           owner: this, x: this.x + this.facing * 52, y: this.y - 82,
@@ -1080,23 +1080,29 @@
           };
         });
       } else if (id === "bakugo") {
-        // HOWITZER IMPACT Tornado Divebomb Nuclear Explosion!
-        this.setState("ult", 52, null);
-        this.invulnTimer = 46;
-        this.vy = -16;
-        this.vx = this.facing * 14;
+        // HOWITZER IMPACT: Aerial Fiery Cyclone Tornado -> Divebomb Nuclear Fireball & Shockwave Dome!
+        this.setState("ult", 54, null);
+        this.invulnTimer = 48;
+        const targetX = Math.max(STAGE_LEFT + 40, Math.min(STAGE_RIGHT - 40, opponent.x));
+        this.vy = -17;
+        this.vx = this.facing * 15;
         window.Sound.sfxBurst();
-        window.Effects.spawnRing(this.x, this.y - 80, "#ff6d00", 170, 10, 18);
+        window.Effects.spawnSummon({ type: "bakugo_howitzer", x: targetX, y: this.groundY, facing: this.facing, life: 56 });
+        window.Effects.spawnRing(this.x, this.y - 80, "#ff9100", 190, 10, 18);
+        window.Effects.spawnParticles(this.x, this.y - 85, "#ffd600", 24, 13, 6, 0);
         this.scheduleStep(20, () => {
-          this.x = Math.max(STAGE_LEFT + 30, Math.min(STAGE_RIGHT - 30, opponent.x - this.facing * 50));
+          this.x = Math.max(STAGE_LEFT + 30, Math.min(STAGE_RIGHT - 30, targetX - this.facing * 52));
           this.y = this.groundY;
           this.vx = 0; this.vy = 0;
           window.Sound.sfxExplosion(); window.Sound.sfxKO();
-          game.shake = 34; game.camZoomBoost = 0.24; window.Effects.impactFlash = 6;
-          window.Effects.spawnExplosionBlast(opponent.x, opponent.y - 80, "#ff6d00", 220);
-          window.Effects.spawnCrater(opponent.x, this.groundY, 190);
+          game.shake = 38; game.camZoomBoost = 0.28; window.Effects.impactFlash = 7;
+          window.Effects.spawnExplosionBlast(targetX, this.groundY - 95, "#ff6d00", 260);
+          window.Effects.spawnRing(targetX, this.groundY - 85, "#ffffff", 360, 14, 24);
+          window.Effects.spawnRing(targetX, this.groundY - 85, "#ffd600", 290, 11, 20);
+          window.Effects.spawnParticles(targetX, this.groundY - 95, "#ff9100", 34, 18, 7, 0.22);
+          window.Effects.spawnCrater(targetX, this.groundY, 215);
           game.applyHit(this, opponent, {
-            damage: 305, knockbackX: this.facing * 30, knockbackY: -15,
+            damage: 310, knockbackX: this.facing * 32, knockbackY: -16,
             hitstun: 48, heavy: true, color: "#ff6d00",
             hitX: opponent.x, hitY: opponent.y - 85, isUlt: true,
           });
@@ -1108,7 +1114,7 @@
         opponent.frozenTimer = 34;
         window.Sound.sfxBurst();
         game.shake = 16;
-        window.Effects.spawnGiantSummon("todoroki_flashfreeze", tx, this.groundY, this.facing, 58);
+        window.Effects.spawnSummon({ type: "todoroki_flashfreeze", x: tx, y: this.groundY, facing: this.facing, life: 58 });
         window.Effects.spawnRing(tx, this.groundY - 70, "#80f3ff", 190, 9, 20);
         window.Effects.spawnParticles(tx, this.groundY - 100, "#e0ffff", 30, 12, 6, 0.1);
         window.Effects.spawnProjectile({

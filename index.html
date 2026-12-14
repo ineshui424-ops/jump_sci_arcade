@@ -2,9 +2,12 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>動漫熱血大亂鬥 | ANIME ALL-STAR CLASH</title>
-  <link rel="stylesheet" href="style.css?v=hd16" />
+  <link rel="stylesheet" href="style.css?v=hd19" />
 </head>
 <body>
   <div id="app">
@@ -188,12 +191,39 @@
         </div>
       </div>
 
+      <!-- Mobile / Tablet Multi-Touch Arcade Virtual Gamepad -->
+      <div id="touch-controls" class="touch-controls" aria-label="觸控手掣">
+        <div class="touch-left">
+          <div class="touch-dpad-row">
+            <button class="t-btn t-dir" data-key="KeyA" aria-label="左移">◀</button>
+            <button class="t-btn t-dir" data-key="KeyD" aria-label="右移">▶</button>
+          </div>
+          <div class="touch-sub-row">
+            <button class="t-btn t-jump" data-key="KeyW">跳躍</button>
+            <button class="t-btn t-guard" data-key="KeyS">防禦</button>
+          </div>
+        </div>
+        <div class="touch-right">
+          <div class="touch-skills-row">
+            <button class="t-btn t-skill" data-key="KeyU"><span>必殺1</span><small>25氣</small></button>
+            <button class="t-btn t-skill" data-key="KeyI"><span>必殺2</span><small>40氣</small></button>
+            <button id="t-btn-ult" class="t-btn t-ult" data-key="KeyO"><span>奧義</span><small>MAX</small></button>
+          </div>
+          <div class="touch-actions-row">
+            <button class="t-btn t-charge" data-key="KeyK">聚氣</button>
+            <button class="t-btn t-dash" data-key="KeyL">瞬步</button>
+            <button class="t-btn t-atk" data-key="KeyJ">普攻</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Ultra-Clean Translucent Bottom Controls Strip -->
       <div class="hud-bottom-bar">
         <div class="quick-keys">
           <span><b>1P</b> A/D 移動 · W 二段跳 · S 彈反防禦 · <b>J</b> 3段連擊 · <b>K</b> 聚氣/脫身 · <b>L</b> 瞬步 · <b>U/I</b> 必殺 · <b>O</b> 奧義</span>
         </div>
         <div class="hud-btns">
+          <button id="btn-hud-touch" class="btn-mini" title="開關手機／平板虛擬觸控手掣">📱 觸控手掣</button>
           <button id="btn-hud-theme" class="btn-mini" title="點擊切換 5 大作品主題曲">🎵 龍珠主題曲</button>
           <button id="btn-hud-bgm" class="btn-mini" title="開關音樂">🔊</button>
           <button id="btn-hud-help" class="btn-mini">按鍵</button>
@@ -201,6 +231,12 @@
         </div>
       </div>
     </section>
+
+    <!-- Portrait Mobile Landscape Recommendation Banner (dismissible) -->
+    <div id="rotate-hint" class="rotate-hint hidden">
+      <span>📱 建議橫向旋轉手機／平板遊玩體驗更佳</span>
+      <button id="btn-dismiss-rotate" class="btn-mini">知道</button>
+    </div>
 
     <!-- PAUSE MODAL -->
     <div id="modal-pause" class="modal hidden">
@@ -281,13 +317,13 @@
 
   <script src="https://www.youtube.com/iframe_api"></script>
   <script src="js/audio.js?v=hd16"></script>
-  <script src="js/effects.js?v=hd18"></script>
+  <script src="js/effects.js?v=hd19"></script>
   <script src="js/stages.js?v=hd16"></script>
   <script src="js/sheetManifest.js?v=hd16"></script>
   <script src="js/spriteEngine.js?v=hd16"></script>
   <script src="js/characters.js?v=hd16"></script>
-  <script src="js/fighter.js?v=hd18"></script>
+  <script src="js/fighter.js?v=hd19"></script>
   <script src="js/ai.js?v=hd16"></script>
-  <script src="js/game.js?v=hd18"></script>
+  <script src="js/game.js?v=hd19"></script>
 </body>
 </html>

@@ -184,6 +184,10 @@
       this.summons.push({ ...cfg, age: 0, maxLife: cfg.life || 60 });
     }
 
+    spawnGiantSummon(type, x, y, facing, life) {
+      return this.spawnSummon({ type, x, y, facing, life: life || 45 });
+    }
+
     spawnProjectile(proj) { this.projectiles.push(proj); }
     spawnBeam(beam) { this.beams.push(beam); }
 
@@ -554,7 +558,9 @@
           ctx.moveTo(-rw, 0); ctx.lineTo(rw, 0);
           ctx.stroke();
         } else if (p.style === "icewall") {
-          // Multi-Faceted Translucent Todoroki Crystal Ice Glacier (7 interlocking prism spires!)
+          // Multi-Faceted Translucent Todoroki Crystal Ice Glacier (zero heavy shadowBlur per-spire!)
+          ctx.shadowBlur = 0;
+          ctx.globalCompositeOperation = "source-over";
           const r = p.radius;
           const spikes = [
             [-r * 1.35, r * 0.9, -r * 0.95, -r * 1.15, -r * 0.45, r * 0.9],
@@ -1256,7 +1262,7 @@
           ig.addColorStop(0.25, "#a6f4ff");
           ig.addColorStop(0.65, "#1ea4f0");
           ig.addColorStop(1, "#003c78");
-          ctx.shadowBlur = 22; ctx.shadowColor = "#40e0ff";
+          ctx.shadowBlur = 0;
           ctx.fillStyle = ig;
           ctx.beginPath();
           ctx.moveTo(gx - gw * 0.65, s.y);
@@ -1296,7 +1302,7 @@
           const fw = 48 + (k % 3) * 18;
           const sway = Math.sin(s.age * 0.35 + k * 1.7) * 28 + dir * 24;
 
-          ctx.shadowBlur = 32; ctx.shadowColor = "#ff3d00";
+          ctx.shadowBlur = 0;
           const fg = ctx.createLinearGradient(fx, s.y, fx + sway, s.y - fh);
           fg.addColorStop(0, "rgba(255, 255, 220, 0.95)");
           fg.addColorStop(0.28, "rgba(255, 196, 0, 0.92)");
@@ -1350,7 +1356,7 @@
             ig.addColorStop(0.3, "#9ef7ff");
             ig.addColorStop(0.7, "#0091ea");
             ig.addColorStop(1, "#002f6c");
-            ctx.shadowBlur = 28; ctx.shadowColor = "#00e5ff";
+            ctx.shadowBlur = 0;
             ctx.fillStyle = ig;
             ctx.beginPath();
             ctx.moveTo(gx - gw, cy);
@@ -1408,6 +1414,115 @@
             ctx.moveTo(0, -14); ctx.lineTo(9, 0); ctx.lineTo(0, 14); ctx.lineTo(-9, 0);
             ctx.closePath(); ctx.fill();
             ctx.restore();
+          }
+        }
+        ctx.restore();
+      } else if (s.type === "bakugo_howitzer") {
+        // === BAKUGO ULTIMATE: HOWITZER IMPACT (AERIAL FIRE CYCLONE -> NUCLEAR MUSHROOM FIREBALL!) ===
+        ctx.save();
+        ctx.shadowBlur = 0;
+        const cx = s.x;
+        const cy = s.y;
+        const detonate = prog >= 0.36;
+        const p1 = Math.min(1, prog / 0.36);
+        const p2 = detonate ? Math.min(1, (prog - 0.36) / 0.64) : 0;
+
+        if (!detonate) {
+          // Phase 1: Blazing supersonic cyclone funnel spinning violently downward!
+          ctx.globalCompositeOperation = "lighter";
+          const funnelTopY = cy - 410 + p1 * 90;
+          for (let k = 0; k < 10; k++) {
+            const frac = k / 9;
+            const ry = funnelTopY + frac * (cy - funnelTopY - 25);
+            const rx = (185 - frac * 125) * (0.7 + p1 * 0.45);
+            const wobble = Math.sin(s.age * 0.75 + k * 1.1) * 26;
+            ctx.strokeStyle = k % 3 === 0 ? "rgba(255, 255, 220, 0.9)" : k % 2 === 0 ? "rgba(255, 196, 0, 0.85)" : "rgba(255, 61, 0, 0.82)";
+            ctx.lineWidth = 10 + (1 - frac) * 10;
+            ctx.beginPath();
+            ctx.ellipse(cx + wobble, ry, Math.max(12, rx), Math.max(8, rx * 0.26), 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          // Glowing central nitroglycerin vortex beam
+          const vGrad = ctx.createLinearGradient(cx, funnelTopY, cx, cy);
+          vGrad.addColorStop(0, "rgba(255, 120, 0, 0.08)");
+          vGrad.addColorStop(0.55, "rgba(255, 210, 40, 0.55)");
+          vGrad.addColorStop(1, "rgba(255, 255, 230, 0.92)");
+          ctx.fillStyle = vGrad;
+          ctx.beginPath();
+          ctx.moveTo(cx - 135, funnelTopY);
+          ctx.lineTo(cx + 135, funnelTopY);
+          ctx.lineTo(cx + 28, cy - 18);
+          ctx.lineTo(cx - 28, cy - 18);
+          ctx.closePath();
+          ctx.fill();
+
+          // Spiraling cluster explosion sparks
+          for (let sp = 0; sp < 18; sp++) {
+            const a = s.age * 0.45 + sp * 0.9;
+            const rad = 40 + (sp % 5) * 34;
+            const sx = cx + Math.cos(a) * rad;
+            const sy = cy - 45 - ((sp * 22 + s.age * 8) % 330);
+            ctx.fillStyle = sp % 2 === 0 ? "#ffffff" : "#ffd600";
+            ctx.fillRect(sx - 4, sy - 4, 8, 8);
+          }
+        } else {
+          // Phase 2: Colossal Nuclear Howitzer Mushroom Fireball + Supersonic Shockwaves + Flying Magma Debris!
+          const stemW = 70 + p2 * 75;
+          const stemH = 140 + p2 * 240;
+          const capR = 120 + p2 * 265;
+          const capY = cy - stemH;
+
+          // Dark billowing smoke rim behind fireball for anime contrast!
+          ctx.globalCompositeOperation = "source-over";
+          ctx.fillStyle = `rgba(28, 12, 8, ${0.72 * (1 - p2 * 0.55)})`;
+          ctx.beginPath();
+          ctx.ellipse(cx, capY + 25, capR * 1.14, capR * 0.62, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Blazing nuclear fire stem & incandescent mushroom dome
+          ctx.globalCompositeOperation = "lighter";
+          const stemGrad = ctx.createLinearGradient(cx, cy, cx, capY);
+          stemGrad.addColorStop(0, "rgba(255, 255, 230, 0.96)");
+          stemGrad.addColorStop(0.45, "rgba(255, 145, 0, 0.88)");
+          stemGrad.addColorStop(1, "rgba(255, 40, 0, 0.65)");
+          ctx.fillStyle = stemGrad;
+          ctx.beginPath();
+          ctx.moveTo(cx - stemW * 1.25, cy + 8);
+          ctx.quadraticCurveTo(cx - stemW * 0.55, cy - stemH * 0.5, cx - stemW * 0.85, capY);
+          ctx.lineTo(cx + stemW * 0.85, capY);
+          ctx.quadraticCurveTo(cx + stemW * 0.55, cy - stemH * 0.5, cx + stemW * 1.25, cy + 8);
+          ctx.closePath();
+          ctx.fill();
+
+          const capGrad = ctx.createRadialGradient(cx, capY, capR * 0.08, cx, capY, capR);
+          capGrad.addColorStop(0, "rgba(255, 255, 245, 0.98)");
+          capGrad.addColorStop(0.32, "rgba(255, 224, 60, 0.92)");
+          capGrad.addColorStop(0.65, "rgba(255, 87, 0, 0.78)");
+          capGrad.addColorStop(1, "rgba(200, 15, 0, 0)");
+          ctx.fillStyle = capGrad;
+          ctx.beginPath();
+          ctx.ellipse(cx, capY, capR, capR * 0.68, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Triple supersonic pressure shockwave rings flattening outward!
+          const ringR = 110 + p2 * 480;
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.9 * (1 - p2 * 0.85)})`;
+          ctx.lineWidth = Math.max(2, 16 * (1 - p2 * 0.75));
+          ctx.beginPath(); ctx.ellipse(cx, cy - 32, ringR, ringR * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+
+          ctx.strokeStyle = `rgba(255, 170, 0, ${0.85 * (1 - p2 * 0.8)})`;
+          ctx.lineWidth = Math.max(2, 12 * (1 - p2 * 0.7));
+          ctx.beginPath(); ctx.ellipse(cx, capY + 18, capR * 1.22, capR * 0.34, 0, 0, Math.PI * 2); ctx.stroke();
+
+          // 22 blazing fiery debris & volcanic rocks rocketing outward!
+          ctx.globalCompositeOperation = "source-over";
+          for (let d = 0; d < 22; d++) {
+            const ang = -Math.PI + (d / 21) * Math.PI;
+            const dist = 60 + p2 * (300 + (d % 4) * 95);
+            const dx = cx + Math.cos(ang) * dist;
+            const dy = cy - 40 + Math.sin(ang) * dist * 0.9 + p2 * p2 * 130;
+            ctx.fillStyle = d % 3 === 0 ? "#fff59d" : d % 2 === 0 ? "#ff6d00" : "#261612";
+            ctx.fillRect(dx - 6, dy - 6, 12, 12);
           }
         }
         ctx.restore();
