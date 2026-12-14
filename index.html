@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>動漫熱血大亂鬥 | ANIME ALL-STAR CLASH</title>
+  <link rel="stylesheet" href="style.css?v=hd16" />
+</head>
+<body>
+  <div id="app">
+    <!-- Main 16:9 Battle Canvas -->
+    <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+    <!-- TITLE SCREEN (Cinematic 5-Hero Diagonal Collage) -->
+    <section id="screen-title" class="screen active">
+      <div class="title-collage">
+        <div class="collage-slice" style="background-image:url('assets/portraits/goku.jpg')"></div>
+        <div class="collage-slice" style="background-image:url('assets/portraits/naruto.jpg')"></div>
+        <div class="collage-slice" style="background-image:url('assets/portraits/ichigo.jpg')"></div>
+        <div class="collage-slice" style="background-image:url('assets/portraits/gojo.jpg?v=hd16')"></div>
+        <div class="collage-slice" style="background-image:url('assets/portraits/deku.png')"></div>
+      </div>
+      <div class="title-vignette"></div>
+      <div class="speedlines-bg"></div>
+
+      <div class="title-container">
+        <div class="title-badge">5 大熱血作品・15 位全明星激戰</div>
+        <h1 class="game-logo">
+          <span class="logo-top">ANIME ALL-STAR CLASH</span>
+          <span class="logo-main">動漫熱血大亂鬥</span>
+        </h1>
+        <p class="title-sub">龍珠 × 火影忍者 × 死神 × 咒術迴戰 × 我的英雄學院</p>
+
+        <div class="mode-buttons">
+          <button class="btn-anime primary" data-mode="cpu">
+            <span class="btn-label">1P VS 電腦激戰</span>
+            <span class="btn-sub">單人對決・三階 AI 難度</span>
+          </button>
+          <button class="btn-anime secondary" data-mode="pvp">
+            <span class="btn-label">1P VS 2P 本地雙打</span>
+            <span class="btn-sub">同機鍵盤・熱血對戰</span>
+          </button>
+          <button class="btn-anime accent" data-mode="training">
+            <span class="btn-label">熱血訓練場</span>
+            <span class="btn-sub">自動回血滿氣・自由練連技</span>
+          </button>
+        </div>
+
+        <div class="title-footer">
+          <a href="slicer.html" class="btn-glass" style="text-decoration:none;border-color:#00e5ff;color:#9ef6ff;">✂️ 導入 JUS 像素圖表 (Sprite Slicer)</a>
+          <button id="btn-open-controls" class="btn-glass">⌨️ 操作說明</button>
+          <button id="btn-toggle-bgm" class="btn-glass">🔊 音樂：開</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHARACTER & STAGE SELECT SCREEN -->
+    <section id="screen-select" class="screen">
+      <div class="select-backdrop"></div>
+      <div class="select-header">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="btn-back-title" class="btn-glass">← 返回主頁</button>
+          <a href="slicer.html" class="btn-glass" style="text-decoration:none;border-color:#00e5ff;color:#9ef6ff;">✂️ 導入 JUS 像素圖表</a>
+        </div>
+        <div class="select-heading-wrap">
+          <span class="select-en">CHARACTER SELECT</span>
+          <h2 id="select-title" class="select-heading">選擇參戰主角</h2>
+        </div>
+        <div id="difficulty-wrap" class="difficulty-wrap">
+          <span>AI 難度</span>
+          <button class="diff-btn" data-diff="easy">見習</button>
+          <button class="diff-btn active" data-diff="normal">熱血</button>
+          <button class="diff-btn" data-diff="hard">地獄</button>
+        </div>
+      </div>
+
+      <div class="select-body">
+        <!-- P1 Standee Preview -->
+        <div class="fighter-preview p1-preview">
+          <div id="p1-bg-art" class="preview-bg-art"></div>
+          <div class="preview-tag p1-tag">PLAYER 1</div>
+          <div class="standee-wrap">
+            <img id="p1-standee" class="standee-img portrait-card-mode" src="assets/portraits/goku.jpg" alt="P1" />
+          </div>
+          <div class="preview-info">
+            <div id="p1-anime" class="preview-anime">龍珠 DRAGON BALL</div>
+            <div id="p1-name" class="preview-name">孫悟空</div>
+            <div id="p1-style" class="preview-style">全能武道・氣功波強攻</div>
+            <div id="p1-moves" class="preview-moves"></div>
+          </div>
+        </div>
+
+        <!-- Center Roster Cards + Visual Stage Picker -->
+        <div class="roster-center">
+          <div id="roster-grid" class="roster-grid"></div>
+
+          <div class="stage-picker">
+            <div class="stage-picker-title">STAGE // 選擇決戰舞台</div>
+            <div id="stage-buttons" class="stage-buttons"></div>
+          </div>
+
+          <div class="select-actions">
+            <div id="select-step-hint" class="step-hint">點擊頭像選擇 1P / 對手角色</div>
+            <button id="btn-start-battle" class="btn-anime fight-btn">
+              <span class="btn-label">開戰！FIGHT!!</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- P2 Standee Preview -->
+        <div class="fighter-preview p2-preview">
+          <div id="p2-bg-art" class="preview-bg-art"></div>
+          <div class="preview-tag p2-tag" id="p2-tag-label">CPU</div>
+          <div class="standee-wrap flipped">
+            <img id="p2-standee" class="standee-img portrait-card-mode" src="assets/portraits/ichigo.jpg" alt="P2" />
+          </div>
+          <div class="preview-info">
+            <div id="p2-anime" class="preview-anime">死神 BLEACH</div>
+            <div id="p2-name" class="preview-name">黑崎一護</div>
+            <div id="p2-style" class="preview-style">大劍斬擊・超長距離爆發</div>
+            <div id="p2-moves" class="preview-moves"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AAA ANIME BATTLE HUD -->
+    <section id="hud-battle" class="hud hidden">
+      <div class="hud-top">
+        <!-- P1 Portrait + Gauges -->
+        <div class="hud-side p1">
+          <div id="hud-p1-portrait-frame" class="hud-portrait-frame p1">
+            <img id="hud-p1-portrait" src="assets/portraits/goku.jpg" alt="P1" />
+          </div>
+          <div class="hud-bars">
+            <div class="hud-name-row">
+              <span id="hud-p1-name" class="hud-name">孫悟空</span>
+              <div id="hud-p1-rounds" class="round-dots">
+                <span class="dot"></span><span class="dot"></span>
+              </div>
+            </div>
+            <div class="hp-bar-frame">
+              <div id="hud-p1-hp-lag" class="hp-bar-lag"></div>
+              <div id="hud-p1-hp" class="hp-bar-fill"></div>
+              <div class="bar-sheen"></div>
+            </div>
+            <div class="energy-row">
+              <div class="energy-bar-frame">
+                <div id="hud-p1-energy" class="energy-bar-fill"></div>
+                <div class="energy-ticks"><span></span><span></span><span></span></div>
+              </div>
+              <span id="hud-p1-energy-text" class="energy-text">35%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center Round + Timer -->
+        <div class="hud-center">
+          <div id="hud-round-label" class="hud-round">ROUND 1</div>
+          <div id="hud-timer" class="hud-timer">99</div>
+        </div>
+
+        <!-- P2 Portrait + Gauges -->
+        <div class="hud-side p2">
+          <div class="hud-bars">
+            <div class="hud-name-row">
+              <div id="hud-p2-rounds" class="round-dots">
+                <span class="dot"></span><span class="dot"></span>
+              </div>
+              <span id="hud-p2-name" class="hud-name">黑崎一護</span>
+            </div>
+            <div class="hp-bar-frame">
+              <div id="hud-p2-hp-lag" class="hp-bar-lag"></div>
+              <div id="hud-p2-hp" class="hp-bar-fill"></div>
+              <div class="bar-sheen"></div>
+            </div>
+            <div class="energy-row">
+              <span id="hud-p2-energy-text" class="energy-text">35%</span>
+              <div class="energy-bar-frame">
+                <div id="hud-p2-energy" class="energy-bar-fill"></div>
+                <div class="energy-ticks"><span></span><span></span><span></span></div>
+              </div>
+            </div>
+          </div>
+          <div id="hud-p2-portrait-frame" class="hud-portrait-frame p2">
+            <img id="hud-p2-portrait" src="assets/portraits/ichigo.jpg" alt="P2" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Ultra-Clean Translucent Bottom Controls Strip -->
+      <div class="hud-bottom-bar">
+        <div class="quick-keys">
+          <span><b>1P</b> A/D 移動 · W 二段跳 · S 彈反防禦 · <b>J</b> 3段連擊 · <b>K</b> 聚氣/脫身 · <b>L</b> 瞬步 · <b>U/I</b> 必殺 · <b>O</b> 奧義</span>
+        </div>
+        <div class="hud-btns">
+          <button id="btn-hud-theme" class="btn-mini" title="點擊切換 5 大作品主題曲">🎵 龍珠主題曲</button>
+          <button id="btn-hud-bgm" class="btn-mini" title="開關音樂">🔊</button>
+          <button id="btn-hud-help" class="btn-mini">按鍵</button>
+          <button id="btn-hud-pause" class="btn-mini">暫停 (ESC)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAUSE MODAL -->
+    <div id="modal-pause" class="modal hidden">
+      <div class="modal-card">
+        <h3>戰鬥暫停 // PAUSE</h3>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn-anime primary"><span class="btn-label">繼續戰鬥</span></button>
+          <button id="btn-restart-match" class="btn-anime secondary"><span class="btn-label">重新開始</span></button>
+          <button id="btn-to-select" class="btn-anime accent"><span class="btn-label">重新選角</span></button>
+          <button id="btn-to-title" class="btn-glass">返回主頁</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VICTORY OVERLAY (with Sakuga Portrait Banner!) -->
+    <div id="modal-victory" class="modal hidden">
+      <div class="modal-card victory-card">
+        <div id="victory-art-banner" class="victory-art-banner"></div>
+        <div class="victory-content">
+          <div class="victory-badge">VICTORY // 勝利</div>
+          <h2 id="victory-winner-name" class="victory-name">孫悟空 獲勝！</h2>
+          <p id="victory-quote" class="victory-quote">「令人興奮嘅對手！下次再打過！」</p>
+          <div class="modal-actions row-actions">
+            <button id="btn-rematch" class="btn-anime primary"><span class="btn-label">再戰一局</span></button>
+            <button id="btn-victory-select" class="btn-anime secondary"><span class="btn-label">更換角色</span></button>
+            <button id="btn-victory-title" class="btn-glass">返回主頁</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTROLS MODAL -->
+    <div id="modal-controls" class="modal hidden">
+      <div class="modal-card controls-card">
+        <h3>⌨️ 熱血格鬥操作指南</h3>
+        <div class="controls-grid">
+          <div class="control-col">
+            <h4 class="p1-color">PLAYER 1 (鍵盤左側)</h4>
+            <ul>
+              <li><kbd>A</kbd> / <kbd>D</kbd> 左右移動</li>
+              <li><kbd>W</kbd> 跳躍 / 空中二段跳</li>
+              <li><kbd>S</kbd> 按住防禦（受擊瞬間按＝<b>完美彈反</b>）</li>
+              <li><kbd>J</kbd> 輕重 3 段連擊 / 空中攻擊</li>
+              <li><kbd>L</kbd> 瞬步衝刺（帶無敵幀與殘影）</li>
+              <li><kbd>K</kbd> 按住聚氣 / 受擊時按＝<b>爆氣脫身 (50%氣)</b></li>
+              <li><kbd>U</kbd> 必殺技 1（消耗 25% 氣）</li>
+              <li><kbd>I</kbd> 必殺技 2（消耗 40% 氣）</li>
+              <li><kbd>O</kbd> <b>超必殺奧義</b>（消耗 100% 氣・全屏特寫）</li>
+            </ul>
+          </div>
+          <div class="control-col">
+            <h4 class="p2-color">PLAYER 2 (方向鍵 + 右側/數字鍵)</h4>
+            <ul>
+              <li><kbd>←</kbd> / <kbd>→</kbd> 左右移動</li>
+              <li><kbd>↑</kbd> 跳躍 / 空中二段跳</li>
+              <li><kbd>↓</kbd> 按住防禦 / 完美彈反</li>
+              <li><kbd>Num1</kbd> 或 <kbd>,</kbd> 3 段連擊</li>
+              <li><kbd>Num3</kbd> 或 <kbd>/</kbd> 瞬步衝刺</li>
+              <li><kbd>Num2</kbd> 或 <kbd>.</kbd> 聚氣 / 爆氣脫身</li>
+              <li><kbd>Num4</kbd> 或 <kbd>;</kbd> 必殺技 1（25% 氣）</li>
+              <li><kbd>Num5</kbd> 或 <kbd>'</kbd> 必殺技 2（40% 氣）</li>
+              <li><kbd>Num6</kbd> 或 <kbd>Enter</kbd> <b>超必殺奧義</b>（100% 氣）</li>
+            </ul>
+          </div>
+        </div>
+        <div class="tips-box">
+          🔥 <b>連招秘技：</b> 普攻打中第 2 或第 3 段時，可以直接取消接 <b>U / I 必殺技</b> 或 <b>O 超必殺奧義</b>，轟出熱血高段連擊！
+        </div>
+        <button id="btn-close-controls" class="btn-anime primary"><span class="btn-label">明白！開打</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Completely Invisible Background YouTube BGM Host (Zero visual clutter!) -->
+  <div id="yt-bgm-wrap" style="position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:0.005;overflow:hidden;pointer-events:none;z-index:-1;">
+    <div id="yt-bgm-host"></div>
+  </div>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script src="js/audio.js?v=hd16"></script>
+  <script src="js/effects.js?v=hd16"></script>
+  <script src="js/stages.js?v=hd16"></script>
+  <script src="js/sheetManifest.js?v=hd16"></script>
+  <script src="js/spriteEngine.js?v=hd16"></script>
+  <script src="js/characters.js?v=hd16"></script>
+  <script src="js/fighter.js?v=hd16"></script>
+  <script src="js/ai.js?v=hd16"></script>
+  <script src="js/game.js?v=hd16"></script>
+</body>
+</html>
