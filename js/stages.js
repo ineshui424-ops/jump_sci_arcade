@@ -99,78 +99,178 @@
     if (img && img.complete && img.naturalWidth > 0) {
       ctx.drawImage(img, -padX, -padY, width + padX * 2, height + padY * 2);
     } else {
-      // High-craft scenic Canvas fallback for new stages while painted JPGs load!
+      // Rich layered anime-style scenic Canvas backdrops (until morning 16:9 painted JPGs arrive!)
       const sky = ctx.createLinearGradient(0, -padY, 0, height + padY);
       if (stage.id === "final_valley") {
-        sky.addColorStop(0, "#0b192c");
-        sky.addColorStop(0.45, "#1b3b5c");
-        sky.addColorStop(0.78, "#295f7a");
-        sky.addColorStop(1, "#091a26");
+        // Dramatic stormy sunset-indigo sky + glowing full moon behind clouds
+        sky.addColorStop(0, "#070c1c");
+        sky.addColorStop(0.32, "#142442");
+        sky.addColorStop(0.65, "#234a6b");
+        sky.addColorStop(1, "#081724");
         ctx.fillStyle = sky;
         ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);
-        // Twin rocky cliffs & cascading central waterfall!
-        ctx.fillStyle = "#162638";
-        ctx.beginPath(); ctx.moveTo(-padX, groundY); ctx.lineTo(-padX, 60); ctx.lineTo(390, 95); ctx.lineTo(445, groundY); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(width + padX, groundY); ctx.lineTo(width + padX, 60); ctx.lineTo(890, 95); ctx.lineTo(835, groundY); ctx.closePath(); ctx.fill();
-        const wf = ctx.createLinearGradient(0, 110, 0, groundY);
-        wf.addColorStop(0, "rgba(180, 240, 255, 0.78)");
-        wf.addColorStop(0.5, "rgba(96, 195, 240, 0.55)");
-        wf.addColorStop(1, "rgba(220, 250, 255, 0.85)");
+
+        // Glowing hazy moon + dramatic valley mist behind waterfall
+        const moon = ctx.createRadialGradient(width * 0.5, 95, 18, width * 0.5, 95, 220);
+        moon.addColorStop(0, "rgba(235, 248, 255, 0.92)");
+        moon.addColorStop(0.28, "rgba(140, 210, 255, 0.35)");
+        moon.addColorStop(1, "rgba(20, 40, 80, 0)");
+        ctx.fillStyle = moon;
+        ctx.beginPath(); ctx.arc(width * 0.5, 95, 220, 0, Math.PI * 2); ctx.fill();
+
+        // Multi-stream cascading waterfall with animated foam streaks!
+        const wfX = 430, wfW = 420;
+        const wf = ctx.createLinearGradient(0, 120, 0, groundY);
+        wf.addColorStop(0, "#5ec8f0");
+        wf.addColorStop(0.5, "#1e6fa3");
+        wf.addColorStop(1, "#b8f2ff");
         ctx.fillStyle = wf;
-        ctx.fillRect(455, 110, 370, groundY - 110);
-        // Silhouette stone warrior statues atop left & right cliffs
-        ctx.fillStyle = "#0e1a28";
-        ctx.fillRect(190, 20, 130, 160);
-        ctx.fillRect(960, 20, 130, 160);
-        // Reflective lake floor
-        ctx.fillStyle = "#11334d";
-        ctx.fillRect(-padX, groundY - 12, width + padX * 2, height - groundY + padY + 20);
+        ctx.fillRect(wfX, 120, wfW, groundY - 120);
+        ctx.fillStyle = "rgba(230, 252, 255, 0.36)";
+        for (let s = 0; s < 16; s++) {
+          const sx = wfX + 14 + s * 25;
+          const sy = 120 + ((s * 67 + time * 9) % (groundY - 160));
+          ctx.fillRect(sx, sy, 6 + (s % 3) * 4, 58 + (s % 4) * 22);
+        }
+
+        // Sculpted jagged rocky gorge cliffs (left & right)
+        ctx.fillStyle = "#101b29";
+        ctx.beginPath();
+        ctx.moveTo(-padX, groundY); ctx.lineTo(-padX, 30); ctx.lineTo(140, 52); ctx.lineTo(310, 120);
+        ctx.lineTo(435, 130); ctx.lineTo(410, 340); ctx.lineTo(462, groundY); ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(width + padX, groundY); ctx.lineTo(width + padX, 30); ctx.lineTo(1140, 52); ctx.lineTo(970, 120);
+        ctx.lineTo(845, 130); ctx.lineTo(870, 340); ctx.lineTo(818, groundY); ctx.closePath(); ctx.fill();
+
+        // Towering carved Hashirama (left) & Madara (right) warrior statue silhouettes!
+        const drawStatue = (sx, flip) => {
+          ctx.save();
+          ctx.translate(sx, 210);
+          ctx.scale(flip, 1);
+          ctx.fillStyle = "#1b2b3e";
+          ctx.strokeStyle = "rgba(150, 215, 255, 0.28)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-62, 190); ctx.lineTo(-54, 40); ctx.lineTo(-78, 15);
+          ctx.lineTo(-42, -38); ctx.lineTo(-22, -78); ctx.lineTo(18, -76);
+          ctx.lineTo(36, -34); ctx.lineTo(74, 18); ctx.lineTo(52, 48); ctx.lineTo(58, 190);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          // Extended stone seal hand silhouette
+          ctx.fillRect(42, -8, 44, 24);
+          ctx.restore();
+        };
+        drawStatue(235, 1);
+        drawStatue(1045, -1);
+
+        // Swirling misty lake spray at waterfall base + dark reflective water surface
+        const spray = ctx.createRadialGradient(width * 0.5, groundY - 8, 25, width * 0.5, groundY - 8, 340);
+        spray.addColorStop(0, "rgba(225, 250, 255, 0.72)");
+        spray.addColorStop(0.55, "rgba(120, 215, 255, 0.24)");
+        spray.addColorStop(1, "rgba(10, 30, 50, 0)");
+        ctx.fillStyle = spray;
+        ctx.fillRect(wfX - 180, groundY - 120, wfW + 360, 130);
+
+        const lake = ctx.createLinearGradient(0, groundY - 14, 0, height + padY);
+        lake.addColorStop(0, "#1c4b6e");
+        lake.addColorStop(0.35, "#0d263b");
+        lake.addColorStop(1, "#040d16");
+        ctx.fillStyle = lake;
+        ctx.fillRect(-padX, groundY - 14, width + padX * 2, height - groundY + padY + 24);
       } else if (stage.id === "ua_arena") {
-        sky.addColorStop(0, "#0c2d57");
-        sky.addColorStop(0.48, "#2979ff");
-        sky.addColorStop(0.78, "#90caf9");
-        sky.addColorStop(1, "#37474f");
+        // Grand Sunlit U.A. Sports Festival Colosseum Stadium!
+        sky.addColorStop(0, "#092550");
+        sky.addColorStop(0.35, "#1976d2");
+        sky.addColorStop(0.68, "#81d4fa");
+        sky.addColorStop(1, "#263238");
         ctx.fillStyle = sky;
         ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);
-        // Colosseum stadium tiers & glowing spotlights
-        ctx.fillStyle = "#1c2a3a";
-        ctx.beginPath(); ctx.ellipse(width * 0.5, groundY - 40, 860, 240, 0, Math.PI, 0); ctx.fill();
-        ctx.strokeStyle = "rgba(255, 235, 120, 0.32)";
-        ctx.lineWidth = 6;
-        [220, 480, 800, 1060].forEach((lx) => {
-          ctx.beginPath(); ctx.moveTo(lx, -padY); ctx.lineTo(width * 0.5 + (lx - width * 0.5) * 0.35, groundY); ctx.stroke();
-        });
-        // Iconic U.A. concrete tournament ring floor
-        ctx.fillStyle = "#cfd8dc";
-        ctx.fillRect(-padX, groundY - 14, width + padX * 2, height - groundY + padY + 20);
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 5;
-        ctx.strokeRect(90, groundY - 8, width - 180, 120);
-      } else if (stage.id === "tournament_void") {
-        sky.addColorStop(0, "#050214");
-        sky.addColorStop(0.42, "#24064a");
-        sky.addColorStop(0.75, "#0d254f");
-        sky.addColorStop(1, "#04020e");
-        ctx.fillStyle = sky;
-        ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);
-        // Cosmic World of Void aurora bands + central countdown pillar
+
+        // Stadium upper canopy & giant floodlight towers
+        ctx.fillStyle = "#162133";
+        ctx.beginPath(); ctx.ellipse(width * 0.5, groundY - 20, 940, 310, 0, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = "#22324a";
+        ctx.beginPath(); ctx.ellipse(width * 0.5, groundY - 20, 820, 235, 0, Math.PI, 0); ctx.fill();
+        // Cheering audience color rows
+        for (let r = 0; r < 5; r++) {
+          ctx.strokeStyle = r % 2 === 0 ? "rgba(255, 213, 79, 0.25)" : "rgba(100, 220, 255, 0.22)";
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.ellipse(width * 0.5, groundY - 18, 790 - r * 55, 215 - r * 24, 0, Math.PI, 0); ctx.stroke();
+        }
+        // Bright arena spotlight cones
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
-        const neb = ctx.createRadialGradient(width * 0.5, 260, 40, width * 0.5, 260, 620);
-        neb.addColorStop(0, "rgba(180, 110, 255, 0.48)");
-        neb.addColorStop(0.5, "rgba(0, 210, 255, 0.22)");
-        neb.addColorStop(1, "rgba(0, 0, 0, 0)");
-        ctx.fillStyle = neb;
-        ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);
+        [180, 440, 840, 1100].forEach((lx) => {
+          const beam = ctx.createLinearGradient(lx, -padY, width * 0.5, groundY);
+          beam.addColorStop(0, "rgba(255, 250, 210, 0.36)");
+          beam.addColorStop(1, "rgba(255, 250, 210, 0)");
+          ctx.fillStyle = beam;
+          ctx.beginPath();
+          ctx.moveTo(lx - 18, -padY); ctx.lineTo(lx + 18, -padY);
+          ctx.lineTo(lx + (width * 0.5 - lx) * 0.55 + 120, groundY);
+          ctx.lineTo(lx + (width * 0.5 - lx) * 0.55 - 120, groundY);
+          ctx.closePath(); ctx.fill();
+        });
         ctx.restore();
-        ctx.fillStyle = "#1b1433";
-        ctx.fillRect(width * 0.5 - 38, 120, 76, groundY - 120);
+
+        // Iconic concrete tournament platform with crisp white boundary ring
+        const floor = ctx.createLinearGradient(0, groundY - 18, 0, height + padY);
+        floor.addColorStop(0, "#b0bec5");
+        floor.addColorStop(0.45, "#78909c");
+        floor.addColorStop(1, "#37474f");
+        ctx.fillStyle = floor;
+        ctx.fillRect(-padX, groundY - 18, width + padX * 2, height - groundY + padY + 24);
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 6;
+        ctx.strokeRect(84, groundY - 8, width - 168, 120);
+      } else if (stage.id === "tournament_void") {
+        // Dragon Ball World of Void: Cosmic Nebula + Floating Shattered Kachi Katchin Arena!
+        sky.addColorStop(0, "#040110");
+        sky.addColorStop(0.38, "#1e0440");
+        sky.addColorStop(0.72, "#0c1f4a");
+        sky.addColorStop(1, "#03010a");
+        ctx.fillStyle = sky;
+        ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);
+
+        // Swirling galactic void nebula & emerald/magenta aurora ribbons
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const neb1 = ctx.createRadialGradient(width * 0.5, 240, 30, width * 0.5, 240, 660);
+        neb1.addColorStop(0, "rgba(213, 0, 249, 0.42)");
+        neb1.addColorStop(0.45, "rgba(0, 229, 255, 0.2)");
+        neb1.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = neb1;
+        ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);
+        for (let r = 0; r < 3; r++) {
+          ctx.strokeStyle = r === 1 ? "rgba(0, 229, 255, 0.25)" : "rgba(224, 64, 251, 0.22)";
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.ellipse(width * 0.5, 250, 320 + r * 150, 75 + r * 32, Math.sin(time * 0.01 + r) * 0.12, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Floating distant shattered cosmic rocks + towering central countdown pillar
+        ctx.fillStyle = "#1a1333";
+        [[160, 260, 48], [320, 175, 32], [960, 190, 38], [1120, 280, 54]].forEach((rk) => {
+          const fy = rk[1] + Math.sin(time * 0.03 + rk[0]) * 10;
+          ctx.beginPath();
+          ctx.moveTo(rk[0] - rk[2], fy); ctx.lineTo(rk[0], fy - rk[2] * 0.7);
+          ctx.lineTo(rk[0] + rk[2], fy + 6); ctx.lineTo(rk[0] + rk[2] * 0.4, fy + rk[2] * 0.8);
+          ctx.closePath(); ctx.fill();
+        });
+        ctx.fillStyle = "#181130";
+        ctx.fillRect(width * 0.5 - 38, 105, 76, groundY - 105);
         ctx.strokeStyle = "#00e5ff";
         ctx.lineWidth = 3;
-        ctx.strokeRect(width * 0.5 - 38, 120, 76, groundY - 120);
-        // Floating Kachi Katchin arena platform
-        ctx.fillStyle = "#261c42";
-        ctx.fillRect(-padX, groundY - 12, width + padX * 2, height - groundY + padY + 20);
+        ctx.strokeRect(width * 0.5 - 38, 105, 76, groundY - 105);
+
+        // Glowing Kachi Katchin arena tile floor
+        const vFloor = ctx.createLinearGradient(0, groundY - 14, 0, height + padY);
+        vFloor.addColorStop(0, "#352659");
+        vFloor.addColorStop(0.4, "#1a1230");
+        vFloor.addColorStop(1, "#070410");
+        ctx.fillStyle = vFloor;
+        ctx.fillRect(-padX, groundY - 14, width + padX * 2, height - groundY + padY + 24);
       } else {
         ctx.fillStyle = "#10121e";
         ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);

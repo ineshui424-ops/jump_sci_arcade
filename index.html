@@ -3,14 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <link rel="manifest" href="manifest.json" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="動漫大亂鬥" />
+  <meta name="theme-color" content="#05040a" />
   <title>動漫熱血大亂鬥 | ANIME ALL-STAR CLASH</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Yuji+Boku&family=Yuji+Mai&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=hd21" />
+  <link rel="stylesheet" href="style.css?v=hd22" />
 </head>
 <body>
   <div id="app">
@@ -53,7 +56,8 @@
         </div>
 
         <div class="title-footer">
-          <a href="slicer.html" class="btn-glass" style="text-decoration:none;border-color:#00e5ff;color:#9ef6ff;">✂️ 導入 JUS 像素圖表 (Sprite Slicer)</a>
+          <button id="btn-fullscreen-title" class="btn-glass">⛶ 全螢幕</button>
+          <a href="slicer.html" class="btn-glass" style="text-decoration:none;border-color:#00e5ff;color:#9ef6ff;">✂️ 導入精靈圖</a>
           <button id="btn-open-controls" class="btn-glass">⌨️ 操作說明</button>
           <button id="btn-toggle-bgm" class="btn-glass">🔊 音樂：開</button>
         </div>
@@ -98,6 +102,18 @@
 
         <!-- Center Roster Cards + Visual Stage Picker -->
         <div class="roster-center">
+          <div class="quiz-filter-bar">
+            <div class="quiz-pill-group">
+              <button class="quiz-subj-btn active" data-subj="bio">🧬 生物</button>
+              <button class="quiz-subj-btn" data-subj="sci">⚡ 科學</button>
+            </div>
+            <div class="quiz-pill-group">
+              <button class="quiz-lang-btn active" data-lang="zh">🇭🇰 中文砌詞</button>
+              <button class="quiz-lang-btn" data-lang="en">🇬🇧 英文串字</button>
+            </div>
+            <select id="quiz-unit-select" class="quiz-unit-select" title="選擇溫習單元"></select>
+            <button id="btn-quiz-admin" class="btn-mini quiz-admin-btn" title="老師／測試管理模式 (密碼 2048)">🔑 老師</button>
+          </div>
           <div id="roster-grid" class="roster-grid"></div>
 
           <div class="stage-picker">
@@ -226,6 +242,7 @@
           <span><b>1P</b> A/D 移動 · W 二段跳 · S 彈反防禦 · <b>J</b> 3段連擊 · <b>K</b> 聚氣/脫身 · <b>L</b> 瞬步 · <b>U/I</b> 必殺 · <b>O</b> 奧義</span>
         </div>
         <div class="hud-btns">
+          <button id="btn-hud-fullscreen" class="btn-mini" title="切換全螢幕隱藏工具列">⛶ 全屏</button>
           <button id="btn-hud-touch" class="btn-mini" title="開關手機／平板虛擬觸控手掣">📱 觸控手掣</button>
           <button id="btn-hud-theme" class="btn-mini" title="點擊切換 5 大作品主題曲">🎵 龍珠主題曲</button>
           <button id="btn-hud-bgm" class="btn-mini" title="開關音樂">🔊</button>
@@ -234,6 +251,39 @@
         </div>
       </div>
     </section>
+
+    <!-- CHARACTER UNLOCK QUIZ TRIAL MODAL (Sumi-e C2 Chinese Tile-Build & English Spelling) -->
+    <div id="modal-quiz" class="modal hidden">
+      <div class="modal-card quiz-modal-card">
+        <div class="quiz-modal-top">
+          <img id="quiz-char-portrait" class="quiz-char-thumb" src="assets/portraits/goku.jpg" alt="Character" />
+          <div class="quiz-header-meta">
+            <div id="quiz-mode-pill" class="quiz-mode-pill">🧬 生物科 · 中文點字砌詞</div>
+            <h3 class="quiz-title"><span id="quiz-char-name">孫悟空</span> · 封印解鎖試煉</h3>
+            <div class="quiz-progress-row">
+              <div id="quiz-stamps" class="quiz-stamps"></div>
+              <span id="quiz-progress-text" class="quiz-progress-text">解封進度 0 / 5</span>
+            </div>
+          </div>
+          <button id="btn-quiz-close" class="btn-mini quiz-close-x">✕</button>
+        </div>
+
+        <div class="quiz-question-box">
+          <div id="quiz-clue" class="quiz-clue">題目載入中…</div>
+          <div id="quiz-subclue" class="quiz-subclue"></div>
+        </div>
+
+        <div id="quiz-slots" class="quiz-slots"></div>
+        <div id="quiz-tiles" class="quiz-tiles"></div>
+        <div id="quiz-feedback" class="quiz-feedback"></div>
+
+        <div class="quiz-actions-row">
+          <button id="btn-quiz-clear" class="btn-glass">↺ 清除</button>
+          <button id="btn-quiz-hint" class="btn-glass">💡 提示 1 字</button>
+          <button id="btn-quiz-next" class="btn-anime primary hidden"><span class="btn-label">下一題 →</span></button>
+        </div>
+      </div>
+    </div>
 
     <!-- Portrait Mobile Landscape Recommendation Banner (dismissible) -->
     <div id="rotate-hint" class="rotate-hint hidden">
@@ -319,14 +369,16 @@
   </div>
 
   <script src="https://www.youtube.com/iframe_api"></script>
-  <script src="js/audio.js?v=hd21"></script>
-  <script src="js/effects.js?v=hd21"></script>
-  <script src="js/stages.js?v=hd21"></script>
-  <script src="js/sheetManifest.js?v=hd21"></script>
-  <script src="js/spriteEngine.js?v=hd21"></script>
-  <script src="js/characters.js?v=hd21"></script>
-  <script src="js/fighter.js?v=hd21"></script>
-  <script src="js/ai.js?v=hd21"></script>
-  <script src="js/game.js?v=hd21"></script>
+  <script src="js/audio.js?v=hd22"></script>
+  <script src="js/effects.js?v=hd22"></script>
+  <script src="js/stages.js?v=hd22"></script>
+  <script src="js/sheetManifest.js?v=hd22"></script>
+  <script src="js/spriteEngine.js?v=hd22"></script>
+  <script src="js/characters.js?v=hd22"></script>
+  <script src="js/quizBank.js?v=hd22"></script>
+  <script src="js/quizUI.js?v=hd22"></script>
+  <script src="js/fighter.js?v=hd22"></script>
+  <script src="js/ai.js?v=hd22"></script>
+  <script src="js/game.js?v=hd22"></script>
 </body>
 </html>

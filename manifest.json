@@ -1,0 +1,16 @@
+{
+  "name": "動漫熱血大亂鬥 | ANIME ALL-STAR CLASH",
+  "short_name": "動漫大亂鬥",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#05040a",
+  "theme_color": "#05040a",
+  "icons": [
+    {
+      "src": "assets/portraits/goku.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

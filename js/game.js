@@ -12,7 +12,8 @@
     const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
     const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
     const scale = Math.min(vw / CANVAS_W, vh / CANVAS_H);
-    appEl.style.transform = `scale(${scale})`;
+    appEl.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    window.scrollTo(0, 0);
     const rotEl = document.getElementById("rotate-hint");
     if (rotEl && !rotEl.dataset.dismissed) {
       const isPortraitPhone = ("ontouchstart" in window || navigator.maxTouchPoints > 0) && vh > vw && vw < 760;
@@ -20,9 +21,32 @@
     }
   }
   window.addEventListener("resize", fitViewport);
-  window.addEventListener("orientationchange", () => setTimeout(fitViewport, 120));
-  if (window.visualViewport) window.visualViewport.addEventListener("resize", fitViewport);
+  window.addEventListener("orientationchange", () => setTimeout(fitViewport, 150));
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", fitViewport);
+    window.visualViewport.addEventListener("scroll", fitViewport);
+  }
   fitViewport();
+
+  function toggleFullscreenMode() {
+    const docEl = document.documentElement;
+    const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+    if (isFs) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } else if (docEl.requestFullscreen) {
+      docEl.requestFullscreen().then(() => {
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock("landscape").catch(() => {});
+        }
+      }).catch(() => {});
+    } else if (docEl.webkitRequestFullscreen) {
+      docEl.webkitRequestFullscreen();
+    } else {
+      window.alert("📱 iPhone Safari 提示：\n點按底部「分享 ⬆️」→「加入主畫面」，再由主畫面打開即可完全隱藏網址列全螢幕遊玩！");
+    }
+    setTimeout(fitViewport, 200);
+  }
 
   const screenTitle = document.getElementById("screen-title");
   const screenSelect = document.getElementById("screen-select");
@@ -259,6 +283,29 @@
       document.getElementById("btn-hud-help").addEventListener("click", openControls);
       document.getElementById("btn-close-controls").addEventListener("click", closeControls);
 
+      const fsTitle = document.getElementById("btn-fullscreen-title");
+      const fsHud = document.getElementById("btn-hud-fullscreen");
+      if (fsTitle) fsTitle.addEventListener("click", toggleFullscreenMode);
+      if (fsHud) fsHud.addEventListener("click", toggleFullscreenMode);
+
+      if (window.QuizUnlock) {
+        window.QuizUnlock.initControls();
+        window.QuizUnlock.onUnlockChange = () => this.refreshSelectUI();
+        window.QuizUnlock.onCharacterUnlocked = (char) => {
+          const unlockedIdx = window.CHARACTERS.findIndex((c) => c.id === char.id);
+          if (unlockedIdx >= 0) {
+            if (this.selectingSlot === 0 || this.mode !== "pvp") {
+              this.p1CharIdx = unlockedIdx;
+              this.selectingSlot = 1;
+            } else {
+              this.p2CharIdx = unlockedIdx;
+              this.selectingSlot = 0;
+            }
+          }
+          this.refreshSelectUI();
+        };
+      }
+
       const toggleBgmHandler = () => {
         const on = window.Sound.toggleBgm();
         document.getElementById("btn-toggle-bgm").textContent = on ? "🔊 音樂：開" : "🔇 音樂：關";
@@ -320,6 +367,7 @@
           card.dataset.charId = char.id;
           card.innerHTML = `
             <div class="card-badges"></div>
+            <div class="card-lock-seal"><span class="card-lock-stamp">🔒 0/5</span></div>
             <img class="card-portrait" src="${char.portraitSrc}" alt="${char.name}" />
             <div class="card-gradient"></div>
             <div class="card-meta">
@@ -329,6 +377,12 @@
           `;
           card.addEventListener("click", () => {
             window.Sound.sfxSelect();
+            const needUnlock = window.QuizUnlock && !window.QuizUnlock.isUnlocked(char.id) &&
+              (this.selectingSlot === 0 || this.mode === "pvp");
+            if (needUnlock) {
+              window.QuizUnlock.openTrial(char);
+              return;
+            }
             if (this.selectingSlot === 0) {
               this.p1CharIdx = idx;
               this.selectingSlot = 1;
@@ -376,6 +430,19 @@
       });
 
       document.getElementById("btn-start-battle").addEventListener("click", () => {
+        window.Sound.init();
+        const p1Char = window.CHARACTERS[this.p1CharIdx];
+        if (window.QuizUnlock && p1Char && !window.QuizUnlock.isUnlocked(p1Char.id)) {
+          window.Sound.sfxGuard();
+          window.QuizUnlock.openTrial(p1Char);
+          return;
+        }
+        const p2Char = window.CHARACTERS[this.p2CharIdx];
+        if (this.mode === "pvp" && window.QuizUnlock && p2Char && !window.QuizUnlock.isUnlocked(p2Char.id)) {
+          window.Sound.sfxGuard();
+          window.QuizUnlock.openTrial(p2Char);
+          return;
+        }
         window.Sound.sfxRoundStart();
         this.startMatch();
       });
@@ -442,6 +509,16 @@
 
       document.querySelectorAll(".roster-card").forEach((card) => {
         const i = Number(card.dataset.idx);
+        const char = window.CHARACTERS[i];
+        const unlocked = !window.QuizUnlock || window.QuizUnlock.isUnlocked(char.id);
+        const prog = window.QuizUnlock ? window.QuizUnlock.getProgress(char.id) : 5;
+        card.classList.toggle("locked", !unlocked);
+        const sealEl = card.querySelector(".card-lock-seal");
+        if (sealEl) {
+          sealEl.style.display = unlocked ? "none" : "flex";
+          const st = sealEl.querySelector(".card-lock-stamp");
+          if (st) st.textContent = `🔒 ${prog}/5`;
+        }
         card.classList.remove("selected-p1", "selected-p2", "selected-both");
         const badges = card.querySelector(".card-badges");
         badges.innerHTML = "";
@@ -457,9 +534,16 @@
         }
       });
 
+      const startBtnLabel = document.querySelector("#btn-start-battle .btn-label");
+      const p1Unlocked = !window.QuizUnlock || window.QuizUnlock.isUnlocked(p1.id);
+      if (startBtnLabel) {
+        startBtnLabel.textContent = p1Unlocked ? "開戰！FIGHT!!" : `🔒 答題解鎖 ${p1.name}`;
+      }
+
       const hint = document.getElementById("select-step-hint");
-      hint.textContent =
-        this.selectingSlot === 0
+      hint.textContent = !p1Unlocked
+        ? `點擊任何 🔒 角色累積答對 5 題即解封！（已解鎖 ${window.QuizUnlock.getUnlockedCount()} / ${window.CHARACTERS.length}）`
+        : this.selectingSlot === 0
           ? "點擊角色頭像切換 1P 戰士（或直接按開戰！）"
           : `點擊角色頭像切換 ${this.mode === "pvp" ? "2P" : "對手"} 戰士（或直接按開戰！）`;
     }
