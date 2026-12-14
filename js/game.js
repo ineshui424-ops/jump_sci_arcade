@@ -1,0 +1,686 @@
+// Main Game Loop, Dynamic Camera, Input Handler, AAA Character Select & Round Manager
+(function () {
+  const CANVAS_W = 1280;
+  const CANVAS_H = 720;
+  const GROUND_Y = 632;
+
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const appEl = document.getElementById("app");
+
+  function fitViewport() {
+    const scale = Math.min(window.innerWidth / CANVAS_W, window.innerHeight / CANVAS_H);
+    appEl.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener("resize", fitViewport);
+  fitViewport();
+
+  const screenTitle = document.getElementById("screen-title");
+  const screenSelect = document.getElementById("screen-select");
+  const hudBattle = document.getElementById("hud-battle");
+  const modalPause = document.getElementById("modal-pause");
+  const modalVictory = document.getElementById("modal-victory");
+  const modalControls = document.getElementById("modal-controls");
+
+  const keysDown = new Set();
+  const keysJustPressed = new Set();
+
+  window.addEventListener("keydown", (e) => {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+      e.preventDefault();
+    }
+    if (!keysDown.has(e.code)) {
+      keysJustPressed.add(e.code);
+    }
+    keysDown.add(e.code);
+
+    if (e.code === "Escape" && game.scene === "battle") {
+      game.togglePause();
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    keysDown.delete(e.code);
+  });
+
+  function readPlayerInput(playerIndex) {
+    if (playerIndex === 0) {
+      return {
+        left: keysDown.has("KeyA"),
+        right: keysDown.has("KeyD"),
+        jumpPressed: keysJustPressed.has("KeyW"),
+        guard: keysDown.has("KeyS"),
+        attackPressed: keysJustPressed.has("KeyJ"),
+        charge: keysDown.has("KeyK"),
+        chargePressed: keysJustPressed.has("KeyK"),
+        dashPressed: keysJustPressed.has("KeyL"),
+        skill1Pressed: keysJustPressed.has("KeyU"),
+        skill2Pressed: keysJustPressed.has("KeyI"),
+        ultPressed: keysJustPressed.has("KeyO"),
+      };
+    } else {
+      return {
+        left: keysDown.has("ArrowLeft"),
+        right: keysDown.has("ArrowRight"),
+        jumpPressed: keysJustPressed.has("ArrowUp"),
+        guard: keysDown.has("ArrowDown"),
+        attackPressed: keysJustPressed.has("Numpad1") || keysJustPressed.has("Comma"),
+        charge: keysDown.has("Numpad2") || keysDown.has("Period"),
+        chargePressed: keysJustPressed.has("Numpad2") || keysJustPressed.has("Period"),
+        dashPressed: keysJustPressed.has("Numpad3") || keysJustPressed.has("Slash"),
+        skill1Pressed: keysJustPressed.has("Numpad4") || keysJustPressed.has("Semicolon"),
+        skill2Pressed: keysJustPressed.has("Numpad5") || keysJustPressed.has("Quote"),
+        ultPressed: keysJustPressed.has("Numpad6") || keysJustPressed.has("Enter"),
+      };
+    }
+  }
+
+  class AnimeBrawlGame {
+    constructor() {
+      this.scene = "title";
+      this.mode = "cpu";
+      this.difficulty = "normal";
+      this.stageId = window.STAGES[1].id; // Default to Shibuya Night (gorgeous!)
+
+      this.p1CharIdx = 0; // Goku
+      this.p2CharIdx = 6; // Ichigo
+      this.selectingSlot = 0;
+
+      this.fighters = [];
+      this.cpu = new window.CPUController("normal");
+      this.paused = false;
+
+      this.roundNum = 1;
+      this.scores = [0, 0];
+      this.roundTimer = 99;
+      this.frameCounter = 0;
+      this.roundPhase = "intro";
+      this.phaseTimer = 0;
+
+      this.hitStop = 0;
+      this.ultFreezeTimer = 0;
+      this.slowMoTimer = 0;
+      this.shake = 0;
+      this.camX = CANVAS_W * 0.5;
+      this.camY = CANVAS_H * 0.5;
+      this.camZoom = 1;
+      this.camZoomBoost = 0;
+      this.domainOverlay = { timer: 0 };
+
+      this.initUI();
+      this.startLoop();
+    }
+
+    initUI() {
+      document.querySelectorAll(".mode-buttons .btn-anime").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          window.Sound.init();
+          window.Sound.sfxSelect();
+          window.Sound.playMenuBgm();
+          this.mode = btn.dataset.mode;
+          this.openSelectScreen();
+        });
+      });
+
+      document.getElementById("btn-back-title").addEventListener("click", () => {
+        window.Sound.sfxSelect();
+        this.showScreen("title");
+      });
+
+      const openControls = () => {
+        window.Sound.sfxSelect();
+        modalControls.classList.remove("hidden");
+      };
+      document.getElementById("btn-open-controls").addEventListener("click", openControls);
+      document.getElementById("btn-hud-help").addEventListener("click", openControls);
+      document.getElementById("btn-close-controls").addEventListener("click", () => {
+        window.Sound.sfxSelect();
+        modalControls.classList.add("hidden");
+      });
+
+      const toggleBgmHandler = () => {
+        const on = window.Sound.toggleBgm();
+        document.getElementById("btn-toggle-bgm").textContent = on ? "🔊 音樂：開" : "🔇 音樂：關";
+        document.getElementById("btn-hud-bgm").textContent = on ? "🔊" : "🔇";
+      };
+      document.getElementById("btn-toggle-bgm").addEventListener("click", toggleBgmHandler);
+      document.getElementById("btn-hud-bgm").addEventListener("click", toggleBgmHandler);
+
+      // Theme indicator sync & manual cycle button + YouTube mini-dock collapse toggle
+      const themeBtn = document.getElementById("btn-hud-theme");
+      const ytDockLabel = document.getElementById("yt-dock-label");
+      const ytCollapseBtn = document.getElementById("btn-yt-collapse");
+      const ytDock = document.getElementById("yt-mini-dock");
+      if (ytCollapseBtn && ytDock) {
+        ytCollapseBtn.addEventListener("click", () => {
+          const c = ytDock.classList.toggle("collapsed");
+          ytCollapseBtn.textContent = c ? "＋" : "－";
+        });
+      }
+      window.Sound.onThemeChange = (info) => {
+        if (ytDockLabel) ytDockLabel.textContent = info.fallback ? `🎵 ${info.label} (合成備援)` : `🎵 ${info.label}`;
+        if (!themeBtn) return;
+        if (!info.enabled) {
+          themeBtn.textContent = "🔇 已靜音";
+        } else {
+          themeBtn.textContent = info.fallback ? `🎵 ${info.label}(合成)` : `🎵 ${info.label}`;
+        }
+      };
+      if (themeBtn) {
+        themeBtn.addEventListener("click", () => {
+          window.Sound.sfxSelect();
+          window.Sound.cycleTheme();
+        });
+      }
+
+      document.querySelectorAll(".diff-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          window.Sound.sfxSelect();
+          document.querySelectorAll(".diff-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          this.difficulty = btn.dataset.diff;
+          this.cpu.setDifficulty(this.difficulty);
+        });
+      });
+
+      // Build 5-Anime Grouped 15-Fighter Roster Grid (5 Columns x 3 Fighters)
+      const rosterGrid = document.getElementById("roster-grid");
+      window.ANIME_GROUPS.forEach((group) => {
+        const col = document.createElement("div");
+        col.className = "anime-col";
+        col.innerHTML = `<div class="anime-col-header" style="background:${group.color};">${group.name}</div>`;
+
+        window.CHARACTERS.forEach((char, idx) => {
+          if (char.animeKey !== group.key) return;
+          const card = document.createElement("div");
+          card.className = "roster-card";
+          card.dataset.idx = idx;
+          const hasJus = window.SpriteEngine && window.SpriteEngine.hasCustomSheet(char.id);
+          card.dataset.charId = char.id;
+          card.innerHTML = `
+            <div class="card-badges"></div>
+            <img class="card-portrait" src="${char.portraitSrc}" alt="${char.name}" />
+            <div class="card-gradient"></div>
+            <div class="card-meta">
+              <div class="card-name">${char.name}</div>
+              <div class="card-anime">${hasJus ? "✨ 高清像素" : "像素"}</div>
+            </div>
+          `;
+          card.addEventListener("click", () => {
+            window.Sound.sfxSelect();
+            if (this.selectingSlot === 0) {
+              this.p1CharIdx = idx;
+              this.selectingSlot = 1;
+            } else {
+              this.p2CharIdx = idx;
+              this.selectingSlot = 0;
+            }
+            this.refreshSelectUI();
+          });
+          col.appendChild(card);
+        });
+        rosterGrid.appendChild(col);
+      });
+
+      if (window.SpriteEngine) {
+        const updateJusBadge = (charId) => {
+          const el = rosterGrid.querySelector(`.roster-card[data-char-id="${charId}"] .card-anime`);
+          if (el) el.textContent = "✨ 高清像素";
+        };
+        window.SpriteEngine.onSheetLoaded = updateJusBadge;
+        window.CHARACTERS.forEach((c) => {
+          if (window.SpriteEngine.hasCustomSheet(c.id)) updateJusBadge(c.id);
+        });
+      }
+
+      // Build Visual Stage Thumbnail Cards
+      const stageWrap = document.getElementById("stage-buttons");
+      window.STAGES.forEach((st) => {
+        const btn = document.createElement("button");
+        btn.className = "stage-btn" + (st.id === this.stageId ? " active" : "");
+        btn.style.backgroundImage = `url('${st.imageSrc}')`;
+        btn.innerHTML = `
+          <div class="stage-btn-name">${st.name}</div>
+          <div class="stage-btn-tag">${st.tag}</div>
+        `;
+        btn.addEventListener("click", () => {
+          window.Sound.sfxSelect();
+          this.stageId = st.id;
+          document.querySelectorAll(".stage-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+        });
+        stageWrap.appendChild(btn);
+      });
+
+      document.getElementById("btn-start-battle").addEventListener("click", () => {
+        window.Sound.sfxRoundStart();
+        this.startMatch();
+      });
+
+      document.getElementById("btn-hud-pause").addEventListener("click", () => this.togglePause());
+      document.getElementById("btn-resume").addEventListener("click", () => this.togglePause());
+      document.getElementById("btn-restart-match").addEventListener("click", () => {
+        this.paused = false;
+        modalPause.classList.add("hidden");
+        this.startMatch();
+      });
+      document.getElementById("btn-to-select").addEventListener("click", () => {
+        this.paused = false;
+        modalPause.classList.add("hidden");
+        this.openSelectScreen();
+      });
+      document.getElementById("btn-to-title").addEventListener("click", () => {
+        this.paused = false;
+        modalPause.classList.add("hidden");
+        this.showScreen("title");
+      });
+
+      document.getElementById("btn-rematch").addEventListener("click", () => {
+        modalVictory.classList.add("hidden");
+        this.startMatch();
+      });
+      document.getElementById("btn-victory-select").addEventListener("click", () => {
+        modalVictory.classList.add("hidden");
+        this.openSelectScreen();
+      });
+      document.getElementById("btn-victory-title").addEventListener("click", () => {
+        modalVictory.classList.add("hidden");
+        this.showScreen("title");
+      });
+    }
+
+    showScreen(name) {
+      this.scene = name;
+      screenTitle.classList.toggle("active", name === "title");
+      screenSelect.classList.toggle("active", name === "select");
+      hudBattle.classList.toggle("hidden", name !== "battle");
+      modalPause.classList.add("hidden");
+      modalVictory.classList.add("hidden");
+      if (name !== "battle" && window.Sound && window.Sound.bgmMode === "battle") {
+        window.Sound.playMenuBgm();
+      }
+    }
+
+    openSelectScreen() {
+      this.selectingSlot = 0;
+      document.getElementById("difficulty-wrap").style.display = this.mode === "cpu" ? "flex" : "none";
+      document.getElementById("p2-tag-label").textContent =
+        this.mode === "pvp" ? "PLAYER 2" : this.mode === "training" ? "木樁對手" : "CPU";
+      this.showScreen("select");
+      this.refreshSelectUI();
+    }
+
+    refreshSelectUI() {
+      const p1 = window.CHARACTERS[this.p1CharIdx];
+      const p2 = window.CHARACTERS[this.p2CharIdx];
+
+      this.fillPreview("p1", p1, ["U", "I", "O"]);
+      this.fillPreview("p2", p2, ["4/;", "5/'", "6/Enter"]);
+
+      document.querySelectorAll(".roster-card").forEach((card) => {
+        const i = Number(card.dataset.idx);
+        card.classList.remove("selected-p1", "selected-p2", "selected-both");
+        const badges = card.querySelector(".card-badges");
+        badges.innerHTML = "";
+        if (i === this.p1CharIdx && i === this.p2CharIdx) {
+          card.classList.add("selected-both");
+          badges.innerHTML = `<span class="card-badge b1">1P</span><span class="card-badge b2">2P</span>`;
+        } else if (i === this.p1CharIdx) {
+          card.classList.add("selected-p1");
+          badges.innerHTML = `<span class="card-badge b1">1P</span>`;
+        } else if (i === this.p2CharIdx) {
+          card.classList.add("selected-p2");
+          badges.innerHTML = `<span class="card-badge b2">${this.mode === "pvp" ? "2P" : "CPU"}</span>`;
+        }
+      });
+
+      const hint = document.getElementById("select-step-hint");
+      hint.textContent =
+        this.selectingSlot === 0
+          ? "點擊角色頭像切換 1P 戰士（或直接按開戰！）"
+          : `點擊角色頭像切換 ${this.mode === "pvp" ? "2P" : "對手"} 戰士（或直接按開戰！）`;
+    }
+
+    fillPreview(prefix, char, keys) {
+      const standeeEl = document.getElementById(`${prefix}-standee`);
+      standeeEl.src = char.spriteSrc;
+      standeeEl.classList.toggle("portrait-card-mode", !!char.isPortraitStandee);
+      document.getElementById(`${prefix}-bg-art`).style.backgroundImage = `url('${char.portraitSrc}')`;
+      document.getElementById(`${prefix}-name`).textContent = char.name;
+      document.getElementById(`${prefix}-anime`).textContent = char.anime;
+      document.getElementById(`${prefix}-style`).textContent = char.style;
+      document.getElementById(`${prefix}-moves`).innerHTML = `
+        <div class="move-row"><span class="move-key">[${keys[0]}] 25氣</span><span class="move-name">${char.moves.s1.name}</span></div>
+        <div class="move-row"><span class="move-key">[${keys[1]}] 40氣</span><span class="move-name">${char.moves.s2.name}</span></div>
+        <div class="move-row ult"><span class="move-key">[${keys[2]}] 奧義</span><span class="move-name">${char.moves.ult.name}</span></div>
+      `;
+    }
+
+    startMatch() {
+      const c1 = window.CHARACTERS[this.p1CharIdx];
+      const c2 = window.CHARACTERS[this.p2CharIdx];
+
+      this.fighters = [
+        new window.Fighter(c1, 0, 340, GROUND_Y),
+        new window.Fighter(c2, 1, 940, GROUND_Y),
+      ];
+      this.scores = [0, 0];
+      this.roundNum = 1;
+      this.paused = false;
+
+      document.getElementById("hud-p1-name").textContent = c1.name;
+      document.getElementById("hud-p2-name").textContent =
+        this.mode === "cpu" ? `${c2.name} (CPU)` : this.mode === "training" ? `${c2.name} (訓練)` : c2.name;
+      document.getElementById("hud-p1-portrait").src = c1.portraitSrc;
+      document.getElementById("hud-p2-portrait").src = c2.portraitSrc;
+
+      // Start P1's anime theme YouTube BGM ONLY when entering battle!
+      window.Sound.playBattleTheme(c1.animeKey);
+
+      this.showScreen("battle");
+      this.startRound();
+    }
+
+    startRound() {
+      window.Effects.clear();
+      this.domainOverlay.timer = 0;
+      this.fighters[0].reset(340, 1);
+      this.fighters[1].reset(940, -1);
+
+      if (this.mode === "training") {
+        this.fighters[0].energy = 100;
+        this.fighters[1].energy = 100;
+      }
+
+      this.roundTimer = 99;
+      this.roundPhase = "intro";
+      this.phaseTimer = 70;
+      this.hitStop = 0;
+      this.ultFreezeTimer = 0;
+      this.slowMoTimer = 0;
+
+      document.getElementById("hud-round-label").textContent =
+        this.mode === "training" ? "TRAINING" : `ROUND ${this.roundNum}`;
+      window.Effects.showBanner(
+        this.mode === "training" ? "熱血訓練場" : `ROUND ${this.roundNum}`,
+        "READY...",
+        "#ffd43b",
+        52
+      );
+      window.Sound.sfxRoundStart();
+      this.syncHUD();
+    }
+
+    togglePause() {
+      this.paused = !this.paused;
+      modalPause.classList.toggle("hidden", !this.paused);
+    }
+
+    applyHit(attacker, defender, hitInfo) {
+      const landed = defender.receiveHit(attacker, hitInfo, this);
+      if (landed && defender.hp <= 0 && this.roundPhase === "fight") {
+        if (this.mode === "training") {
+          defender.hp = defender.maxHp;
+          defender.state = "knockdown";
+          defender.stateTimer = 26;
+          return;
+        }
+        this.triggerKO(attacker.playerIndex);
+      }
+    }
+
+    triggerKO(winnerIndex) {
+      this.roundPhase = "ko";
+      this.phaseTimer = 115;
+      this.slowMoTimer = 46;
+      this.scores[winnerIndex]++;
+      window.Sound.sfxKO();
+      window.Effects.impactFlash = 6;
+      window.Effects.showBanner("K.O.!!", `${this.fighters[winnerIndex].char.name} 制霸本局！`, "#ff1744", 105);
+      this.syncHUD();
+    }
+
+    updateBattle() {
+      if (this.paused) return;
+      this.frameCounter++;
+
+      if (this.domainOverlay.timer > 0) this.domainOverlay.timer--;
+
+      if (this.slowMoTimer > 0) {
+        this.slowMoTimer--;
+        if (this.slowMoTimer % 3 !== 0) {
+          this.updateCamera();
+          return;
+        }
+      }
+
+      if (this.ultFreezeTimer > 0) {
+        this.ultFreezeTimer--;
+        if (window.Effects.cutin) window.Effects.cutin.timer = Math.max(0, window.Effects.cutin.timer - 1);
+        if (this.ultFreezeTimer === 0) {
+          window.Effects.cutin = null;
+          this.fighters.forEach((f, idx) => {
+            if (f.pendingUltAction) {
+              f.executeUltimatePayload(this.fighters[1 - idx], this);
+            }
+          });
+        }
+        this.updateCamera();
+        return;
+      }
+
+      if (this.hitStop > 0) {
+        this.hitStop--;
+        this.updateCamera();
+        return;
+      }
+
+      if (this.roundPhase === "intro") {
+        this.phaseTimer--;
+        if (this.phaseTimer === 16) {
+          window.Effects.showBanner("FIGHT!!", "全燃開戰！", "#ff5722", 34);
+          window.Sound.sfxBurst();
+        }
+        if (this.phaseTimer <= 0) {
+          this.roundPhase = "fight";
+        }
+      } else if (this.roundPhase === "fight") {
+        if (this.mode !== "training" && this.frameCounter % 60 === 0 && this.roundTimer > 0) {
+          this.roundTimer--;
+          if (this.roundTimer <= 0) {
+            const p1Ratio = this.fighters[0].hp / this.fighters[0].maxHp;
+            const p2Ratio = this.fighters[1].hp / this.fighters[1].maxHp;
+            this.triggerKO(p1Ratio >= p2Ratio ? 0 : 1);
+          }
+        }
+
+        if (this.mode === "training") {
+          this.fighters.forEach((f) => {
+            if (f.state === "idle" || f.state === "move") {
+              f.hp = Math.min(f.maxHp, f.hp + 4);
+              f.energy = Math.min(100, f.energy + 0.6);
+            }
+          });
+        }
+
+        const p1Input = readPlayerInput(0);
+        let p2Input;
+        if (this.mode === "pvp") {
+          p2Input = readPlayerInput(1);
+        } else if (this.mode === "cpu") {
+          p2Input = this.cpu.getInput(this.fighters[1], this.fighters[0], window.Effects.projectiles);
+        } else {
+          p2Input = {
+            left: false, right: false, jumpPressed: false, guard: false,
+            attackPressed: false, dashPressed: false, charge: false, chargePressed: false,
+            skill1Pressed: false, skill2Pressed: false, ultPressed: false,
+          };
+        }
+
+        this.fighters[0].update(p1Input, this.fighters[1], this);
+        this.fighters[1].update(p2Input, this.fighters[0], this);
+
+        // Soft body separation
+        const dx = this.fighters[1].x - this.fighters[0].x;
+        const dy = Math.abs(this.fighters[1].y - this.fighters[0].y);
+        if (Math.abs(dx) < 68 && dy < 140) {
+          const push = (68 - Math.abs(dx)) * 0.5;
+          const sign = dx >= 0 ? 1 : -1;
+          this.fighters[0].x -= sign * push;
+          this.fighters[1].x += sign * push;
+        }
+      } else if (this.roundPhase === "ko") {
+        this.fighters.forEach((f) => f.applyPhysics());
+        this.phaseTimer--;
+        if (this.phaseTimer <= 0) {
+          if (this.scores[0] >= 2 || this.scores[1] >= 2) {
+            this.roundPhase = "done";
+            const winnerIdx = this.scores[0] >= 2 ? 0 : 1;
+            const winChar = this.fighters[winnerIdx].char;
+            document.getElementById("victory-art-banner").style.backgroundImage = `url('${winChar.portraitSrc}')`;
+            document.getElementById("victory-winner-name").textContent = `${winChar.name} 獲勝！`;
+            document.getElementById("victory-quote").textContent = winChar.winQuote;
+            modalVictory.classList.remove("hidden");
+          } else {
+            this.roundNum++;
+            this.startRound();
+          }
+        }
+      }
+
+      window.Effects.update(this.fighters, GROUND_Y, (att, def, hitInfo) => {
+        this.applyHit(att, def, hitInfo);
+      });
+
+      this.updateCamera();
+      this.syncHUD();
+    }
+
+    updateCamera() {
+      if (this.fighters.length < 2) return;
+      const f1 = this.fighters[0];
+      const f2 = this.fighters[1];
+      const midX = (f1.x + f2.x) * 0.5;
+      const midY = Math.min(GROUND_Y - 210, (f1.y + f2.y) * 0.5 - 210);
+      const dist = Math.abs(f1.x - f2.x);
+
+      const targetZoom = Math.max(0.94, Math.min(1.16, 1.18 - dist / 1850)) + this.camZoomBoost;
+      this.camZoom += (targetZoom - this.camZoom) * 0.1;
+      if (this.camZoomBoost > 0) {
+        this.camZoomBoost *= 0.92;
+        if (this.camZoomBoost < 0.005) this.camZoomBoost = 0;
+      }
+
+      const clampedMidX = Math.max(460, Math.min(CANVAS_W - 460, midX));
+      this.camX += (clampedMidX - this.camX) * 0.1;
+      this.camY += (midY - this.camY) * 0.1;
+
+      if (this.shake > 0) {
+        this.shake *= 0.84;
+        if (this.shake < 0.4) this.shake = 0;
+      }
+    }
+
+    syncHUD() {
+      if (this.fighters.length < 2) return;
+      this.updateFighterBars("p1", this.fighters[0], this.scores[0]);
+      this.updateFighterBars("p2", this.fighters[1], this.scores[1]);
+      document.getElementById("hud-timer").textContent =
+        this.mode === "training" ? "∞" : String(this.roundTimer).padStart(2, "0");
+    }
+
+    updateFighterBars(prefix, fighter, roundsWon) {
+      const hpPct = Math.max(0, (fighter.hp / fighter.maxHp) * 100);
+      const hpEl = document.getElementById(`hud-${prefix}-hp`);
+      const lagEl = document.getElementById(`hud-${prefix}-hp-lag`);
+      hpEl.style.width = `${hpPct}%`;
+      lagEl.style.width = `${hpPct}%`;
+      hpEl.classList.remove("mid", "low");
+      if (hpPct < 28) hpEl.classList.add("low");
+      else if (hpPct < 55) hpEl.classList.add("mid");
+
+      const enPct = Math.round(fighter.energy);
+      const enEl = document.getElementById(`hud-${prefix}-energy`);
+      const enTxt = document.getElementById(`hud-${prefix}-energy-text`);
+      const pFrame = document.getElementById(`hud-${prefix}-portrait-frame`);
+      enEl.style.width = `${enPct}%`;
+      enEl.classList.toggle("max", enPct >= 100);
+      pFrame.classList.toggle("ult-ready", enPct >= 100);
+      enTxt.textContent = enPct >= 100 ? "MAX 奧義!" : `${enPct}%`;
+
+      const dots = document.querySelectorAll(`#hud-${prefix}-rounds .dot`);
+      dots.forEach((d, idx) => d.classList.toggle("won", idx < roundsWon));
+    }
+
+    drawComboCounters() {
+      this.fighters.forEach((f, idx) => {
+        if (f.hitComboCount >= 2 && f.hitComboTimer > 0) {
+          const x = idx === 0 ? 175 : CANVAS_W - 175;
+          const y = 225;
+          const rank =
+            f.hitComboCount >= 10 ? "神級燃燒!!" :
+            f.hitComboCount >= 6 ? "熱血炸裂!" :
+            f.hitComboCount >= 4 ? "AWESOME!" : "NICE!";
+
+          ctx.save();
+          ctx.textAlign = "center";
+          ctx.font = '900 italic 60px "PingFang HK", sans-serif';
+          ctx.lineWidth = 10;
+          ctx.strokeStyle = "#000";
+          ctx.strokeText(`${f.hitComboCount} HITS!`, x, y);
+          ctx.fillStyle = idx === 0 ? "#00e5ff" : "#ff2e55";
+          ctx.fillText(`${f.hitComboCount} HITS!`, x, y);
+
+          ctx.font = '900 italic 22px "PingFang HK", sans-serif';
+          ctx.lineWidth = 5;
+          ctx.strokeText(rank, x, y + 34);
+          ctx.fillStyle = "#ffe600";
+          ctx.fillText(rank, x, y + 34);
+          ctx.restore();
+        }
+      });
+    }
+
+    render() {
+      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
+      if (this.scene !== "battle") {
+        window.drawStage(ctx, this.stageId, CANVAS_W, CANVAS_H, GROUND_Y, this.frameCounter, null);
+        return;
+      }
+
+      ctx.save();
+      const sx = (Math.random() - 0.5) * this.shake * 2;
+      const sy = (Math.random() - 0.5) * this.shake * 2;
+      ctx.translate(CANVAS_W * 0.5 + sx, CANVAS_H * 0.5 + sy);
+      ctx.scale(this.camZoom, this.camZoom);
+      ctx.translate(-this.camX, -this.camY);
+
+      window.drawStage(ctx, this.stageId, CANVAS_W, CANVAS_H, GROUND_Y, this.frameCounter, this.domainOverlay);
+      this.fighters.forEach((f) => f.draw(ctx));
+      window.Effects.drawWorldEffects(ctx);
+
+      ctx.restore();
+
+      this.drawComboCounters();
+      window.Effects.drawScreenOverlays(ctx, CANVAS_W, CANVAS_H);
+    }
+
+    startLoop() {
+      const tick = () => {
+        if (this.scene === "battle") {
+          this.updateBattle();
+        } else {
+          this.frameCounter++;
+        }
+        this.render();
+        keysJustPressed.clear();
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+  }
+
+  const game = new AnimeBrawlGame();
+  window.game = game;
+})();

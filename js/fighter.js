@@ -1,0 +1,1268 @@
+// Fighter Physics, Combat State Machine & Full 15-Character Unique Skills & Cinematic Ultimates
+(function () {
+  const GRAVITY = 0.86;
+  const STAGE_LEFT = 70;
+  const STAGE_RIGHT = 1210;
+
+  class Fighter {
+    constructor(charData, playerIndex, spawnX, groundY) {
+      this.char = charData;
+      this.playerIndex = playerIndex;
+      this.groundY = groundY;
+      this.reset(spawnX, playerIndex === 0 ? 1 : -1);
+    }
+
+    reset(x, facing) {
+      this.x = x;
+      this.y = this.groundY;
+      this.vx = 0;
+      this.vy = 0;
+      this.facing = facing;
+      this.hp = this.char.maxHp;
+      this.maxHp = this.char.maxHp;
+      this.energy = 35;
+      this.state = "idle";
+      this.stateTimer = 0;
+      this.stateDuration = 1;
+      this.poseTag = null;
+      this.animTick = 0;
+
+      this.jumpsLeft = 2;
+      this.comboStep = 0;
+      this.comboWindow = 0;
+      this.attackHitConnected = false;
+      this.guardTimer = 0;
+      this.invulnTimer = 0;
+      this.dashCooldown = 0;
+      this.awakenedTimer = 0;
+      this.frozenTimer = 0;
+
+      this.hitComboCount = 0;
+      this.hitComboTimer = 0;
+      this.currentMoveData = null;
+      this.pendingUltAction = false;
+      this.scriptedSteps = [];
+    }
+
+    setState(name, duration = 0, poseTag = null) {
+      this.state = name;
+      this.stateTimer = duration;
+      this.stateDuration = Math.max(1, duration);
+      this.poseTag = poseTag;
+    }
+
+    getStateProgress() {
+      if (this.stateDuration <= 1) return 0;
+      return 1 - this.stateTimer / this.stateDuration;
+    }
+
+    isGrounded() {
+      return this.y >= this.groundY - 0.5;
+    }
+
+    canAct() {
+      return (
+        this.state === "idle" ||
+        this.state === "move" ||
+        this.state === "jump" ||
+        this.state === "guard" ||
+        this.state === "charge"
+      );
+    }
+
+    canCancelIntoSpecial() {
+      return (
+        (this.state === "attack1" || this.state === "attack2" || this.state === "attack3") &&
+        this.attackHitConnected
+      );
+    }
+
+    addEnergy(amount) {
+      this.energy = Math.max(0, Math.min(100, this.energy + amount));
+    }
+
+    scheduleStep(delayFrames, fn) {
+      this.scriptedSteps.push({ delay: delayFrames, fn });
+    }
+
+    update(input, opponent, game) {
+      this.animTick++;
+      if (this.invulnTimer > 0) this.invulnTimer--;
+      if (this.dashCooldown > 0) this.dashCooldown--;
+      if (this.awakenedTimer > 0) this.awakenedTimer--;
+      if (this.comboWindow > 0) this.comboWindow--;
+      else this.comboStep = 0;
+
+      if (this.hitComboTimer > 0) {
+        this.hitComboTimer--;
+        if (this.hitComboTimer <= 0) this.hitComboCount = 0;
+      }
+
+      if (this.frozenTimer > 0) {
+        this.frozenTimer--;
+        this.vx *= 0.8;
+        this.vy *= 0.8;
+        return;
+      }
+
+      if (this.state === "ko") {
+        this.scriptedSteps = [];
+        this.applyPhysics();
+        return;
+      }
+
+      for (let i = this.scriptedSteps.length - 1; i >= 0; i--) {
+        const s = this.scriptedSteps[i];
+        s.delay--;
+        if (s.delay <= 0) {
+          this.scriptedSteps.splice(i, 1);
+          s.fn();
+        }
+      }
+
+      // Combo Breaker (Burst Escape at >= 50% energy)
+      if ((this.state === "hitstun" || this.state === "knockdown") && input.chargePressed && this.energy >= 50) {
+        this.energy -= 50;
+        this.scriptedSteps = [];
+        this.setState("idle", 0, null);
+        this.invulnTimer = 24;
+        this.vx = 0;
+        this.vy = -7;
+        window.Sound.sfxBurst();
+        window.Effects.spawnRing(this.x, this.y - 85, "#ffd000", 190, 12, 20);
+        window.Effects.spawnParticles(this.x, this.y - 85, "#ffd000", 30, 14, 7, 0.1);
+        window.Effects.spawnText(this.x, this.y - 200, "爆氣脫身!!", "#ffd000", 1.2);
+        game.shake = 12;
+        const dx = opponent.x - this.x;
+        if (Math.abs(dx) < 180 && Math.abs(opponent.y - this.y) < 140) {
+          opponent.vx = Math.sign(dx || 1) * 15;
+          opponent.vy = -7;
+        }
+        return;
+      }
+
+      if (this.stateTimer > 0) {
+        this.stateTimer--;
+        this.updateActiveState(opponent, game);
+
+        if (this.canCancelIntoSpecial()) {
+          if (input.ultPressed && this.energy >= 100) {
+            this.startUltimate(opponent, game);
+            return;
+          } else if (input.skill2Pressed && this.energy >= 40) {
+            this.startSkill2(opponent, game);
+            return;
+          } else if (input.skill1Pressed && this.energy >= 25) {
+            this.startSkill1(opponent, game);
+            return;
+          }
+        }
+
+        if (this.stateTimer <= 0) {
+          if (this.state === "knockdown") this.invulnTimer = 22;
+          this.setState(this.isGrounded() ? "idle" : "jump", 0, null);
+          this.currentMoveData = null;
+        }
+        this.applyPhysics();
+        return;
+      }
+
+      if (this.isGrounded() && (this.state === "idle" || this.state === "guard" || this.state === "charge")) {
+        if (Math.abs(opponent.x - this.x) > 12) {
+          this.facing = opponent.x >= this.x ? 1 : -1;
+        }
+      }
+
+      if (input.ultPressed && this.energy >= 100 && this.canAct()) {
+        this.startUltimate(opponent, game);
+        this.applyPhysics();
+        return;
+      }
+      if (input.skill2Pressed && this.energy >= 40 && this.canAct()) {
+        this.startSkill2(opponent, game);
+        this.applyPhysics();
+        return;
+      }
+      if (input.skill1Pressed && this.energy >= 25 && this.canAct()) {
+        this.startSkill1(opponent, game);
+        this.applyPhysics();
+        return;
+      }
+      if (input.dashPressed && this.dashCooldown <= 0 && this.canAct()) {
+        this.startDash(input);
+        this.applyPhysics();
+        return;
+      }
+      if (input.attackPressed && this.canAct()) {
+        this.startNormalAttack();
+        this.applyPhysics();
+        return;
+      }
+
+      if (input.guard && this.isGrounded()) {
+        if (this.state !== "guard") this.guardTimer = 10;
+        else if (this.guardTimer > 0) this.guardTimer--;
+        this.setState("guard", 0, null);
+        this.vx *= 0.7;
+        this.applyPhysics();
+        return;
+      } else {
+        this.guardTimer = 0;
+      }
+
+      if (input.charge && this.isGrounded()) {
+        this.setState("charge", 0, null);
+        this.vx *= 0.72;
+        this.addEnergy(0.7);
+        if (this.animTick % 5 === 0) {
+          window.Sound.sfxChargeTick();
+          window.Effects.spawnParticles(this.x + (Math.random() - 0.5) * 60, this.y - 12, this.char.themeColor, 3, 5, 4.5, -0.38);
+        }
+        this.applyPhysics();
+        return;
+      }
+
+      if (input.jumpPressed && this.jumpsLeft > 0) {
+        this.vy = -this.char.jumpPower;
+        this.jumpsLeft--;
+        this.setState("jump", 0, null);
+        window.Sound.sfxDash();
+        window.Effects.spawnParticles(this.x, this.y, "#ffffff", 10, 6, 4.5, 0.1);
+      }
+
+      const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      if (moveDir !== 0) {
+        const accel = this.isGrounded() ? this.char.speed : this.char.speed * 0.88;
+        this.vx = moveDir * accel;
+        this.facing = moveDir;
+        if (this.isGrounded()) this.setState("move", 0, null);
+      } else {
+        this.vx *= this.isGrounded() ? 0.72 : 0.92;
+        if (Math.abs(this.vx) < 0.3) this.vx = 0;
+        if (this.isGrounded()) this.setState("idle", 0, null);
+      }
+
+      this.applyPhysics();
+    }
+
+    applyPhysics() {
+      this.x += this.vx;
+      this.y += this.vy;
+
+      if (this.y < this.groundY) this.vy += GRAVITY;
+      if (this.y >= this.groundY) {
+        this.y = this.groundY;
+        this.vy = 0;
+        this.jumpsLeft = 2;
+        if (this.state === "jump") this.setState("idle", 0, null);
+      }
+
+      if (this.x < STAGE_LEFT) {
+        this.x = STAGE_LEFT;
+        if (this.state === "hitstun") this.vx = Math.abs(this.vx) * 0.45;
+      }
+      if (this.x > STAGE_RIGHT) {
+        this.x = STAGE_RIGHT;
+        if (this.state === "hitstun") this.vx = -Math.abs(this.vx) * 0.45;
+      }
+    }
+
+    startDash(input) {
+      const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0) || this.facing;
+      this.facing = dir;
+      this.setState("dash", 12, null);
+      this.dashCooldown = 22;
+      this.invulnTimer = 8;
+      this.vx = dir * 19;
+      this.vy = this.isGrounded() ? 0 : -2;
+      window.Sound.sfxDash();
+      window.Effects.spawnParticles(this.x, this.y - 75, this.char.accentColor, 12, 7, 4.5, 0);
+    }
+
+    isSwordUser() {
+      return ["ichigo", "byakuya", "aizen", "sasuke"].includes(this.char.id);
+    }
+
+    startNormalAttack() {
+      this.attackHitConnected = false;
+      const isSword = this.isSwordUser();
+      if (!this.isGrounded()) {
+        this.setState("airAttack", 20, null);
+        this.vx = this.facing * 6;
+        this.currentMoveData = {
+          activeStart: 15, activeEnd: 6, range: 94,
+          damage: Math.round(52 * this.char.attackPower),
+          knockbackX: 8, knockbackY: 4, hitstun: 18, heavy: false,
+        };
+        if (isSword) window.Sound.sfxSlash(); else window.Sound.sfxSwing();
+        return;
+      }
+
+      this.comboStep = (this.comboStep % 3) + 1;
+      this.comboWindow = 34;
+
+      if (this.comboStep === 1) {
+        this.setState("attack1", 16, null);
+        this.vx = this.facing * 6;
+        this.currentMoveData = {
+          activeStart: 12, activeEnd: 5, range: isSword ? 128 : 90,
+          damage: Math.round(44 * this.char.attackPower),
+          knockbackX: 5.5, knockbackY: -2, hitstun: 18, heavy: false,
+        };
+      } else if (this.comboStep === 2) {
+        this.setState("attack2", 19, null);
+        this.vx = this.facing * 7.8;
+        this.currentMoveData = {
+          activeStart: 14, activeEnd: 6, range: isSword ? 138 : 98,
+          damage: Math.round(56 * this.char.attackPower),
+          knockbackX: 7.5, knockbackY: -3.5, hitstun: 21, heavy: false,
+        };
+      } else {
+        this.setState("attack3", 26, null);
+        this.vx = this.facing * 10;
+        this.currentMoveData = {
+          activeStart: 18, activeEnd: 7, range: isSword ? 148 : 108,
+          damage: Math.round(85 * this.char.attackPower),
+          knockbackX: 16, knockbackY: -10, hitstun: 28, heavy: true,
+        };
+      }
+      if (isSword) window.Sound.sfxSlash(); else window.Sound.sfxSwing();
+    }
+
+    // ==================== SKILL 1 (25% Energy) — ALL 15 CHARACTERS ====================
+    startSkill1(opponent, game) {
+      this.energy -= 25;
+      this.attackHitConnected = false;
+      this.scriptedSteps = [];
+      this.facing = opponent.x >= this.x ? 1 : -1;
+      const id = this.char.id;
+      window.Effects.spawnText(this.x, this.y - 195, this.char.moves.s1.name, this.char.accentColor, 1.0);
+
+      // Helper for teleport-behind strike (Goku / Itachi / Byakuya / Aizen)
+      const doTeleportBehindStrike = (ringCol, burstCol, damage, slash = false) => {
+        this.setState("skill1", 26, id === "goku" ? "goku_it" : null);
+        this.vx = 0;
+        window.Sound.sfxTeleport();
+        window.Effects.spawnRing(this.x, this.y - 88, ringCol, 90, 5, 12);
+        this.scheduleStep(8, () => {
+          window.Effects.spawnAfterimage(this, ringCol);
+          if (id === "itachi") {
+            window.Effects.spawnParticles(this.x, this.y - 88, "#111111", 22, 10, 8, -0.08);
+          } else if (id === "byakuya") {
+            window.Effects.spawnParticles(this.x, this.y - 88, "#ff80ab", 24, 9, 6, -0.05);
+          }
+          const targetX = Math.max(STAGE_LEFT + 20, Math.min(STAGE_RIGHT - 20, opponent.x - opponent.facing * 86));
+          this.x = targetX;
+          this.y = Math.min(this.groundY, opponent.y - 12);
+          this.facing = opponent.x >= this.x ? 1 : -1;
+          this.vx = this.facing * 12;
+          if (slash) window.Sound.sfxSlash(); else window.Sound.sfxBurst();
+          window.Effects.spawnRing(this.x, this.y - 88, burstCol, 110, 6, 15);
+          this.currentMoveData = {
+            activeStart: 18, activeEnd: 5, range: 132,
+            damage, knockbackX: 15, knockbackY: -8.5, hitstun: 28, heavy: true,
+          };
+        });
+      };
+
+      if (id === "goku") {
+        doTeleportBehindStrike("#00e5ff", "#ffd000", 118, false);
+      } else if (id === "vegeta") {
+        // 3-shot rapid Ki Volley!
+        this.setState("skill1", 26, null);
+        this.vx = -this.facing * 2;
+        [0, 6, 12].forEach((d, idx) => {
+          this.scheduleStep(d, () => {
+            window.Sound.sfxBurst();
+            window.Effects.spawnProjectile({
+              owner: this, x: this.x + this.facing * 56, y: this.y - 82 + (idx - 1) * 14,
+              vx: this.facing * 21, vy: 0, radius: 22, damage: 42,
+              knockbackX: 8, knockbackY: -3, hitstun: 18, heavy: idx === 2,
+              explodeOnHit: true, color: "#ffd600", coreColor: "#ffffff",
+              style: "orb", hitsLeft: 1, hitCooldown: 0, spin: 0, life: 42,
+            });
+          });
+        });
+      } else if (id === "frieza") {
+        // Ultra-fast thin Death Beam!
+        this.setState("skill1", 22, null);
+        this.vx = 0;
+        window.Sound.sfxBeam();
+        window.Effects.spawnBeam({
+          owner: this, x: this.x + this.facing * 52, y: this.y - 84,
+          facing: this.facing, length: 120, maxLength: 1050, height: 22,
+          color: "#ff1744", damagePerTick: 48, knockbackX: 12, knockbackY: -4,
+          hitCooldown: 0, life: 16, isUlt: false,
+        });
+      } else if (id === "naruto") {
+        this.setState("skill1", 24, "naruto_seal");
+        this.vx = -this.facing * 2;
+        window.Sound.sfxDash();
+        this.scheduleStep(7, () => {
+          window.Effects.spawnParticles(this.x + this.facing * 48, this.y - 85, "#ffffff", 24, 8, 11, -0.05);
+          for (let k = 0; k < 2; k++) {
+            window.Effects.spawnProjectile({
+              owner: this, x: this.x + this.facing * (45 + k * 65), y: this.y - 85,
+              vx: this.facing * (15.5 + k * 2), vy: 0, radius: 46, damage: 60,
+              knockbackX: 8, knockbackY: k === 1 ? -9 : -3, hitstun: 22, heavy: k === 1,
+              color: "#ff9100", style: "clone", clonePose: k === 0 ? "attack1" : "attack3",
+              hitsLeft: 1, hitCooldown: 0, life: 48,
+            });
+          }
+        });
+      } else if (id === "sasuke") {
+        // Chidori Lightning Rush!
+        this.setState("skill1", 24, null);
+        this.invulnTimer = 10;
+        window.Sound.sfxBurst();
+        this.scheduleStep(5, () => {
+          window.Sound.sfxSlash();
+          this.vx = this.facing * 26;
+          window.Effects.spawnParticles(this.x, this.y - 85, "#00e5ff", 24, 10, 5, 0);
+          this.currentMoveData = {
+            activeStart: 19, activeEnd: 5, range: 145,
+            damage: 122, knockbackX: 15, knockbackY: -7, hitstun: 28, heavy: true,
+          };
+        });
+      } else if (id === "itachi") {
+        doTeleportBehindStrike("#ff1744", "#d50000", 116, true);
+      } else if (id === "ichigo") {
+        const isBankai = this.awakenedTimer > 0;
+        this.setState("skill1", 26, "ichigo_iaido");
+        this.vx = 0;
+        this.invulnTimer = 14;
+        window.Sound.sfxDash();
+        this.scheduleStep(7, () => {
+          window.Sound.sfxSlash();
+          this.vx = this.facing * 28;
+          if (isBankai) {
+            window.Effects.spawnSlash(this.x + this.facing * 50, this.y - 84, this.facing, "#ff1744", 150, 18);
+            window.Effects.spawnProjectile({
+              owner: this, x: this.x + this.facing * 68, y: this.y - 84,
+              vx: this.facing * 23, vy: 0, radius: 52, damage: 45,
+              knockbackX: 11, knockbackY: -5, hitstun: 22, heavy: true,
+              color: "#ff1744", coreColor: "#000000", style: "getsuga",
+              hitsLeft: 1, hitCooldown: 0, life: 24,
+            });
+          }
+          this.currentMoveData = {
+            activeStart: 19, activeEnd: 6, range: 155,
+            damage: 122, knockbackX: 13, knockbackY: -6.5, hitstun: 28, heavy: true,
+          };
+        });
+      } else if (id === "byakuya") {
+        doTeleportBehindStrike("#ff80ab", "#ff4081", 116, true);
+      } else if (id === "aizen") {
+        doTeleportBehindStrike("#aa00ff", "#e040fb", 124, true);
+      } else if (id === "gojo") {
+        this.setState("skill1", 26, "gojo_blue");
+        this.vx = -this.facing * 2;
+        window.Sound.sfxBeam();
+        this.scheduleStep(6, () => {
+          window.Effects.spawnProjectile({
+            owner: this, x: this.x + this.facing * 82, y: this.y - 84,
+            vx: this.facing * 8.2, vy: 0, radius: 48, damage: 32,
+            knockbackX: 2, knockbackY: -2, hitstun: 16, heavy: false,
+            color: "#00b0ff", coreColor: "#00e5ff", style: "orb", pullForce: 8.5,
+            hitsLeft: 4, multiHitInterval: 9, hitCooldown: 0, spin: 0, life: 62,
+          });
+        });
+      } else if (id === "sukuna") {
+        // Triple high-speed Dismantle ("解") invisible-red air slashes!
+        this.setState("skill1", 24, null);
+        this.vx = -this.facing * 2;
+        [0, 5, 10].forEach((d, idx) => {
+          this.scheduleStep(d, () => {
+            window.Sound.sfxSlash();
+            window.Effects.spawnProjectile({
+              owner: this, x: this.x + this.facing * 64, y: this.y - 84 + (idx - 1) * 18,
+              vx: this.facing * 24, vy: 0, radius: 42, damage: 46,
+              knockbackX: 9, knockbackY: -3, hitstun: 20, heavy: idx === 2,
+              color: "#ff1744", coreColor: "#ffffff", style: "getsuga",
+              hitsLeft: 1, hitCooldown: 0, life: 38,
+            });
+          });
+        });
+      } else if (id === "yuji") {
+        // Divergent Fist ("逕庭拳"): punch + delayed cursed energy second impact!
+        this.setState("skill1", 24, null);
+        this.vx = this.facing * 17;
+        window.Sound.sfxBurst();
+        this.currentMoveData = {
+          activeStart: 22, activeEnd: 6, range: 132,
+          damage: 78, knockbackX: 8, knockbackY: -3, hitstun: 24, heavy: false,
+        };
+        this.scheduleStep(14, () => {
+          if (Math.abs(opponent.x - this.x) < 210 && opponent.state !== "ko") {
+            window.Sound.sfxHitHeavy();
+            window.Effects.spawnRing(opponent.x, opponent.y - 86, "#00e5ff", 125, 8, 16);
+            window.Effects.spawnText(opponent.x, opponent.y - 195, "二段衝擊！", "#00e5ff", 1.0);
+            game.applyHit(this, opponent, {
+              damage: 58, knockbackX: this.facing * 15, knockbackY: -8,
+              hitstun: 26, heavy: true, color: "#00e5ff",
+              hitX: opponent.x, hitY: opponent.y - 86, isUlt: false,
+            });
+          }
+        });
+      } else if (id === "deku") {
+        this.setState("skill1", 20, "deku_airforce");
+        this.vx = -this.facing * 4.5;
+        window.Sound.sfxDash();
+        this.scheduleStep(5, () => {
+          window.Sound.sfxBurst();
+          window.Effects.spawnProjectile({
+            owner: this, x: this.x + this.facing * 68, y: this.y - 82,
+            vx: this.facing * 22, vy: 0, radius: 40, damage: 102,
+            knockbackX: 14, knockbackY: -4.5, hitstun: 22, heavy: true,
+            color: "#00e676", style: "airforce", hitsLeft: 1, hitCooldown: 0, life: 44,
+          });
+        });
+      } else if (id === "bakugo") {
+        // Explosive Jet-Boost Dash & Point-Blank Blast!
+        this.setState("skill1", 24, null);
+        this.invulnTimer = 10;
+        window.Sound.sfxExplosion();
+        window.Effects.spawnRing(this.x - this.facing * 20, this.y - 72, "#ff6d00", 95, 7, 14);
+        this.vx = this.facing * 25;
+        this.vy = -4;
+        this.currentMoveData = {
+          activeStart: 22, activeEnd: 5, range: 145,
+          damage: 120, knockbackX: 17, knockbackY: -9, hitstun: 28, heavy: true,
+        };
+      } else if (id === "todoroki") {
+        // Giant Heaven-Piercing Cascading Glacier Wave erupting across stage!
+        this.setState("skill1", 26, null);
+        this.vx = 0;
+        window.Sound.sfxBurst();
+        const iceX = Math.max(STAGE_LEFT + 30, Math.min(STAGE_RIGHT - 30, opponent.x));
+        window.Effects.spawnGiantSummon("todoroki_glacier", this.x, this.groundY, this.facing, 34);
+        window.Effects.spawnParticles(this.x + this.facing * 60, this.y - 45, "#a6f4ff", 18, 9, 5, 0);
+        this.scheduleStep(6, () => {
+          window.Sound.sfxExplosion();
+          game.shake = 13;
+          window.Effects.spawnRing(iceX, this.groundY - 40, "#80f3ff", 130, 7, 16);
+          window.Effects.spawnParticles(iceX, this.groundY - 95, "#e0ffff", 22, 11, 5.5, 0.15);
+          window.Effects.spawnProjectile({
+            owner: this, x: iceX, y: this.groundY - 68,
+            vx: 0, vy: 0, radius: 68, damage: 114,
+            knockbackX: this.facing * 6, knockbackY: -13, hitstun: 34, heavy: true,
+            color: "#80f3ff", style: "icewall", hitsLeft: 1, hitCooldown: 0, life: 28,
+          });
+        });
+      }
+    }
+
+    // ==================== SKILL 2 (40% Energy) — ALL 15 CHARACTERS ====================
+    startSkill2(opponent, game) {
+      this.energy -= 40;
+      this.attackHitConnected = false;
+      this.scriptedSteps = [];
+      this.facing = opponent.x >= this.x ? 1 : -1;
+      const id = this.char.id;
+      window.Effects.spawnText(this.x, this.y - 200, this.char.moves.s2.name + "！", this.char.themeColor, 1.15);
+
+      if (id === "goku") {
+        this.setState("skill2", 46, "kame_charge");
+        this.vx = 0;
+        window.Sound.sfxBurst();
+        this.scheduleStep(16, () => {
+          this.poseTag = "kame_fire";
+          window.Sound.sfxBeam();
+          game.shake = 14;
+          window.Effects.spawnBeam({
+            owner: this, x: this.x + this.facing * 56, y: this.y - 80,
+            facing: this.facing, length: 75, maxLength: 960, height: 78,
+            color: "#00e5ff", damagePerTick: 34, knockbackX: 11, knockbackY: -4,
+            hitCooldown: 0, life: 28, isUlt: false,
+          });
+        });
+      } else if (id === "vegeta") {
+        // Purple Galick Gun Beam!
+        this.setState("skill2", 44, "kame_charge");
+        this.vx = 0;
+        window.Sound.sfxBurst();
+        this.scheduleStep(14, () => {
+          this.poseTag = "kame_fire";
+          window.Sound.sfxBeam();
+          game.shake = 15;
+          window.Effects.spawnBeam({
+            owner: this, x: this.x + this.facing * 56, y: this.y - 80,
+            facing: this.facing, length: 75, maxLength: 980, height: 82,
+            color: "#d500f9", damagePerTick: 36, knockbackX: 12, knockbackY: -4.5,
+            hitCooldown: 0, life: 28, isUlt: false,
+          });
+        });
+      } else if (id === "frieza") {
+        // Homing Death Saucer Disk!
+        this.setState("skill2", 26, null);
+        this.vx = -this.facing * 3;
+        window.Sound.sfxSlash();
+        window.Effects.spawnProjectile({
+          owner: this, x: this.x + this.facing * 64, y: this.y - 96,
+          vx: this.facing * 12, vy: -3, radius: 38, damage: 148,
+          knockbackX: 15, knockbackY: -7, hitstun: 28, heavy: true,
+          explodeOnHit: true, homing: 1.15, maxSpeed: 16,
+          color: "#d500f9", style: "saucer", hitsLeft: 1, hitCooldown: 0, life: 78,
+        });
+      } else if (id === "naruto") {
+        this.setState("skill2", 34, "naruto_rasengan");
+        this.vx = 0;
+        window.Sound.sfxChargeTick();
+        this.scheduleStep(8, () => {
+          window.Sound.sfxBurst();
+          this.vx = this.facing * 20;
+          this.currentMoveData = {
+            activeStart: 25, activeEnd: 5, range: 132,
+            damage: 158, knockbackX: 19, knockbackY: -10, hitstun: 32, heavy: true,
+          };
+        });
+      } else if (id === "sasuke") {
+        // Fire Style: Great Fireball Jutsu!
+        this.setState("skill2", 28, null);
+        this.vx = -this.facing * 4;
+        window.Sound.sfxExplosion();
+        window.Effects.spawnProjectile({
+          owner: this, x: this.x + this.facing * 72, y: this.y - 86,
+          vx: this.facing * 15, vy: 0, radius: 64, damage: 56,
+          knockbackX: 14, knockbackY: -6, hitstun: 28, heavy: true,
+          explodeOnHit: true, color: "#ff5722", coreColor: "#ffe066",
+          style: "orb", hitsLeft: 3, multiHitInterval: 7, hitCooldown: 0, spin: 0, life: 60,
+        });
+      } else if (id === "itachi") {
+        // Amaterasu: lingering black-crimson flame pillar directly on enemy!
+        this.setState("skill2", 28, null);
+        this.vx = 0;
+        window.Sound.sfxExplosion();
+        const tx = opponent.x;
+        window.Effects.spawnProjectile({
+          owner: this, x: tx, y: this.groundY - 90,
+          vx: 0, vy: 0, radius: 52, damage: 44,
+          knockbackX: 2, knockbackY: -2, hitstun: 22, heavy: true,
+          color: "#d50000", coreColor: "#09090d", style: "pillar",
+          hitsLeft: 4, multiHitInterval: 8, hitCooldown: 0, life: 42,
+        });
+      } else if (id === "ichigo") {
+        const isBankai = this.awakenedTimer > 0;
+        this.setState("skill2", 32, "ichigo_getsuga");
+        this.vx = 0;
+        window.Sound.sfxChargeTick();
+        if (isBankai) {
+          window.Effects.spawnText(this.x, this.y - 235, "黑月牙天衝！", "#ff1744", 1.28);
+        }
+        this.scheduleStep(11, () => {
+          window.Sound.sfxSlash();
+          window.Sound.sfxBeam();
+          this.vx = -this.facing * 3.5;
+          game.shake = isBankai ? 16 : 11;
+          window.Effects.spawnSlash(this.x + this.facing * 55, this.y - 84, this.facing, isBankai ? "#ff1744" : "#00e5ff", isBankai ? 165 : 135, 16);
+          window.Effects.spawnProjectile({
+            owner: this, x: this.x + this.facing * 76, y: this.y - 84,
+            vx: this.facing * (isBankai ? 23 : 20), vy: 0, radius: isBankai ? 92 : 76, damage: isBankai ? 172 : 154,
+            knockbackX: isBankai ? 20 : 16, knockbackY: -8, hitstun: 30, heavy: true,
+            color: isBankai ? "#ff1744" : "#00b0ff",
+            coreColor: isBankai ? "#000000" : "#ffffff",
+            style: "getsuga",
+            hitsLeft: 1, hitCooldown: 0, life: 58,
+          });
+        });
+      } else if (id === "byakuya") {
+        // Senbonzakura 3-wave Pink Sakura Blade Barrage!
+        this.setState("skill2", 30, null);
+        this.vx = -this.facing * 2;
+        [0, 7, 14].forEach((d) => {
+          this.scheduleStep(d, () => {
+            window.Sound.sfxSlash();
+            window.Effects.spawnProjectile({
+              owner: this, x: this.x + this.facing * 68, y: this.y - 86,
+              vx: this.facing * 17, vy: 0, radius: 52, damage: 55,
+              knockbackX: 10, knockbackY: -4, hitstun: 22, heavy: true,
+              color: "#ff80ab", style: "sakura", hitsLeft: 1, hitCooldown: 0, spin: 0, life: 52,
+            });
+          });
+        });
+      } else if (id === "aizen") {
+        // Hado #90: Kurohitsugi (Dark Purple Gravity Coffin crushing opponent!)
+        this.setState("skill2", 32, null);
+        this.vx = 0;
+        window.Sound.sfxBeam();
+        const tx = opponent.x;
+        this.scheduleStep(8, () => {
+          window.Sound.sfxExplosion();
+          game.shake = 14;
+          window.Effects.spawnProjectile({
+            owner: this, x: tx, y: this.groundY - 96,
+            vx: 0, vy: 0, radius: 74, damage: 56,
+            knockbackX: 4, knockbackY: -4, hitstun: 26, heavy: true,
+            explodeOnHit: true, color: "#aa00ff", style: "coffin",
+            hitsLeft: 3, multiHitInterval: 8, hitCooldown: 0, life: 34,
+          });
+        });
+      } else if (id === "gojo") {
+        this.setState("skill2", 30, "gojo_red");
+        this.vx = 0;
+        window.Sound.sfxChargeTick();
+        this.scheduleStep(10, () => {
+          window.Sound.sfxBeam();
+          this.vx = -this.facing * 5.5;
+          game.shake = 10;
+          window.Effects.spawnProjectile({
+            owner: this, x: this.x + this.facing * 72, y: this.y - 86,
+            vx: this.facing * 22, vy: 0, radius: 46, damage: 155,
+            knockbackX: 21, knockbackY: -8.5, hitstun: 30, heavy: true,
+            explodeOnHit: true, color: "#ff1744", coreColor: "#ff8a80",
+            style: "orb", hitsLeft: 1, hitCooldown: 0, spin: 0, life: 52,
+          });
+        });
+      } else if (id === "sukuna") {
+        // Furnace ("竈・開") Blazing Fire Arrow!
+        this.setState("skill2", 34, null);
+        this.vx = 0;
+        window.Sound.sfxChargeTick();
+        this.scheduleStep(11, () => {
+          window.Sound.sfxExplosion();
+          window.Sound.sfxBeam();
+          game.shake = 15;
+          window.Effects.spawnProjectile({
+            owner: this, x: this.x + this.facing * 74, y: this.y - 86,
+            vx: this.facing * 23, vy: 0, radius: 52, damage: 165,
+            knockbackX: 22, knockbackY: -10, hitstun: 34, heavy: true,
+            explodeOnHit: true, color: "#ff3d00", coreColor: "#fff176",
+            style: "orb", hitsLeft: 1, hitCooldown: 0, spin: 0, life: 52,
+          });
+        });
+      } else if (id === "yuji") {
+        // Black Flash ("黑閃") Rush Punch with spatial tear & inverted flash!
+        this.setState("skill2", 30, null);
+        this.vx = 0;
+        window.Sound.sfxBurst();
+        this.scheduleStep(7, () => {
+          this.vx = this.facing * 24;
+          window.Sound.sfxExplosion();
+          window.Effects.spawnBlackFlash(this.x + this.facing * 50, this.y - 86);
+          game.camZoomBoost = 0.16;
+          this.currentMoveData = {
+            activeStart: 22, activeEnd: 5, range: 140,
+            damage: 168, knockbackX: 22, knockbackY: -11, hitstun: 34, heavy: true,
+          };
+        });
+      } else if (id === "deku") {
+        this.setState("skill2", 34, "deku_manchester");
+        window.Sound.sfxBurst();
+        this.vx = this.facing * 13.5;
+        this.vy = -17.5;
+        this.currentMoveData = {
+          activeStart: 18, activeEnd: 4, range: 142,
+          damage: 162, knockbackX: 17, knockbackY: -10.5, hitstun: 32, heavy: true,
+        };
+      } else if (id === "bakugo") {
+        // AP Shot Concentrated Piercing Blast!
+        this.setState("skill2", 26, null);
+        this.vx = -this.facing * 7;
+        window.Sound.sfxExplosion();
+        window.Sound.sfxBeam();
+        game.shake = 13;
+        window.Effects.spawnBeam({
+          owner: this, x: this.x + this.facing * 56, y: this.y - 84,
+          facing: this.facing, length: 90, maxLength: 780, height: 52,
+          color: "#ff6d00", damagePerTick: 42, knockbackX: 15, knockbackY: -5,
+          hitCooldown: 0, life: 20, isUlt: false,
+        });
+      } else if (id === "todoroki") {
+        // Hellflame Roaring Sea of Fire Wave!
+        this.setState("skill2", 32, null);
+        this.vx = -this.facing * 3;
+        window.Sound.sfxExplosion();
+        game.shake = 14;
+        window.Effects.spawnGiantSummon("todoroki_inferno", this.x, this.groundY, this.facing, 34);
+        window.Effects.spawnParticles(this.x + this.facing * 65, this.y - 82, "#ff9100", 26, 14, 6, -0.1);
+        window.Effects.spawnBeam({
+          owner: this, x: this.x + this.facing * 52, y: this.y - 82,
+          facing: this.facing, length: 95, maxLength: 820, height: 108,
+          color: "#ff5722", damagePerTick: 36, knockbackX: 14, knockbackY: -6,
+          hitCooldown: 0, life: 28, isUlt: false,
+        });
+      }
+    }
+
+    // ==================== ULTIMATE (100% Energy) — ALL 15 CHARACTERS ====================
+    startUltimate(opponent, game) {
+      this.energy = 0;
+      this.attackHitConnected = false;
+      this.scriptedSteps = [];
+      this.setState("ult", 64, null);
+      this.invulnTimer = 58;
+      this.awakenedTimer = 460;
+      this.facing = opponent.x >= this.x ? 1 : -1;
+      this.vx = 0;
+      this.vy = 0;
+      this.pendingUltAction = true;
+
+      window.Sound.sfxUltCutin();
+      window.Effects.triggerCutin(this);
+      game.ultFreezeTimer = 60;
+      game.shake = 16;
+    }
+
+    executeUltimatePayload(opponent, game) {
+      this.pendingUltAction = false;
+      const id = this.char.id;
+      this.facing = opponent.x >= this.x ? 1 : -1;
+      this.scriptedSteps = [];
+      game.shake = 22;
+      game.camZoomBoost = 0.22;
+
+      if (id === "goku") {
+        this.setState("ult", 58, "kame_charge");
+        window.Sound.sfxBurst();
+        window.Effects.spawnRing(this.x, this.y - 85, "#ffe600", 220, 10, 20);
+        this.scheduleStep(18, () => {
+          this.poseTag = "kame_fire";
+          window.Sound.sfxBeam(); window.Sound.sfxExplosion();
+          game.shake = 28; window.Effects.impactFlash = 5;
+          window.Effects.spawnBeam({
+            owner: this, x: this.x + this.facing * 58, y: this.y - 80,
+            facing: this.facing, length: 100, maxLength: 1220, height: 158,
+            color: "#ffe600", damagePerTick: 50, knockbackX: 22, knockbackY: -9.5,
+            hitCooldown: 0, life: 38, isUlt: true,
+          });
+        });
+      } else if (id === "vegeta") {
+        // FINAL FLASH Colossal Golden Beam!
+        this.setState("ult", 58, "kame_charge");
+        window.Sound.sfxBurst();
+        window.Effects.spawnRing(this.x, this.y - 85, "#00e5ff", 220, 10, 20);
+        this.scheduleStep(16, () => {
+          this.poseTag = "kame_fire";
+          window.Sound.sfxBeam(); window.Sound.sfxExplosion();
+          game.shake = 30; window.Effects.impactFlash = 6;
+          window.Effects.spawnBeam({
+            owner: this, x: this.x + this.facing * 58, y: this.y - 82,
+            facing: this.facing, length: 110, maxLength: 1240, height: 165,
+            color: "#ffd600", damagePerTick: 52, knockbackX: 24, knockbackY: -10,
+            hitCooldown: 0, life: 38, isUlt: true,
+          });
+        });
+      } else if (id === "frieza") {
+        // Golden Frieza Planet-Buster Death Ball!
+        this.setState("ult", 52, null);
+        this.vy = -12;
+        window.Sound.sfxBurst();
+        this.scheduleStep(18, () => {
+          window.Sound.sfxExplosion(); window.Sound.sfxBeam();
+          game.shake = 28; window.Effects.impactFlash = 5;
+          const dx = opponent.x - this.x;
+          const dy = (opponent.y - 85) - (this.y - 135);
+          const dist = Math.hypot(dx, dy) || 1;
+          window.Effects.spawnProjectile({
+            owner: this, x: this.x + this.facing * 65, y: this.y - 135,
+            vx: (dx / dist) * 14, vy: (dy / dist) * 14, radius: 112, damage: 72,
+            knockbackX: 22, knockbackY: -11, hitstun: 40, heavy: true, explodeOnHit: true,
+            color: "#ff3d00", coreColor: "#ffd600", style: "orb",
+            hitsLeft: 5, multiHitInterval: 6, hitCooldown: 0, spin: 0, life: 88, isUlt: true,
+          });
+        });
+      } else if (id === "naruto") {
+        // KURAMA GIANT GOLDEN NINE-TAILS AVATAR + RASENSHURIKEN!
+        this.setState("ult", 48, "naruto_shuriken");
+        this.vy = -13.5; this.vx = -this.facing * 3;
+        window.Sound.sfxBurst();
+        window.Effects.spawnSummon({ type: "kurama", x: this.x, y: this.groundY, facing: this.facing, life: 68 });
+        window.Effects.spawnRing(this.x, this.y - 90, "#ff6d00", 190, 9, 18);
+        this.scheduleStep(20, () => {
+          window.Sound.sfxBeam(); window.Sound.sfxExplosion(); game.shake = 20;
+          const dx = opponent.x - this.x;
+          const dy = (opponent.y - 85) - (this.y - 135);
+          const dist = Math.hypot(dx, dy) || 1;
+          window.Effects.spawnProjectile({
+            owner: this, x: this.x + this.facing * 75, y: this.y - 135,
+            vx: (dx / dist) * 20, vy: (dy / dist) * 20, radius: 92, damage: 64,
+            knockbackX: 16, knockbackY: -9.5, hitstun: 36, heavy: true, explodeOnHit: true,
+            color: "#00e5ff", style: "shuriken", hitsLeft: 5, multiHitInterval: 6,
+            hitCooldown: 0, spin: 0, life: 75, isUlt: true,
+          });
+        });
+      } else if (id === "sasuke") {
+        // PURPLE SUSANOO TITAN + SKY-DIVING ELECTRIC KIRIN LIGHTNING DRAGON!
+        this.setState("ult", 56, null);
+        window.Sound.sfxBeam();
+        const tx = opponent.x;
+        window.Effects.spawnSummon({ type: "susanoo_sasuke", x: this.x, y: this.groundY, facing: this.facing, life: 66 });
+        window.Effects.spawnSummon({ type: "kirin_dragon", x: tx, y: this.groundY - 40, facing: this.facing, life: 54 });
+        window.Effects.spawnText(tx, this.groundY - 290, "⚡ 須佐能乎・麒麟降臨 ⚡", "#00e5ff", 1.35);
+        this.scheduleStep(16, () => {
+          window.Sound.sfxExplosion(); window.Sound.sfxBeam();
+          game.shake = 34; game.camZoomBoost = 0.25; window.Effects.impactFlash = 6;
+          window.Effects.spawnCrater(tx, this.groundY, 195);
+          window.Effects.spawnRing(tx, this.groundY - 30, "#00e5ff", 300, 14, 24);
+          window.Effects.spawnProjectile({
+            owner: this, x: tx, y: this.groundY - 120,
+            vx: 0, vy: 0, radius: 118, damage: 78,
+            knockbackX: this.facing * 18, knockbackY: -14, hitstun: 44, heavy: true,
+            explodeOnHit: true, color: "#00e5ff", coreColor: "#ffffff", style: "pillar",
+            hitsLeft: 4, multiHitInterval: 6, hitCooldown: 0, life: 36, isUlt: true,
+          });
+        });
+      } else if (id === "itachi") {
+        // TSUKUYOMI CRIMSON MOON + TOWERING ORANGE SUSANOO SWINGING FLAMING TOTSUKA BLADE!
+        this.setState("ult", 64, null);
+        game.domainOverlay = { timer: 110, type: "tsukuyomi" };
+        opponent.frozenTimer = 54;
+        window.Sound.sfxBeam();
+        window.Effects.spawnSummon({ type: "susanoo_itachi", x: this.x, y: this.groundY, facing: this.facing, life: 74 });
+        window.Effects.spawnText(opponent.x, opponent.y - 220, "月讀 → 須佐能乎・十拳劍！", "#ff6d00", 1.3);
+        this.scheduleStep(28, () => {
+          window.Sound.sfxExplosion(); window.Sound.sfxSlash();
+          game.shake = 34; game.camZoomBoost = 0.26; window.Effects.impactFlash = 6;
+          window.Effects.spawnCrater(opponent.x, this.groundY, 200);
+          window.Effects.spawnExplosionBlast(opponent.x, opponent.y - 95, "#ff5500", 210);
+          window.Effects.spawnSlash(opponent.x, opponent.y - 95, this.facing, "#ff6d00", 230, 26);
+          game.applyHit(this, opponent, {
+            damage: 295, knockbackX: this.facing * 26, knockbackY: -13,
+            hitstun: 46, heavy: true, color: "#ff3d00",
+            hitX: opponent.x, hitY: opponent.y - 95, isUlt: true,
+          });
+        });
+      } else if (id === "ichigo") {
+        this.setState("ult", 56, "ichigo_omnislash");
+        this.invulnTimer = 54;
+        [-1, 1, -1, 1, -1].forEach((side, idx) => {
+          this.scheduleStep(idx * 7, () => {
+            if (opponent.state === "ko") return;
+            window.Effects.spawnAfterimage(this, "#ff1744");
+            this.x = Math.max(STAGE_LEFT + 30, Math.min(STAGE_RIGHT - 30, opponent.x + side * 95));
+            this.y = Math.min(this.groundY, opponent.y - (idx % 2) * 35);
+            this.facing = -side;
+            window.Sound.sfxSlash();
+            window.Effects.spawnSlash(opponent.x, opponent.y - 95, this.facing, "#ff1744", 165, 18);
+            game.applyHit(this, opponent, {
+              damage: 48, knockbackX: this.facing * 4, knockbackY: -4,
+              hitstun: 26, heavy: false, color: "#ff1744",
+              hitX: opponent.x, hitY: opponent.y - 95, isUlt: true,
+            });
+          });
+        });
+        this.scheduleStep(38, () => {
+          this.poseTag = "ichigo_getsuga";
+          window.Sound.sfxExplosion(); window.Sound.sfxSlash();
+          game.shake = 28; window.Effects.impactFlash = 5;
+          window.Effects.spawnProjectile({
+            owner: this, x: this.x + this.facing * 75, y: this.y - 86,
+            vx: this.facing * 22, vy: 0, radius: 118, damage: 95,
+            knockbackX: 25, knockbackY: -12, hitstun: 40, heavy: true, explodeOnHit: true,
+            color: "#ff1744", coreColor: "#000000", style: "getsuga",
+            hitsLeft: 2, multiHitInterval: 5, hitCooldown: 0, life: 60, isUlt: true,
+          });
+        });
+      } else if (id === "byakuya") {
+        // BANKAI: 12 GIANT KATANA PILLARS RISING & SHATTERING INTO SENBONZAKURA KAGEYOSHI STORM!
+        this.setState("ult", 58, null);
+        window.Sound.sfxSlash();
+        window.Effects.spawnSummon({ type: "senbonzakura_pillars", x: this.x, y: this.groundY, facing: this.facing, life: 64 });
+        [14, 22, 30, 38, 46].forEach((d, i) => {
+          this.scheduleStep(d, () => {
+            window.Sound.sfxSlash();
+            game.shake = 12;
+            window.Effects.spawnProjectile({
+              owner: this, x: this.x + this.facing * 70, y: this.y - 88 + (i % 3 - 1) * 36,
+              vx: this.facing * 20, vy: 0, radius: 86, damage: 64,
+              knockbackX: 14, knockbackY: -6, hitstun: 30, heavy: i === 4,
+              explodeOnHit: i === 4, color: "#ff80ab", style: "sakura",
+              hitsLeft: 2, multiHitInterval: 6, hitCooldown: 0, spin: 0, life: 64, isUlt: true,
+            });
+          });
+        });
+      } else if (id === "aizen") {
+        // Full-Chant Hado 90: Colossal Kurohitsugi Coffin Detonation!
+        this.setState("ult", 60, null);
+        const tx = opponent.x;
+        opponent.frozenTimer = 38;
+        window.Sound.sfxBeam();
+        window.Effects.spawnText(tx, this.groundY - 255, "完全詠唱・黑棺！", "#d500f9", 1.3);
+        this.scheduleStep(16, () => {
+          window.Sound.sfxExplosion(); game.shake = 30; window.Effects.impactFlash = 6;
+          window.Effects.spawnProjectile({
+            owner: this, x: tx, y: this.groundY - 115,
+            vx: 0, vy: 0, radius: 122, damage: 78,
+            knockbackX: this.facing * 18, knockbackY: -12, hitstun: 42, heavy: true,
+            explodeOnHit: true, color: "#aa00ff", style: "coffin",
+            hitsLeft: 4, multiHitInterval: 7, hitCooldown: 0, life: 46, isUlt: true,
+          });
+        });
+      } else if (id === "gojo") {
+        this.setState("ult", 64, "gojo_domain");
+        this.invulnTimer = 50;
+        game.domainOverlay = { timer: 115, type: "void" };
+        opponent.frozenTimer = 58;
+        window.Sound.sfxBeam();
+        window.Effects.spawnSummon({ type: "hollow_fusion", x: this.x, y: this.y, facing: this.facing, life: 36 });
+        window.Effects.spawnText(opponent.x, opponent.y - 210, "無量空處・行動不能！", "#00e5ff", 1.25);
+        this.scheduleStep(34, () => {
+          window.Sound.sfxExplosion(); window.Sound.sfxBeam();
+          game.shake = 26; window.Effects.impactFlash = 5;
+          window.Effects.spawnRing(this.x + this.facing * 85, this.y - 86, "#d500f9", 240, 12, 22);
+          window.Effects.spawnProjectile({
+            owner: this, x: this.x + this.facing * 78, y: this.y - 86,
+            vx: this.facing * 16.5, vy: 0, radius: 100, damage: 76,
+            knockbackX: 25, knockbackY: -11, hitstun: 42, heavy: true, explodeOnHit: true,
+            color: "#aa00ff", coreColor: "#ea80fc", style: "orb",
+            hitsLeft: 4, multiHitInterval: 6, hitCooldown: 0, spin: 0, life: 85, isUlt: true,
+          });
+        });
+      } else if (id === "sukuna") {
+        // Domain Expansion: Malevolent Shrine ("伏魔御廚子") — 8 Omni-Slashes!
+        this.setState("ult", 62, null);
+        this.invulnTimer = 56;
+        game.domainOverlay = { timer: 110, type: "shrine" };
+        window.Sound.sfxBeam();
+        window.Effects.spawnText(opponent.x, opponent.y - 220, "領域展開・伏魔御廚子！！", "#ff1744", 1.3);
+        for (let k = 0; k < 8; k++) {
+          this.scheduleStep(8 + k * 6, () => {
+            if (opponent.state === "ko") return;
+            window.Sound.sfxSlash();
+            if (k === 7) { window.Sound.sfxExplosion(); window.Effects.impactFlash = 5; }
+            game.shake = k === 7 ? 28 : 12;
+            window.Effects.spawnSlash(opponent.x, opponent.y - 90, k % 2 === 0 ? 1 : -1, "#ff1744", 190, 16);
+            game.applyHit(this, opponent, {
+              damage: k === 7 ? 88 : 34,
+              knockbackX: k === 7 ? this.facing * 24 : 0,
+              knockbackY: k === 7 ? -13 : -2,
+              hitstun: 30, heavy: k === 7, color: "#ff1744",
+              hitX: opponent.x, hitY: opponent.y - 90, isUlt: true,
+            });
+          });
+        }
+      } else if (id === "yuji") {
+        // 3-Stage Consecutive BLACK FLASH ("極限連環黑閃")!
+        this.setState("ult", 52, null);
+        this.invulnTimer = 48;
+        [0, 14, 28].forEach((d, idx) => {
+          this.scheduleStep(d, () => {
+            if (opponent.state === "ko") return;
+            window.Effects.spawnAfterimage(this, "#ff1744");
+            this.x = Math.max(STAGE_LEFT + 30, Math.min(STAGE_RIGHT - 30, opponent.x - this.facing * 88));
+            this.y = opponent.y;
+            this.facing = opponent.x >= this.x ? 1 : -1;
+            window.Sound.sfxExplosion();
+            game.shake = 22 + idx * 5;
+            game.camZoomBoost = 0.22;
+            window.Effects.spawnBlackFlash(opponent.x, opponent.y - 88);
+            window.Effects.spawnCrater(opponent.x, this.groundY, 130);
+            window.Effects.spawnText(opponent.x, opponent.y - 205, `黑閃 ×${idx + 1}!!`, "#ff1744", 1.25);
+            game.applyHit(this, opponent, {
+              damage: idx === 2 ? 140 : 88,
+              knockbackX: idx === 2 ? this.facing * 28 : this.facing * 6,
+              knockbackY: idx === 2 ? -14 : -4,
+              hitstun: 36, heavy: true, color: "#ff1744",
+              hitX: opponent.x, hitY: opponent.y - 88, isUlt: true,
+            });
+          });
+        });
+      } else if (id === "deku") {
+        this.setState("ult", 46, "deku_smash_windup");
+        this.invulnTimer = 42;
+        window.Sound.sfxTeleport();
+        window.Effects.spawnAfterimage(this, "#00ff9d");
+        this.x = Math.max(STAGE_LEFT + 30, Math.min(STAGE_RIGHT - 30, opponent.x - this.facing * 105));
+        this.y = opponent.y;
+        this.facing = opponent.x >= this.x ? 1 : -1;
+        this.vx = 0;
+        window.Effects.spawnRing(this.x, this.y - 88, "#00ffaa", 160, 8, 16);
+        this.scheduleStep(16, () => {
+          this.poseTag = "deku_smash_punch";
+          this.vx = this.facing * 22;
+          window.Sound.sfxBurst(); window.Sound.sfxExplosion();
+          game.shake = 32; game.camZoomBoost = 0.26; window.Effects.impactFlash = 6;
+          window.Effects.spawnExplosionBlast(this.x + this.facing * 75, this.y - 88, "#00ffaa", 190);
+          window.Effects.spawnCrater(opponent.x, this.groundY, 180);
+          this.currentMoveData = {
+            activeStart: 30, activeEnd: 5, range: 175,
+            damage: 295, knockbackX: 30, knockbackY: -15, hitstun: 48, heavy: true, isUlt: true,
+          };
+        });
+      } else if (id === "bakugo") {
+        // HOWITZER IMPACT Tornado Divebomb Nuclear Explosion!
+        this.setState("ult", 52, null);
+        this.invulnTimer = 46;
+        this.vy = -16;
+        this.vx = this.facing * 14;
+        window.Sound.sfxBurst();
+        window.Effects.spawnRing(this.x, this.y - 80, "#ff6d00", 170, 10, 18);
+        this.scheduleStep(20, () => {
+          this.x = Math.max(STAGE_LEFT + 30, Math.min(STAGE_RIGHT - 30, opponent.x - this.facing * 50));
+          this.y = this.groundY;
+          this.vx = 0; this.vy = 0;
+          window.Sound.sfxExplosion(); window.Sound.sfxKO();
+          game.shake = 34; game.camZoomBoost = 0.24; window.Effects.impactFlash = 6;
+          window.Effects.spawnExplosionBlast(opponent.x, opponent.y - 80, "#ff6d00", 220);
+          window.Effects.spawnCrater(opponent.x, this.groundY, 190);
+          game.applyHit(this, opponent, {
+            damage: 305, knockbackX: this.facing * 30, knockbackY: -15,
+            hitstun: 48, heavy: true, color: "#ff6d00",
+            hitX: opponent.x, hitY: opponent.y - 85, isUlt: true,
+          });
+        });
+      } else if (id === "todoroki") {
+        // Flashfreeze Heatwave: Massive Glacier Cathedral -> Blue-White & Crimson Flame Vortex -> Superheated Steam Dome!
+        this.setState("ult", 58, null);
+        const tx = opponent.x;
+        opponent.frozenTimer = 34;
+        window.Sound.sfxBurst();
+        game.shake = 16;
+        window.Effects.spawnGiantSummon("todoroki_flashfreeze", tx, this.groundY, this.facing, 58);
+        window.Effects.spawnRing(tx, this.groundY - 70, "#80f3ff", 190, 9, 20);
+        window.Effects.spawnParticles(tx, this.groundY - 100, "#e0ffff", 30, 12, 6, 0.1);
+        window.Effects.spawnProjectile({
+          owner: this, x: tx, y: this.groundY - 78,
+          vx: 0, vy: 0, radius: 98, damage: 95,
+          knockbackX: 0, knockbackY: -2, hitstun: 36, heavy: true,
+          color: "#80f3ff", style: "icewall", hitsLeft: 1, hitCooldown: 0, life: 26, isUlt: true,
+        });
+        this.scheduleStep(25, () => {
+          window.Sound.sfxExplosion(); window.Sound.sfxBeam();
+          game.shake = 36; game.camZoomBoost = 0.26; window.Effects.impactFlash = 7;
+          window.Effects.spawnExplosionBlast(tx, this.groundY - 95, "#ff5722", 240);
+          window.Effects.spawnRing(tx, this.groundY - 90, "#ffffff", 340, 14, 24);
+          window.Effects.spawnRing(tx, this.groundY - 90, "#40e0ff", 280, 10, 22);
+          window.Effects.spawnParticles(tx, this.groundY - 95, "#ffffff", 32, 16, 7, -0.05);
+          window.Effects.spawnCrater(tx, this.groundY, 190);
+          game.applyHit(this, opponent, {
+            damage: 215, knockbackX: this.facing * 26, knockbackY: -14,
+            hitstun: 46, heavy: true, color: "#ff5722",
+            hitX: tx, hitY: this.groundY - 90, isUlt: true,
+          });
+        });
+      }
+    }
+
+    updateActiveState(opponent, game) {
+      if (this.state === "dash" || this.poseTag === "ichigo_iaido" || this.poseTag === "deku_smash_punch") {
+        if (this.animTick % 2 === 0) window.Effects.spawnAfterimage(this, this.char.themeColor);
+      }
+
+      if (this.poseTag === "naruto_rasengan" && this.getStateProgress() > 0.25) {
+        window.Effects.spawnParticles(this.x + this.facing * 52, this.y - 85, "#00e5ff", 3, 6, 5, 0);
+      }
+
+      if (this.poseTag === "deku_manchester" && this.getStateProgress() > 0.5) {
+        this.vy += 1.65;
+        if (this.isGrounded() && this.stateTimer > 6) {
+          window.Effects.spawnRing(this.x, this.y - 10, "#00e676", 150, 9, 16);
+          game.shake = Math.max(game.shake, 14);
+        }
+      }
+
+      if (this.state.startsWith("attack")) this.vx *= 0.85;
+
+      const m = this.currentMoveData;
+      if (m && !this.attackHitConnected && this.stateTimer <= m.activeStart && this.stateTimer >= m.activeEnd) {
+        const reach = m.range + 30;
+        const hitCenterX = this.x + this.facing * (reach * 0.52);
+        const hitCenterY = this.y - 90;
+        const dx = Math.abs(opponent.x - hitCenterX);
+        const dy = Math.abs((opponent.y - 90) - hitCenterY);
+
+        if (dx < reach * 0.65 + 42 && dy < 115 && opponent.state !== "ko") {
+          this.attackHitConnected = true;
+          if (this.isSwordUser() || m.heavy) {
+            window.Effects.spawnSlash(opponent.x, opponent.y - 90, this.facing, this.char.themeColor, m.heavy ? 125 : 88, 12);
+          }
+          game.applyHit(this, opponent, {
+            damage: m.damage, knockbackX: this.facing * m.knockbackX, knockbackY: m.knockbackY,
+            hitstun: m.hitstun, heavy: m.heavy, color: this.char.themeColor,
+            hitX: (this.x + opponent.x) * 0.5, hitY: opponent.y - 90, isUlt: !!m.isUlt,
+          });
+        }
+      }
+    }
+
+    receiveHit(attacker, hitInfo, game) {
+      if (this.invulnTimer > 0 || this.state === "ko") return false;
+
+      const attackerDir = attacker.x >= this.x ? 1 : -1;
+      if (this.state === "guard" && this.facing === attackerDir && !hitInfo.isUlt) {
+        if (this.guardTimer > 0) {
+          window.Sound.sfxGuard(true);
+          this.addEnergy(18);
+          this.invulnTimer = 14;
+          attacker.vx = -attackerDir * 10;
+          window.Effects.spawnRing(this.x + this.facing * 32, this.y - 90, "#00e5ff", 125, 8, 15);
+          window.Effects.spawnText(this.x, this.y - 205, "完美彈反!!", "#00e5ff", 1.25);
+          game.hitStop = 6;
+          return false;
+        } else {
+          window.Sound.sfxGuard(false);
+          const chip = Math.max(4, Math.round(hitInfo.damage * 0.2));
+          this.hp = Math.max(1, this.hp - chip);
+          this.addEnergy(6);
+          this.vx = -attackerDir * (Math.abs(hitInfo.knockbackX) * 0.45);
+          window.Effects.spawnParticles(this.x + this.facing * 26, this.y - 90, "#00e5ff", 10, 7, 4.5, 0.1);
+          return false;
+        }
+      }
+
+      this.scriptedSteps = [];
+      attacker.hitComboCount++;
+      attacker.hitComboTimer = 95;
+      const scale = Math.max(0.55, 1 - (attacker.hitComboCount - 1) * 0.08);
+      const finalDamage = Math.max(12, Math.round(hitInfo.damage * scale));
+
+      this.hp = Math.max(0, this.hp - finalDamage);
+      attacker.addEnergy(hitInfo.isUlt ? 0 : hitInfo.heavy ? 12 : 8);
+      this.addEnergy(hitInfo.heavy ? 10 : 6);
+
+      if (hitInfo.heavy || hitInfo.isUlt) {
+        window.Sound.sfxHitHeavy();
+        game.hitStop = hitInfo.isUlt ? 8 : 5;
+        game.shake = Math.max(game.shake, hitInfo.isUlt ? 18 : 11);
+      } else {
+        window.Sound.sfxHitLight();
+        game.hitStop = 3;
+        game.shake = Math.max(game.shake, 5);
+      }
+
+      window.Effects.spawnHitSparks(hitInfo.hitX, hitInfo.hitY, hitInfo.color || "#ffd000", hitInfo.heavy || hitInfo.isUlt);
+      window.Effects.spawnText(this.x, this.y - 190, `-${finalDamage}`, hitInfo.heavy ? "#ff3d5a" : "#ffe066", hitInfo.heavy ? 1.2 : 0.95);
+
+      if (this.hp <= 0) {
+        this.setState("ko", 0, null);
+        this.vx = hitInfo.knockbackX * 1.15;
+        this.vy = -12;
+        return true;
+      } else {
+        const nextState = hitInfo.heavy && Math.abs(hitInfo.knockbackY) >= 9 ? "knockdown" : "hitstun";
+        this.setState(nextState, hitInfo.hitstun || 20, null);
+        this.currentMoveData = null;
+        this.vx = hitInfo.knockbackX;
+        this.vy = hitInfo.knockbackY;
+        return true;
+      }
+    }
+
+    draw(ctx) {
+      const prog = this.getStateProgress();
+      if (this.invulnTimer > 0 && this.invulnTimer % 4 < 2 && this.state !== "ult") {
+        ctx.save();
+        ctx.globalAlpha = 0.55;
+        window.drawCharacterSprite(ctx, this.char.id, this.x, this.y, this.facing, this.state, this.animTick, this.awakenedTimer > 0, null, this.poseTag, prog);
+        ctx.restore();
+      } else {
+        window.drawCharacterSprite(ctx, this.char.id, this.x, this.y, this.facing, this.state, this.animTick, this.awakenedTimer > 0, null, this.poseTag, prog);
+      }
+
+      const topY = this.y - (this.char.targetHeight || 175) - 18;
+      ctx.save();
+      ctx.fillStyle = this.playerIndex === 0 ? "#00e5ff" : "#ff3d5a";
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.beginPath();
+      ctx.moveTo(this.x, topY);
+      ctx.lineTo(this.x - 9, topY - 13);
+      ctx.lineTo(this.x + 9, topY - 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  window.Fighter = Fighter;
+})();
