@@ -7,7 +7,10 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>動漫熱血大亂鬥 | ANIME ALL-STAR CLASH</title>
-  <link rel="stylesheet" href="style.css?v=hd19" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Yuji+Boku&family=Yuji+Mai&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=hd21" />
 </head>
 <body>
   <div id="app">
@@ -191,8 +194,8 @@
         </div>
       </div>
 
-      <!-- Mobile / Tablet Multi-Touch Arcade Virtual Gamepad -->
-      <div id="touch-controls" class="touch-controls" aria-label="觸控手掣">
+      <!-- Mobile / Tablet Multi-Touch Arcade Virtual Gamepad (hidden on desktop even without CSS cache) -->
+      <div id="touch-controls" class="touch-controls" style="display:none" aria-label="觸控手掣">
         <div class="touch-left">
           <div class="touch-dpad-row">
             <button class="t-btn t-dir" data-key="KeyA" aria-label="左移">◀</button>
@@ -316,14 +319,14 @@
   </div>
 
   <script src="https://www.youtube.com/iframe_api"></script>
-  <script src="js/audio.js?v=hd16"></script>
-  <script src="js/effects.js?v=hd19"></script>
-  <script src="js/stages.js?v=hd16"></script>
-  <script src="js/sheetManifest.js?v=hd16"></script>
-  <script src="js/spriteEngine.js?v=hd16"></script>
-  <script src="js/characters.js?v=hd16"></script>
-  <script src="js/fighter.js?v=hd19"></script>
-  <script src="js/ai.js?v=hd16"></script>
-  <script src="js/game.js?v=hd19"></script>
+  <script src="js/audio.js?v=hd21"></script>
+  <script src="js/effects.js?v=hd21"></script>
+  <script src="js/stages.js?v=hd21"></script>
+  <script src="js/sheetManifest.js?v=hd21"></script>
+  <script src="js/spriteEngine.js?v=hd21"></script>
+  <script src="js/characters.js?v=hd21"></script>
+  <script src="js/fighter.js?v=hd21"></script>
+  <script src="js/ai.js?v=hd21"></script>
+  <script src="js/game.js?v=hd21"></script>
 </body>
 </html>

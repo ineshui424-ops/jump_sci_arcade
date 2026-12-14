@@ -1,4 +1,4 @@
-// 3 High-Detail 16:9 Painted Anime Stages + Atmospheric Particles + Domain Expansion Shader
+// 6 High-Detail 16:9 Anime Stages + Atmospheric Particles + Domain Expansion Shader
 (function () {
   const STAGES = [
     {
@@ -6,6 +6,7 @@
       name: "決戰荒野",
       tag: "龍珠・落日峽谷",
       imageSrc: "assets/stages/wasteland.jpg",
+      fallbackThumb: "linear-gradient(135deg, #4e1d08, #d84315, #ffb74d)",
       ambientType: "embers",
       ambientColor: "#ffae42",
       floorTint: "rgba(35, 12, 5, 0.35)",
@@ -16,6 +17,7 @@
       name: "澀谷夜戰",
       tag: "咒術・霓虹雨夜",
       imageSrc: "assets/stages/shibuya.jpg",
+      fallbackThumb: "linear-gradient(135deg, #07112b, #1d2d6b, #00e5ff)",
       ambientType: "rain",
       ambientColor: "#6be8ff",
       floorTint: "rgba(8, 12, 30, 0.35)",
@@ -26,10 +28,44 @@
       name: "雙殛之丘",
       tag: "死神・緋紅鳥居",
       imageSrc: "assets/stages/soulsociety.jpg",
+      fallbackThumb: "linear-gradient(135deg, #2b0816, #880e4f, #ff80ab)",
       ambientType: "sakura",
       ambientColor: "#ffc2d1",
       floorTint: "rgba(32, 8, 16, 0.3)",
       rimColor: "rgba(255, 110, 140, 0.25)",
+    },
+    {
+      id: "final_valley",
+      name: "終末之谷",
+      tag: "火影・巨像瀑布",
+      imageSrc: "assets/stages/final_valley.jpg",
+      fallbackThumb: "linear-gradient(135deg, #0b1929, #1f4b6e, #7dd3fc)",
+      ambientType: "mist",
+      ambientColor: "#93e5ff",
+      floorTint: "rgba(8, 22, 36, 0.36)",
+      rimColor: "rgba(120, 220, 255, 0.26)",
+    },
+    {
+      id: "ua_arena",
+      name: "雄英競技場",
+      tag: "我英・體育祭決賽",
+      imageSrc: "assets/stages/ua_arena.jpg",
+      fallbackThumb: "linear-gradient(135deg, #0f2c4c, #1e88e5, #ffd54f)",
+      ambientType: "confetti",
+      ambientColor: "#ffd43b",
+      floorTint: "rgba(18, 24, 38, 0.3)",
+      rimColor: "rgba(255, 224, 102, 0.28)",
+    },
+    {
+      id: "tournament_void",
+      name: "無之界擂台",
+      tag: "龍珠・力之大會",
+      imageSrc: "assets/stages/tournament_void.jpg",
+      fallbackThumb: "linear-gradient(135deg, #0a041f, #3b0764, #00e5ff)",
+      ambientType: "stardust",
+      ambientColor: "#b388ff",
+      floorTint: "rgba(14, 6, 36, 0.36)",
+      rimColor: "rgba(180, 130, 255, 0.3)",
     },
   ];
 
@@ -63,8 +99,82 @@
     if (img && img.complete && img.naturalWidth > 0) {
       ctx.drawImage(img, -padX, -padY, width + padX * 2, height + padY * 2);
     } else {
-      ctx.fillStyle = "#10121e";
-      ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);
+      // High-craft scenic Canvas fallback for new stages while painted JPGs load!
+      const sky = ctx.createLinearGradient(0, -padY, 0, height + padY);
+      if (stage.id === "final_valley") {
+        sky.addColorStop(0, "#0b192c");
+        sky.addColorStop(0.45, "#1b3b5c");
+        sky.addColorStop(0.78, "#295f7a");
+        sky.addColorStop(1, "#091a26");
+        ctx.fillStyle = sky;
+        ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);
+        // Twin rocky cliffs & cascading central waterfall!
+        ctx.fillStyle = "#162638";
+        ctx.beginPath(); ctx.moveTo(-padX, groundY); ctx.lineTo(-padX, 60); ctx.lineTo(390, 95); ctx.lineTo(445, groundY); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(width + padX, groundY); ctx.lineTo(width + padX, 60); ctx.lineTo(890, 95); ctx.lineTo(835, groundY); ctx.closePath(); ctx.fill();
+        const wf = ctx.createLinearGradient(0, 110, 0, groundY);
+        wf.addColorStop(0, "rgba(180, 240, 255, 0.78)");
+        wf.addColorStop(0.5, "rgba(96, 195, 240, 0.55)");
+        wf.addColorStop(1, "rgba(220, 250, 255, 0.85)");
+        ctx.fillStyle = wf;
+        ctx.fillRect(455, 110, 370, groundY - 110);
+        // Silhouette stone warrior statues atop left & right cliffs
+        ctx.fillStyle = "#0e1a28";
+        ctx.fillRect(190, 20, 130, 160);
+        ctx.fillRect(960, 20, 130, 160);
+        // Reflective lake floor
+        ctx.fillStyle = "#11334d";
+        ctx.fillRect(-padX, groundY - 12, width + padX * 2, height - groundY + padY + 20);
+      } else if (stage.id === "ua_arena") {
+        sky.addColorStop(0, "#0c2d57");
+        sky.addColorStop(0.48, "#2979ff");
+        sky.addColorStop(0.78, "#90caf9");
+        sky.addColorStop(1, "#37474f");
+        ctx.fillStyle = sky;
+        ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);
+        // Colosseum stadium tiers & glowing spotlights
+        ctx.fillStyle = "#1c2a3a";
+        ctx.beginPath(); ctx.ellipse(width * 0.5, groundY - 40, 860, 240, 0, Math.PI, 0); ctx.fill();
+        ctx.strokeStyle = "rgba(255, 235, 120, 0.32)";
+        ctx.lineWidth = 6;
+        [220, 480, 800, 1060].forEach((lx) => {
+          ctx.beginPath(); ctx.moveTo(lx, -padY); ctx.lineTo(width * 0.5 + (lx - width * 0.5) * 0.35, groundY); ctx.stroke();
+        });
+        // Iconic U.A. concrete tournament ring floor
+        ctx.fillStyle = "#cfd8dc";
+        ctx.fillRect(-padX, groundY - 14, width + padX * 2, height - groundY + padY + 20);
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 5;
+        ctx.strokeRect(90, groundY - 8, width - 180, 120);
+      } else if (stage.id === "tournament_void") {
+        sky.addColorStop(0, "#050214");
+        sky.addColorStop(0.42, "#24064a");
+        sky.addColorStop(0.75, "#0d254f");
+        sky.addColorStop(1, "#04020e");
+        ctx.fillStyle = sky;
+        ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);
+        // Cosmic World of Void aurora bands + central countdown pillar
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const neb = ctx.createRadialGradient(width * 0.5, 260, 40, width * 0.5, 260, 620);
+        neb.addColorStop(0, "rgba(180, 110, 255, 0.48)");
+        neb.addColorStop(0.5, "rgba(0, 210, 255, 0.22)");
+        neb.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = neb;
+        ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);
+        ctx.restore();
+        ctx.fillStyle = "#1b1433";
+        ctx.fillRect(width * 0.5 - 38, 120, 76, groundY - 120);
+        ctx.strokeStyle = "#00e5ff";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(width * 0.5 - 38, 120, 76, groundY - 120);
+        // Floating Kachi Katchin arena platform
+        ctx.fillStyle = "#261c42";
+        ctx.fillRect(-padX, groundY - 12, width + padX * 2, height - groundY + padY + 20);
+      } else {
+        ctx.fillStyle = "#10121e";
+        ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);
+      }
     }
 
     // Subtle cinematic vignette & ground contrast gradient so fighters pop crisply!
@@ -204,6 +314,46 @@
         ctx.ellipse(0, 0, m.size * 1.8, m.size * 0.85, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
+      });
+    } else if (stage.ambientType === "mist") {
+      // Waterfall spray mist & occasional distant storm rain
+      ctx.strokeStyle = "rgba(170, 235, 255, 0.24)";
+      ctx.lineWidth = 1.5;
+      motes.forEach((m, i) => {
+        if (i % 2 === 0) {
+          const rx = ((m.x + time * -2.2) % (width + 200) + width + 200) % (width + 200) - 100;
+          const ry = ((m.y + time * 12) % (height + 100) + height + 100) % (height + 100) - 50;
+          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 18); ctx.stroke();
+        } else {
+          const mx = ((m.x + time * 1.4) % (width + 200) + width + 200) % (width + 200) - 100;
+          const my = groundY - 15 - (m.y % 110);
+          ctx.fillStyle = "rgba(210, 245, 255, 0.14)";
+          ctx.beginPath(); ctx.arc(mx, my, m.size * 5.5, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+    } else if (stage.ambientType === "confetti") {
+      // U.A. Sports Festival sunlit golden & hero confetti drifting
+      const cols = ["#ffd43b", "#00e5ff", "#ff5252", "#69f0ae", "#ffffff"];
+      motes.forEach((m, i) => {
+        const cx = ((m.x + Math.sin(time * 0.04 + m.phase) * 32) % width + width) % width;
+        const cy = ((m.y + time * m.speedY * 1.1) % height + height) % height;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(m.rot + time * 0.08);
+        ctx.fillStyle = cols[i % cols.length];
+        ctx.globalAlpha = 0.72;
+        ctx.fillRect(-m.size * 1.4, -m.size * 0.6, m.size * 2.8, m.size * 1.2);
+        ctx.restore();
+      });
+    } else if (stage.ambientType === "stardust") {
+      // World of Void floating cosmic stardust & neon void motes
+      ctx.globalCompositeOperation = "lighter";
+      motes.forEach((m, i) => {
+        const sx = ((m.x + time * m.speedX * 0.6) % (width + 120) + width + 120) % (width + 120) - 60;
+        const sy = ((m.y - time * m.speedY * 0.7 + Math.sin(time * 0.05 + m.phase) * 14) % height + height) % height;
+        ctx.globalAlpha = 0.35 + 0.45 * Math.sin(time * 0.07 + m.phase);
+        ctx.fillStyle = i % 3 === 0 ? "#00e5ff" : i % 2 === 0 ? "#d500f9" : "#ffffff";
+        ctx.beginPath(); ctx.arc(sx, sy, m.size * 0.85, 0, Math.PI * 2); ctx.fill();
       });
     } else {
       // Glowing embers rising in Wasteland

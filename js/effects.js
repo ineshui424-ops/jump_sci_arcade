@@ -841,18 +841,62 @@
         ctx.restore();
       });
 
-      // 9. Floating Damage & Skill Callouts
+      // 9. Demon Slayer / JJK Sumi-e Ink Brush Skill Callouts & Floating Damage!
       this.floatingTexts.forEach((ft) => {
         const t = ft.life / ft.maxLife;
+        const pop = t > 0.82 ? 1 + (t - 0.82) * 3.2 : 1;
+        const isCallout = ft.text.length >= 2 && !/^\d+$/.test(ft.text);
         ctx.save();
-        ctx.globalAlpha = Math.min(1, t * 1.6);
-        ctx.font = `900 italic ${Math.round(26 * ft.scale)}px "PingFang HK", "Noto Sans TC", sans-serif`;
+        ctx.globalAlpha = Math.min(1, t * 1.7);
+        ctx.translate(ft.x, ft.y);
+        ctx.scale(pop, pop);
+
+        const fontSize = Math.round((isCallout ? 32 : 28) * ft.scale);
+        ctx.font = `900 ${fontSize}px "Yuji Mai", "Yuji Boku", "Kaiti TC", "STKaiti", "Noto Serif TC", serif`;
         ctx.textAlign = "center";
-        ctx.lineWidth = 6;
-        ctx.strokeStyle = "#000000";
-        ctx.strokeText(ft.text, ft.x, ft.y);
-        ctx.fillStyle = ft.color;
-        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.textBaseline = "middle";
+
+        if (isCallout) {
+          // Sweeping Sumi-e black ink brush stroke behind move callout!
+          const tw = Math.max(120, ft.text.length * fontSize * 0.92);
+          const halfW = tw * 0.58;
+          const halfH = fontSize * 0.62;
+          ctx.fillStyle = "rgba(8, 6, 12, 0.84)";
+          ctx.beginPath();
+          ctx.moveTo(-halfW - 22, -halfH * 0.45);
+          ctx.quadraticCurveTo(-halfW * 0.3, -halfH * 1.15, halfW + 18, -halfH * 0.62);
+          ctx.lineTo(halfW + 30, -halfH * 0.1);
+          ctx.quadraticCurveTo(halfW * 0.25, halfH * 1.12, -halfW - 14, halfH * 0.65);
+          ctx.closePath();
+          ctx.fill();
+
+          // Vermilion / theme ink brush accent slash & ink splatter droplets
+          ctx.strokeStyle = ft.color;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-halfW - 10, halfH * 0.58);
+          ctx.lineTo(halfW + 14, halfH * 0.42);
+          ctx.stroke();
+
+          ctx.fillStyle = ft.color;
+          ctx.beginPath();
+          ctx.arc(-halfW - 14, -halfH * 0.25, 4, 0, Math.PI * 2);
+          ctx.arc(halfW + 18, halfH * 0.2, 3.2, 0, Math.PI * 2);
+          ctx.arc(halfW + 6, -halfH * 0.72, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.lineWidth = isCallout ? 8 : 6;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#06040a";
+        ctx.strokeText(ft.text, 0, 0);
+        ctx.fillStyle = isCallout ? "#fffdf5" : ft.color;
+        ctx.fillText(ft.text, 0, 0);
+        if (isCallout) {
+          ctx.strokeStyle = ft.color;
+          ctx.lineWidth = 1.6;
+          ctx.strokeText(ft.text, 0, 0);
+        }
         ctx.restore();
       });
     }
@@ -1673,38 +1717,73 @@
         ctx.globalCompositeOperation = "source-over";
 
         const alignRight = c.side === 0;
-        const tx = alignRight ? width - 64 : 64;
+        const tx = alignRight ? width - 68 : 68;
         ctx.textAlign = alignRight ? "right" : "left";
 
-        ctx.font = '900 italic 20px "PingFang HK", sans-serif';
-        ctx.fillStyle = c.secondary;
-        ctx.fillText(`ULTIMATE AWAKENING // ${c.enName}`, tx, bandY + 92);
+        // Sweeping Sumi-e Ink Brush Backdrop behind Ultimate Calligraphy!
+        ctx.fillStyle = "rgba(6, 4, 10, 0.72)";
+        ctx.beginPath();
+        if (alignRight) {
+          ctx.moveTo(width, bandY + 54); ctx.lineTo(width - 690, bandY + 76);
+          ctx.lineTo(width - 640, bandY + 252); ctx.lineTo(width, bandY + 236);
+        } else {
+          ctx.moveTo(0, bandY + 54); ctx.lineTo(690, bandY + 76);
+          ctx.lineTo(640, bandY + 252); ctx.lineTo(0, bandY + 236);
+        }
+        ctx.closePath();
+        ctx.fill();
 
-        ctx.font = '900 italic 60px "PingFang HK", sans-serif';
-        ctx.lineWidth = 11;
-        ctx.strokeStyle = "#000000";
-        ctx.strokeText(c.ultName, tx, bandY + 174);
-        const titleGrad = ctx.createLinearGradient(0, bandY + 120, 0, bandY + 185);
-        titleGrad.addColorStop(0, "#ffffff");
-        titleGrad.addColorStop(0.55, "#ffe600");
-        titleGrad.addColorStop(1, c.color);
-        ctx.fillStyle = titleGrad;
-        ctx.fillText(c.ultName, tx, bandY + 174);
-
-        ctx.font = '800 italic 22px "PingFang HK", sans-serif';
-        ctx.lineWidth = 6;
-        ctx.strokeText(c.quote, tx, bandY + 230);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillText(c.quote, tx, bandY + 230);
+        // Traditional Red Japanese Hanko Stamp Seal ("奧義")
+        const sealX = alignRight ? width - 58 : 16;
+        const sealY = bandY + 56;
+        ctx.fillStyle = "#c62828";
+        ctx.fillRect(sealX, sealY, 42, 42);
+        ctx.strokeStyle = "#ffd54f";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sealX + 2, sealY + 2, 38, 38);
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.font = '900 18px "Yuji Mai", "Yuji Boku", "STKaiti", serif';
+        ctx.fillStyle = "#fff8e1";
+        ctx.fillText("奧", sealX + 21, sealY + 19);
+        ctx.fillText("義", sealX + 21, sealY + 37);
         ctx.restore();
 
-        ctx.shadowBlur = 22;
-        ctx.shadowColor = c.color;
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 5;
+        const textAnchorX = alignRight ? width - 114 : 74;
+        ctx.font = '900 20px "Noto Serif TC", "Yuji Mai", serif';
+        ctx.fillStyle = "#ffd54f";
+        ctx.fillText(`究極覺醒 // ${c.enName}`, textAnchorX, bandY + 86);
+
+        ctx.font = '900 66px "Yuji Mai", "Yuji Boku", "Kaiti TC", "STKaiti", serif';
+        ctx.lineWidth = 12;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#050308";
+        ctx.strokeText(c.ultName, tx, bandY + 172);
+        const titleGrad = ctx.createLinearGradient(0, bandY + 112, 0, bandY + 188);
+        titleGrad.addColorStop(0, "#ffffff");
+        titleGrad.addColorStop(0.5, "#ffe082");
+        titleGrad.addColorStop(1, c.color);
+        ctx.fillStyle = titleGrad;
+        ctx.fillText(c.ultName, tx, bandY + 172);
+
+        ctx.font = '700 23px "Yuji Mai", "Noto Serif TC", "STKaiti", serif';
+        ctx.lineWidth = 6;
+        ctx.strokeText(c.quote, tx, bandY + 232);
+        ctx.fillStyle = "#fff8e7";
+        ctx.fillText(c.quote, tx, bandY + 232);
+        ctx.restore();
+
+        ctx.strokeStyle = "#e53935";
+        ctx.lineWidth = 6;
         ctx.beginPath();
         ctx.moveTo(0, bandY + skew); ctx.lineTo(width, bandY - skew);
         ctx.moveTo(0, bandY + bandH + skew); ctx.lineTo(width, bandY + bandH - skew);
+        ctx.stroke();
+        ctx.strokeStyle = "#ffd54f";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, bandY + skew + 5); ctx.lineTo(width, bandY - skew + 5);
+        ctx.moveTo(0, bandY + bandH + skew - 5); ctx.lineTo(width, bandY + bandH - skew - 5);
         ctx.stroke();
         ctx.restore();
       }
@@ -1720,27 +1799,41 @@
         ctx.translate(width * 0.5, height * 0.42);
         ctx.scale(scale, scale);
 
-        ctx.fillStyle = "rgba(0,0,0,0.58)";
+        // Sweeping Jagged Sumi-e Black Ink Brush Slash across screen!
+        ctx.fillStyle = "rgba(8, 5, 12, 0.88)";
         ctx.beginPath();
-        ctx.moveTo(-480, -68); ctx.lineTo(520, -84);
-        ctx.lineTo(480, 66); ctx.lineTo(-520, 82);
+        ctx.moveTo(-580, -44); ctx.lineTo(-420, -82); ctx.lineTo(540, -96);
+        ctx.lineTo(610, -35); ctx.lineTo(520, 74); ctx.lineTo(-490, 92); ctx.lineTo(-600, 32);
         ctx.closePath();
         ctx.fill();
 
-        ctx.font = '900 italic 92px "PingFang HK", sans-serif';
+        // Vermilion & Gold ink accent edges + splatter droplets
+        ctx.strokeStyle = "#e53935";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-530, -76); ctx.lineTo(535, -90);
+        ctx.moveTo(-485, 86); ctx.lineTo(525, 68);
+        ctx.stroke();
+        ctx.fillStyle = "#e53935";
+        [[-560, -20, 7], [-530, 58, 5], [565, -52, 8], [545, 42, 6]].forEach((d) => {
+          ctx.beginPath(); ctx.arc(d[0], d[1], d[2], 0, Math.PI * 2); ctx.fill();
+        });
+
+        ctx.font = '900 96px "Yuji Mai", "Yuji Boku", "Kaiti TC", "STKaiti", serif';
         ctx.textAlign = "center";
-        ctx.lineWidth = 14;
-        ctx.strokeStyle = "#000000";
-        ctx.strokeText(b.text, 0, 12);
+        ctx.lineWidth = 15;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#050308";
+        ctx.strokeText(b.text, 0, 14);
         ctx.fillStyle = b.color;
-        ctx.fillText(b.text, 0, 12);
+        ctx.fillText(b.text, 0, 14);
 
         if (b.subtext) {
-          ctx.font = '800 24px "PingFang HK", sans-serif';
+          ctx.font = '700 28px "Yuji Mai", "Noto Serif TC", "STKaiti", serif';
           ctx.lineWidth = 6;
-          ctx.strokeText(b.subtext, 0, 56);
-          ctx.fillStyle = "#ffffff";
-          ctx.fillText(b.subtext, 0, 56);
+          ctx.strokeText(b.subtext, 0, 62);
+          ctx.fillStyle = "#fff8e1";
+          ctx.fillText(b.subtext, 0, 62);
         }
         ctx.restore();
       }

@@ -206,7 +206,7 @@
       spriteSrc: "assets/portraits/bakugo.jpg", portraitSrc: "assets/portraits/bakugo.jpg", isPortraitStandee: true,
       targetHeight: 172, themeColor: "#ff6d00", accentColor: "#ffd600", awakenedColor: "#ff3d00",
       maxHp: 990, speed: 8.7, jumpPower: 18.2, attackPower: 1.07,
-      ultQuote: "「去死啦廢柴！！HOWITZER IMPACT（榴彈砲衝擊）！！」",
+      ultQuote: "「全都炸飛吧！！HOWITZER IMPACT（榴彈砲衝擊）！！」",
       winQuote: "「我從來只會贏到最徹底！無人超越到我！」",
       moves: {
         s1: { name: "爆破推進閃擊", cost: 25, desc: "爆炸噴射高速突襲貼臉爆轟" },
@@ -322,26 +322,17 @@
         }
       }
 
-      // Signature Constant Ambient Character Effects (Todoroki Ice+Fire, Bakugo Palm Sparks, Gojo Limitless Shimmer!)
-      if (charId === "todoroki") {
+      // Signature Constant Ambient Character Effects (subtle shimmer; HD sprites already draw hand flames/ice!)
+      if (charId === "bakugo" && t % 4 === 0) {
         ctx.globalCompositeOperation = "lighter";
-        const fl = Math.sin(t * 0.35) * 6;
-        ctx.fillStyle = "rgba(100, 240, 255, 0.7)";
-        ctx.fillRect(-34, -108 + fl, 10, 10);
-        ctx.fillRect(-42, -88 - fl, 7, 7);
-        ctx.fillStyle = "rgba(255, 100, 20, 0.78)";
-        ctx.fillRect(26, -112 - fl, 11, 14);
-        ctx.fillRect(36, -92 + fl, 8, 8);
-      } else if (charId === "bakugo" && t % 3 === 0) {
-        ctx.globalCompositeOperation = "lighter";
-        ctx.fillStyle = "#ffd600";
-        ctx.fillRect(30 + Math.sin(t) * 8, -88 + Math.cos(t) * 8, 8, 8);
+        ctx.fillStyle = "rgba(255, 214, 0, 0.72)";
+        ctx.beginPath(); ctx.arc(28 + Math.sin(t) * 8, -86 + Math.cos(t) * 8, 3.5, 0, Math.PI * 2); ctx.fill();
       } else if (charId === "gojo") {
         ctx.globalCompositeOperation = "lighter";
-        ctx.strokeStyle = "rgba(0, 229, 255, 0.28)";
+        ctx.strokeStyle = "rgba(0, 229, 255, 0.22)";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(0, -92, 62 + Math.sin(t * 0.15) * 4, 0, Math.PI * 2);
+        ctx.arc(0, -92, 66 + Math.sin(t * 0.15) * 4, 0, Math.PI * 2);
         ctx.stroke();
       }
 

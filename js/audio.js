@@ -5,7 +5,7 @@
   const ANIME_THEMES = {
     db: {
       key: "db", label: "龍珠主題曲",
-      videoIds: ["1_B3cD53acg"],
+      videoIds: ["lHVqoiG0CUU", "1_B3cD53acg"],
     },
     jjk: {
       key: "jjk", label: "咒術主題曲",
@@ -13,8 +13,8 @@
     },
     mha: {
       key: "mha", label: "我英主題曲",
-      // Auto-failover: tries embeddable epic versions of "You Say Run" if official video blocks embedding!
-      videoIds: ["N8z2w3H36og", "8Xq7fW_S96Y", "5V5q8f_6Z3M", "iYZIUtDAFIw"],
+      // User-selected MHA track first + auto-failover if blocked
+      videoIds: ["3SDBTVcBUVs", "N8z2w3H36og", "8Xq7fW_S96Y", "iYZIUtDAFIw"],
     },
     bleach: {
       key: "bleach", label: "死神主題曲",

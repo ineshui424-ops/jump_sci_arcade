@@ -43,8 +43,12 @@
     }
     keysDown.add(e.code);
 
-    if (e.code === "Escape" && game.scene === "battle") {
-      game.togglePause();
+    if (e.code === "Escape") {
+      if (!modalControls.classList.contains("hidden") && game.closeControls) {
+        game.closeControls();
+      } else if (game.scene === "battle") {
+        game.togglePause();
+      }
     }
   });
 
@@ -236,14 +240,24 @@
 
       const openControls = () => {
         window.Sound.sfxSelect();
+        if (this.scene === "battle" && !this.paused) {
+          this.paused = true;
+          this.pausedByControls = true;
+        }
         modalControls.classList.remove("hidden");
       };
-      document.getElementById("btn-open-controls").addEventListener("click", openControls);
-      document.getElementById("btn-hud-help").addEventListener("click", openControls);
-      document.getElementById("btn-close-controls").addEventListener("click", () => {
+      const closeControls = () => {
         window.Sound.sfxSelect();
         modalControls.classList.add("hidden");
-      });
+        if (this.pausedByControls) {
+          this.paused = false;
+          this.pausedByControls = false;
+        }
+      };
+      this.closeControls = closeControls;
+      document.getElementById("btn-open-controls").addEventListener("click", openControls);
+      document.getElementById("btn-hud-help").addEventListener("click", openControls);
+      document.getElementById("btn-close-controls").addEventListener("click", closeControls);
 
       const toggleBgmHandler = () => {
         const on = window.Sound.toggleBgm();
@@ -345,7 +359,9 @@
       window.STAGES.forEach((st) => {
         const btn = document.createElement("button");
         btn.className = "stage-btn" + (st.id === this.stageId ? " active" : "");
-        btn.style.backgroundImage = `url('${st.imageSrc}')`;
+        btn.style.backgroundImage = st.fallbackThumb
+          ? `url('${st.imageSrc}'), ${st.fallbackThumb}`
+          : `url('${st.imageSrc}')`;
         btn.innerHTML = `
           <div class="stage-btn-name">${st.name}</div>
           <div class="stage-btn-tag">${st.tag}</div>
@@ -726,27 +742,39 @@
     drawComboCounters() {
       this.fighters.forEach((f, idx) => {
         if (f.hitComboCount >= 2 && f.hitComboTimer > 0) {
-          const x = idx === 0 ? 175 : CANVAS_W - 175;
-          const y = 225;
+          const x = idx === 0 ? 185 : CANVAS_W - 185;
+          const y = 230;
           const rank =
-            f.hitComboCount >= 10 ? "神級燃燒!!" :
-            f.hitComboCount >= 6 ? "熱血炸裂!" :
-            f.hitComboCount >= 4 ? "AWESOME!" : "NICE!";
+            f.hitComboCount >= 10 ? "鬼神無雙!!" :
+            f.hitComboCount >= 6 ? "領域制霸!" :
+            f.hitComboCount >= 4 ? "連斬炸裂!" : "疾風連擊";
 
           ctx.save();
-          ctx.textAlign = "center";
-          ctx.font = '900 italic 60px "PingFang HK", sans-serif';
-          ctx.lineWidth = 10;
-          ctx.strokeStyle = "#000";
-          ctx.strokeText(`${f.hitComboCount} HITS!`, x, y);
-          ctx.fillStyle = idx === 0 ? "#00e5ff" : "#ff2e55";
-          ctx.fillText(`${f.hitComboCount} HITS!`, x, y);
+          // Sumi-e dark ink brush splash behind combo numeral
+          ctx.fillStyle = "rgba(8, 5, 14, 0.82)";
+          ctx.beginPath();
+          ctx.moveTo(x - 115, y - 48); ctx.lineTo(x + 125, y - 58);
+          ctx.lineTo(x + 108, y + 48); ctx.lineTo(x - 122, y + 54);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = idx === 0 ? "#00e5ff" : "#e53935";
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(x - 112, y + 46); ctx.lineTo(x + 108, y + 40); ctx.stroke();
 
-          ctx.font = '900 italic 22px "PingFang HK", sans-serif';
+          ctx.textAlign = "center";
+          ctx.font = '900 62px "Yuji Mai", "Yuji Boku", "Kaiti TC", "STKaiti", serif';
+          ctx.lineWidth = 10;
+          ctx.lineJoin = "round";
+          ctx.strokeStyle = "#06040a";
+          ctx.strokeText(`${f.hitComboCount} 連擊`, x, y + 4);
+          ctx.fillStyle = idx === 0 ? "#b8faff" : "#ff8a80";
+          ctx.fillText(`${f.hitComboCount} 連擊`, x, y + 4);
+
+          ctx.font = '900 24px "Yuji Mai", "Noto Serif TC", "STKaiti", serif';
           ctx.lineWidth = 5;
-          ctx.strokeText(rank, x, y + 34);
-          ctx.fillStyle = "#ffe600";
-          ctx.fillText(rank, x, y + 34);
+          ctx.strokeText(rank, x, y + 38);
+          ctx.fillStyle = "#ffd54f";
+          ctx.fillText(rank, x, y + 38);
           ctx.restore();
         }
       });
