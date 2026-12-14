@@ -81,18 +81,21 @@
   });
 
   // ==================== MOBILE & TABLET MULTI-TOUCH GAMEPAD ====================
-  const activeTouchPointers = new Map(); // pointerId -> keyCode
-  function setVirtualKey(code, isDown) {
+  const activeActionTouches = new Map(); // touchId/mouse -> keyCode (right-hand buttons)
+  const activeDpadKeys = new Set();      // currently held keys from Cross D-Pad
+
+  function syncVirtualKeyRelease(code) {
     if (!code) return;
-    if (isDown) {
-      if (!keysDown.has(code)) keysJustPressed.add(code);
-      keysDown.add(code);
-    } else {
-      // Only release if no other pointer is holding the same key
-      let stillHeld = false;
-      activeTouchPointers.forEach((v) => { if (v === code) stillHeld = true; });
-      if (!stillHeld) keysDown.delete(code);
-    }
+    if (activeDpadKeys.has(code)) return;
+    let stillHeld = false;
+    activeActionTouches.forEach((v) => { if (v === code) stillHeld = true; });
+    if (!stillHeld) keysDown.delete(code);
+  }
+
+  function pressVirtualKey(code) {
+    if (!code) return;
+    if (!keysDown.has(code)) keysJustPressed.add(code);
+    keysDown.add(code);
   }
 
   function initTouchGamepad() {
@@ -123,58 +126,176 @@
     const pad = document.getElementById("touch-controls");
     if (!pad) return;
 
-    const buttons = pad.querySelectorAll(".t-btn[data-key]");
-    const releasePointer = (pid) => {
-      const prev = activeTouchPointers.get(pid);
-      if (prev) {
-        activeTouchPointers.delete(pid);
-        setVirtualKey(prev, false);
-        buttons.forEach((b) => {
-          if (b.dataset.key === prev && !keysDown.has(prev)) b.classList.remove("pressed");
-        });
+    // 1) BULLETPROOF CROSS D-PAD (Center-vector getBoundingClientRect — 100% immune to CSS scale() & iOS quirks!)
+    const dpadEl = document.getElementById("touch-dpad-cross");
+    const dpadBtnMap = {
+      KeyW: pad.querySelector(".t-up"),
+      KeyS: pad.querySelector(".t-down"),
+      KeyA: pad.querySelector(".t-left-btn"),
+      KeyD: pad.querySelector(".t-right-btn"),
+    };
+
+    const applyDpadState = (nextKeys) => {
+      const nextSet = new Set(nextKeys);
+      // Release keys no longer held
+      Array.from(activeDpadKeys).forEach((code) => {
+        if (!nextSet.has(code)) {
+          activeDpadKeys.delete(code);
+          syncVirtualKeyRelease(code);
+          if (dpadBtnMap[code]) dpadBtnMap[code].classList.remove("pressed");
+        }
+      });
+      // Press newly activated keys
+      nextSet.forEach((code) => {
+        if (!activeDpadKeys.has(code)) {
+          activeDpadKeys.add(code);
+          pressVirtualKey(code);
+          if (dpadBtnMap[code]) dpadBtnMap[code].classList.add("pressed");
+        }
+      });
+    };
+
+    const computeDpadKeysFromPoint = (clientX, clientY) => {
+      if (!dpadEl) return [];
+      const rect = dpadEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return [];
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const nx = (clientX - cx) / (rect.width * 0.5);  // -1 .. +1
+      const ny = (clientY - cy) / (rect.height * 0.5); // -1 .. +1
+      const dist = Math.hypot(nx, ny);
+      if (dist < 0.14) return []; // tiny center hub deadzone
+
+      const result = [];
+      const angle = Math.atan2(ny, nx); // -PI .. PI (0 = right, -PI/2 = up, PI/2 = down)
+      const deg = (angle * 180) / Math.PI;
+
+      // 8-way smart mapping: Up-Left / Up-Right allow Jump + Move simultaneously; Down prioritizes Guard!
+      if (deg >= -120 && deg <= -60) {
+        result.push("KeyW"); // Pure Up (Jump)
+      } else if (deg > -60 && deg < -25) {
+        result.push("KeyD", "KeyW"); // Up-Right (Jump forward)
+      } else if (deg > -155 && deg < -120) {
+        result.push("KeyA", "KeyW"); // Up-Left (Jump backward)
+      } else if (deg >= -25 && deg <= 38) {
+        result.push("KeyD"); // Right
+      } else if (deg >= 142 || deg <= -155) {
+        result.push("KeyA"); // Left
+      } else if (deg > 38 && deg < 142) {
+        result.push("KeyS"); // Down (Guard / Perfect Parry)
+      }
+      return result;
+    };
+
+    if (dpadEl) {
+      let dpadTouchId = null;
+      let dpadMouseDown = false;
+
+      dpadEl.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        window.Sound && window.Sound.init();
+        if (dpadTouchId === null && e.changedTouches.length > 0) {
+          const t = e.changedTouches[0];
+          dpadTouchId = t.identifier;
+          applyDpadState(computeDpadKeysFromPoint(t.clientX, t.clientY));
+        }
+      }, { passive: false });
+
+      dpadEl.addEventListener("touchmove", (e) => {
+        e.preventDefault();
+        if (dpadTouchId === null) return;
+        for (let i = 0; i < e.touches.length; i++) {
+          if (e.touches[i].identifier === dpadTouchId) {
+            applyDpadState(computeDpadKeysFromPoint(e.touches[i].clientX, e.touches[i].clientY));
+            break;
+          }
+        }
+      }, { passive: false });
+
+      const endDpadTouch = (e) => {
+        if (dpadTouchId === null) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === dpadTouchId) {
+            e.preventDefault();
+            dpadTouchId = null;
+            applyDpadState([]);
+            break;
+          }
+        }
+      };
+      dpadEl.addEventListener("touchend", endDpadTouch, { passive: false });
+      dpadEl.addEventListener("touchcancel", endDpadTouch, { passive: false });
+
+      // Desktop mouse fallback (when user clicks "📱 手掣：開" on PC/Mac)
+      dpadEl.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        window.Sound && window.Sound.init();
+        dpadMouseDown = true;
+        applyDpadState(computeDpadKeysFromPoint(e.clientX, e.clientY));
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!dpadMouseDown) return;
+        applyDpadState(computeDpadKeysFromPoint(e.clientX, e.clientY));
+      });
+      window.addEventListener("mouseup", () => {
+        if (!dpadMouseDown) return;
+        dpadMouseDown = false;
+        applyDpadState([]);
+      });
+    }
+
+    // 2) RIGHT-HAND MULTI-TOUCH ACTION BUTTONS (Independent per-touch identifier tracking)
+    const actionButtons = pad.querySelectorAll(".touch-right .t-btn[data-key]");
+    const releaseActionId = (id, btn) => {
+      const code = activeActionTouches.get(id);
+      if (code) {
+        activeActionTouches.delete(id);
+        syncVirtualKeyRelease(code);
+        if (btn && !keysDown.has(code)) btn.classList.remove("pressed");
       }
     };
 
-    buttons.forEach((btn) => {
+    actionButtons.forEach((btn) => {
       const code = btn.dataset.key;
-      btn.addEventListener("pointerdown", (e) => {
+
+      btn.addEventListener("touchstart", (e) => {
         e.preventDefault();
         window.Sound && window.Sound.init();
-        if (btn.setPointerCapture) {
-          try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const id = "t_" + e.changedTouches[i].identifier;
+          activeActionTouches.set(id, code);
         }
-        activeTouchPointers.set(e.pointerId, code);
-        setVirtualKey(code, true);
+        pressVirtualKey(code);
+        btn.classList.add("pressed");
+      }, { passive: false });
+
+      const onTouchDone = (e) => {
+        e.preventDefault();
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          releaseActionId("t_" + e.changedTouches[i].identifier, btn);
+        }
+      };
+      btn.addEventListener("touchend", onTouchDone, { passive: false });
+      btn.addEventListener("touchcancel", onTouchDone, { passive: false });
+
+      // Desktop mouse fallback
+      btn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        window.Sound && window.Sound.init();
+        activeActionTouches.set("mouse_" + code, code);
+        pressVirtualKey(code);
         btn.classList.add("pressed");
       });
-
-      // Allow smooth 4-way thumb sliding across the Cross D-Pad (Up/Down/Left/Right)
-      const dpadKeys = ["KeyA", "KeyD", "KeyW", "KeyS"];
-      if (dpadKeys.includes(code)) {
-        btn.addEventListener("pointermove", (e) => {
-          if (!activeTouchPointers.has(e.pointerId)) return;
-          const el = document.elementFromPoint(e.clientX, e.clientY);
-          const targetBtn = el && el.closest ? el.closest(".t-btn[data-key]") : null;
-          const newCode = targetBtn && dpadKeys.includes(targetBtn.dataset.key)
-            ? targetBtn.dataset.key : null;
-          const curCode = activeTouchPointers.get(e.pointerId);
-          if (newCode && newCode !== curCode) {
-            releasePointer(e.pointerId);
-            activeTouchPointers.set(e.pointerId, newCode);
-            setVirtualKey(newCode, true);
-            targetBtn.classList.add("pressed");
-          }
-        });
-      }
-
-      btn.addEventListener("pointerup", (e) => { e.preventDefault(); releasePointer(e.pointerId); });
-      btn.addEventListener("pointercancel", (e) => { e.preventDefault(); releasePointer(e.pointerId); });
+      const onMouseDone = () => releaseActionId("mouse_" + code, btn);
+      btn.addEventListener("mouseup", onMouseDone);
+      btn.addEventListener("mouseleave", onMouseDone);
     });
 
     window.addEventListener("blur", () => {
-      activeTouchPointers.clear();
+      activeActionTouches.clear();
+      activeDpadKeys.clear();
       keysDown.clear();
-      buttons.forEach((b) => b.classList.remove("pressed"));
+      pad.querySelectorAll(".t-btn").forEach((b) => b.classList.remove("pressed"));
     });
   }
   initTouchGamepad();

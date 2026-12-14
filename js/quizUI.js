@@ -5,7 +5,7 @@
 // 3) C2 Chinese Tile-Building (no IME) + English Spelling (keyboard + touch tiles) across HK Bio & Science
 // 4) Teacher Mode (hidden password): temporary full access + bypass without erasing student progress; 1-click Logout!
 (function () {
-  const STORAGE_KEY = "anime_brawl_quiz_v3";
+  const STORAGE_KEY = "anime_brawl_locks_v4";
   const REQUIRED_CORRECT = 5;
   const ADMIN_PASS = "2048";
 
@@ -36,7 +36,7 @@
 
     loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("anime_brawl_unlock_v1");
+        const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed.subject) this.subject = parsed.subject;
@@ -47,6 +47,14 @@
           if (typeof parsed.bypassTrial === "boolean") this.bypassTrial = parsed.bypassTrial;
         }
       } catch (_) {}
+    }
+
+    resetAllLocks() {
+      this.progress = {};
+      this.unlocked = {};
+      this.freePassCharId = null;
+      this.saveState();
+      if (this.onStateChange) this.onStateChange();
     }
 
     saveState() {
@@ -105,11 +113,25 @@
 
       const syncAdminBtn = () => {
         if (adminBtn) {
-          adminBtn.textContent = this.bypassTrial ? "🔓 老師登出" : "🔑 老師";
+          adminBtn.textContent = this.bypassTrial ? "🔓 登出" : "🔑 老師";
           adminBtn.title = this.bypassTrial ? "點擊登出老師模式，恢復角色封印與答題試煉" : "老師管理模式";
         }
+        const resetBtn = document.getElementById("btn-quiz-reset");
+        if (resetBtn) resetBtn.classList.toggle("hidden", !this.bypassTrial);
       };
       syncAdminBtn();
+
+      const resetBtn = document.getElementById("btn-quiz-reset");
+      if (resetBtn) {
+        resetBtn.addEventListener("click", () => {
+          if (window.confirm("確定要將全部 15 位角色重設為未解鎖封印狀態（0/5）嗎？")) {
+            this.bypassTrial = false;
+            this.resetAllLocks();
+            syncAdminBtn();
+            window.alert("🔒 已重設全部 15 位角色封印並返回學生模式！");
+          }
+        });
+      }
 
       subjBtns.forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.subj === this.subject);
