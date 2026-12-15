@@ -67,6 +67,28 @@
   }
   fitViewport();
 
+  // Prevent accidental iOS/mobile double-tap zoom while STILL allowing 2-finger pinch zoom-out!
+  (function initDoubleTapGuard() {
+    let lastTouchEnd = 0;
+    document.addEventListener("touchend", (e) => {
+      if (e.touches && e.touches.length > 0) return; // never interfere with multi-touch or pinch zoom-out
+      const t = e.target;
+      if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA")) return;
+      if (t && t.closest && t.closest("#touch-controls")) return; // touch-controls already handle preventDefault
+      const now = Date.now();
+      if (now - lastTouchEnd <= 320) {
+        e.preventDefault();
+        if (t && typeof t.click === "function") t.click();
+      }
+      lastTouchEnd = now;
+    }, { passive: false });
+  })();
+
+  function openFullscreenGuide() {
+    const m = document.getElementById("modal-fullscreen-guide");
+    if (m) m.classList.remove("hidden");
+  }
+
   function toggleFullscreenMode() {
     const docEl = document.documentElement;
     const isFs = document.fullscreenElement || document.webkitFullscreenElement;
@@ -78,11 +100,15 @@
         if (screen.orientation && screen.orientation.lock) {
           screen.orientation.lock("landscape").catch(() => {});
         }
-      }).catch(() => {});
+      }).catch(() => openFullscreenGuide());
     } else if (docEl.webkitRequestFullscreen) {
-      docEl.webkitRequestFullscreen();
+      try {
+        docEl.webkitRequestFullscreen();
+      } catch (_) {
+        openFullscreenGuide();
+      }
     } else {
-      window.alert("📱 iPhone Safari 提示：\n點按底部「分享 ⬆️」→「加入主畫面」，再由主畫面打開即可完全隱藏網址列全螢幕遊玩！");
+      openFullscreenGuide();
     }
     setTimeout(fitViewport, 200);
   }
@@ -457,6 +483,14 @@
       if (fsTitle) fsTitle.addEventListener("click", toggleFullscreenMode);
       if (fsHud) fsHud.addEventListener("click", toggleFullscreenMode);
 
+      const fsGuideModal = document.getElementById("modal-fullscreen-guide");
+      ["btn-fs-guide-close", "btn-fs-guide-ok"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && fsGuideModal) el.addEventListener("click", () => fsGuideModal.classList.add("hidden"));
+      });
+
+      this.initShareQRUI();
+
       if (window.QuizUnlock) {
         window.QuizUnlock.initControls();
         window.QuizUnlock.onStateChange = () => this.refreshSelectUI();
@@ -473,6 +507,7 @@
               window.CloudStats.syncFromCloud().then(() => this.refreshSelectUI());
             }
             this.refreshSelectUI();
+            if (this.tryAutoJoinFromQuery) this.tryAutoJoinFromQuery();
           }
         };
         window.SchoolAuth.initUI();
@@ -939,6 +974,16 @@
         }
       });
 
+      const roomQrBtn = document.getElementById("btn-online-room-qr");
+      if (roomQrBtn) {
+        roomQrBtn.addEventListener("click", () => {
+          window.Sound && window.Sound.sfxSelect();
+          if (this.openShareQR && net.roomCode) {
+            this.openShareQR(net.roomCode);
+          }
+        });
+      }
+
       document.getElementById("btn-online-ready").addEventListener("click", () => {
         const myIdx = net.role === "guest" ? net.p2CharIdx : net.p1CharIdx;
         const myChar = window.CHARACTERS[myIdx];
@@ -961,6 +1006,91 @@
         refreshLobby();
         modal.classList.remove("hidden");
       };
+
+      // Auto-join online room when opened via Room QR Code (?room=XXXX)!
+      const tryAutoJoinFromQuery = () => {
+        if (this._autoJoinConsumed) return;
+        try {
+          const params = new URLSearchParams(window.location.search || "");
+          const roomCode = (params.get("room") || "").replace(/\D/g, "").slice(0, 4);
+          if (roomCode.length !== 4) return;
+          if (window.SchoolAuth && !window.SchoolAuth.isLoggedIn()) return; // wait until student finishes login
+          this._autoJoinConsumed = true;
+          this.openOnlineModal();
+          if (codeInp) codeInp.value = roomCode;
+          showOnlineStatus(`📱 已掃碼偵測房號 ${roomCode}，正在自動加入房間…`, "info");
+          net.joinRoom(roomCode).catch((err) => showOnlineStatus(`❌ ${err.message}`, "err"));
+        } catch (_) {}
+      };
+      this.tryAutoJoinFromQuery = tryAutoJoinFromQuery;
+      setTimeout(tryAutoJoinFromQuery, 450);
+    }
+
+    initShareQRUI() {
+      const qrModal = document.getElementById("modal-qr");
+      const qrCanvas = document.getElementById("qr-canvas");
+      const qrTitle = document.getElementById("qr-modal-title");
+      const qrBadge = document.getElementById("qr-modal-badge");
+      const qrSub = document.getElementById("qr-modal-sub");
+      const qrRoomHi = document.getElementById("qr-room-highlight");
+      const qrUrlBox = document.getElementById("qr-url-text");
+      const qrCopyBtn = document.getElementById("btn-qr-copy");
+      if (!qrModal || !qrCanvas) return;
+
+      let currentShareUrl = "https://jumpsciarcade.vercel.app/";
+      const getBaseShareUrl = () => {
+        const host = window.location && window.location.hostname;
+        if (host && host !== "127.0.0.1" && host !== "localhost" && window.location.protocol.startsWith("http")) {
+          return `${window.location.origin}${window.location.pathname}`;
+        }
+        return "https://jumpsciarcade.vercel.app/";
+      };
+
+      this.openShareQR = (roomCode = "") => {
+        const base = getBaseShareUrl();
+        const isRoom = /^\d{4}$/.test(String(roomCode || ""));
+        currentShareUrl = isRoom ? `${base}?room=${roomCode}` : base;
+
+        if (qrBadge) qrBadge.textContent = isRoom ? "ROOM INVITE QR · 一掃直入房間" : "SHARE QR CODE · 課堂一掃即玩";
+        if (qrTitle) qrTitle.textContent = isRoom ? `📱 掃碼直入對戰房` : "📱 掃碼進入動漫熱血大亂鬥";
+        if (qrSub) {
+          qrSub.textContent = isRoom
+            ? "朋友用手機／iPad 掃描此 QR Code，會自動打開遊戲並直入呢間房開戰！"
+            : "老師可投影此 QR Code，同學用手機或 iPad 相機一掃即可打開遊戲！";
+        }
+        if (qrRoomHi) {
+          qrRoomHi.textContent = isRoom ? `房號 ${roomCode}` : "";
+          qrRoomHi.classList.toggle("hidden", !isRoom);
+        }
+        if (qrUrlBox) qrUrlBox.textContent = currentShareUrl;
+        if (qrCopyBtn) {
+          const lbl = qrCopyBtn.querySelector(".btn-label");
+          if (lbl) lbl.textContent = "📋 複製連結";
+        }
+        if (window.QRMini && window.QRMini.renderToCanvas) {
+          window.QRMini.renderToCanvas(qrCanvas, currentShareUrl, 240);
+        }
+        qrModal.classList.remove("hidden");
+      };
+
+      const titleQrBtn = document.getElementById("btn-share-qr-title");
+      if (titleQrBtn) {
+        titleQrBtn.addEventListener("click", () => {
+          window.Sound && window.Sound.sfxSelect();
+          this.openShareQR("");
+        });
+      }
+      ["btn-qr-close", "btn-qr-done"].forEach((id) => {
+        const b = document.getElementById(id);
+        if (b) b.addEventListener("click", () => qrModal.classList.add("hidden"));
+      });
+      if (qrCopyBtn) {
+        qrCopyBtn.addEventListener("click", () => {
+          if (navigator.clipboard) navigator.clipboard.writeText(currentShareUrl).catch(() => {});
+          const lbl = qrCopyBtn.querySelector(".btn-label");
+          if (lbl) lbl.textContent = "✅ 已複製連結！";
+        });
+      }
     }
 
     initCloudLeaderboardUI() {

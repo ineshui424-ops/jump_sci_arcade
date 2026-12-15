@@ -9,6 +9,7 @@
       this.particles = [];
       this.smokes = [];
       this.craters = [];
+      this.hitFlashes = [];
       this.rings = [];
       this.slashes = [];
       this.afterimages = [];
@@ -27,6 +28,7 @@
       this.particles = [];
       this.smokes = [];
       this.craters = [];
+      this.hitFlashes = [];
       this.rings = [];
       this.slashes = [];
       this.afterimages = [];
@@ -80,22 +82,52 @@
       this.spawnRing(x, y, "#ffffff", radius * 1.15, 7, 15);
     }
 
-    // Persistent Ground Crater + Flying Rubble Chunks!
+    // Dynamic Jagged Ground Fracture + Ember Glow + Flying Rubble (NO ugly black oval!)
     spawnCrater(x, groundY, radius = 95) {
-      this.craters.push({ x, y: groundY, radius, life: 360, maxLife: 360 });
-      if (this.craters.length > 8) this.craters.shift();
-      for (let i = 0; i < 12; i++) {
+      const cracks = [];
+      const count = 7;
+      for (let k = 0; k < count; k++) {
+        const ang = (k / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+        const len = radius * (0.55 + Math.random() * 0.55);
+        const pts = [[0, 0]];
+        let px = 0, py = 0;
+        for (let s = 1; s <= 3; s++) {
+          const step = len / 3;
+          const jitter = (Math.random() - 0.5) * 0.48;
+          px += Math.cos(ang + jitter) * step;
+          py += Math.sin(ang + jitter) * step * 0.22;
+          pts.push([px, py]);
+        }
+        cracks.push(pts);
+      }
+      this.craters.push({ x, y: groundY, radius, cracks, life: 78, maxLife: 78 });
+      if (this.craters.length > 4) this.craters.shift();
+
+      // Ground shock dust & flying rock chips
+      for (let i = 0; i < 14; i++) {
         this.particles.push({
-          x: x + (Math.random() - 0.5) * radius * 0.8,
+          x: x + (Math.random() - 0.5) * radius * 0.7,
           y: groundY - 4,
-          vx: (Math.random() - 0.5) * 13,
-          vy: -5 - Math.random() * 11,
-          size: 5 + Math.random() * 6,
-          color: i % 2 === 0 ? "#4a434c" : "#807582",
-          life: 28 + Math.floor(Math.random() * 18),
-          maxLife: 46,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -5.5 - Math.random() * 11,
+          size: 4.5 + Math.random() * 5.5,
+          color: i % 3 === 0 ? "#ffd54f" : i % 2 === 0 ? "#6d6270" : "#9c90a0",
+          life: 24 + Math.floor(Math.random() * 16),
+          maxLife: 40,
           gravity: 0.55,
-          spark: false,
+          spark: i % 3 === 0,
+        });
+      }
+      for (let s = 0; s < 5; s++) {
+        this.smokes.push({
+          x: x + (s - 2) * (radius * 0.22),
+          y: groundY - 6,
+          vx: (s - 2) * 2.4,
+          vy: -1.4 - Math.random() * 1.4,
+          r: 14 + Math.random() * 10,
+          color: "rgba(215, 210, 225, 0.34)",
+          life: 22,
+          maxLife: 22,
         });
       }
     }
@@ -124,15 +156,23 @@
     }
 
     spawnHitSparks(x, y, color = "#ffd000", heavy = false) {
-      const count = heavy ? 34 : 16;
-      this.spawnParticles(x, y, "#ffffff", Math.floor(count * 0.45), heavy ? 16 : 9, heavy ? 7 : 4.5, 0.14);
-      this.spawnParticles(x, y, color, count, heavy ? 14 : 8, heavy ? 8 : 5, 0.18);
+      const count = heavy ? 32 : 16;
+      this.spawnParticles(x, y, "#ffffff", Math.floor(count * 0.45), heavy ? 17 : 10, heavy ? 7.5 : 4.8, 0.12);
+      this.spawnParticles(x, y, color, count, heavy ? 15 : 9, heavy ? 8 : 5, 0.16);
+      // Crisp Anime Manga 8-Point Impact Starburst + Cross Flare!
+      this.hitFlashes.push({
+        x, y, color, heavy,
+        rot: Math.random() * Math.PI,
+        maxR: heavy ? 128 : 68,
+        life: heavy ? 13 : 9,
+        maxLife: heavy ? 13 : 9,
+      });
       this.rings.push({
-        x, y, r: 10, maxR: heavy ? 145 : 66, color,
-        width: heavy ? 10 : 4.5, life: heavy ? 18 : 11, maxLife: heavy ? 18 : 11,
+        x, y, r: 10, maxR: heavy ? 155 : 72, color,
+        width: heavy ? 10 : 5, life: heavy ? 16 : 11, maxLife: heavy ? 16 : 11,
       });
       if (heavy) {
-        this.rings.push({ x, y, r: 6, maxR: 92, color: "#ffffff", width: 5, life: 12, maxLife: 12 });
+        this.rings.push({ x, y, r: 6, maxR: 98, color: "#ffffff", width: 5.5, life: 11, maxLife: 11 });
         this.impactFlash = 4;
       }
     }
@@ -208,6 +248,11 @@
       for (let i = this.craters.length - 1; i >= 0; i--) {
         this.craters[i].life--;
         if (this.craters[i].life <= 0) this.craters.splice(i, 1);
+      }
+
+      for (let i = this.hitFlashes.length - 1; i >= 0; i--) {
+        this.hitFlashes[i].life--;
+        if (this.hitFlashes[i].life <= 0) this.hitFlashes.splice(i, 1);
       }
 
       for (let i = this.blackFlashes.length - 1; i >= 0; i--) {
@@ -399,23 +444,44 @@
 
     drawWorldEffects(ctx) {
       if (window.__MOBILE_FAST_MODE) ctx.shadowBlur = 0;
-      // 0. Persistent Ground Impact Craters (fissures across the floor!)
+      // 0. Stylized Jagged Ground Fissures with Soft Glowing Fracture Rim (NO ugly black oval!)
       this.craters.forEach((cr) => {
-        const a = Math.min(0.82, cr.life / 60);
+        const t = cr.life / (cr.maxLife || 78);
+        const a = Math.min(0.85, t * 1.45);
         ctx.save();
+        ctx.translate(cr.x, cr.y + 3);
         ctx.globalAlpha = a;
-        ctx.fillStyle = "rgba(8, 6, 12, 0.72)";
+
+        // Soft translucent dust/scorch gradient instead of solid black blob
+        const scorch = ctx.createRadialGradient(0, 0, 4, 0, 0, cr.radius * 0.72);
+        scorch.addColorStop(0, "rgba(255, 130, 50, 0.24)");
+        scorch.addColorStop(0.35, "rgba(18, 12, 22, 0.34)");
+        scorch.addColorStop(1, "rgba(18, 12, 22, 0)");
+        ctx.save();
+        ctx.scale(1, 0.24);
+        ctx.fillStyle = scorch;
         ctx.beginPath();
-        ctx.ellipse(cr.x, cr.y + 4, cr.radius * 0.72, cr.radius * 0.14, 0, 0, Math.PI * 2);
+        ctx.arc(0, 0, cr.radius * 0.72, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = "#08060c";
-        ctx.lineWidth = 3;
-        for (let k = 0; k < 6; k++) {
-          const ang = (k / 6) * Math.PI * 2 + 0.3;
-          ctx.beginPath();
-          ctx.moveTo(cr.x, cr.y + 4);
-          ctx.lineTo(cr.x + Math.cos(ang) * cr.radius, cr.y + 4 + Math.sin(ang) * cr.radius * 0.22);
-          ctx.stroke();
+        ctx.restore();
+
+        // Multi-segment jagged fissure cracks with subtle bright rim
+        if (Array.isArray(cr.cracks)) {
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          cr.cracks.forEach((pts) => {
+            ctx.beginPath();
+            pts.forEach((pt, idx) => {
+              if (idx === 0) ctx.moveTo(pt[0], pt[1]);
+              else ctx.lineTo(pt[0], pt[1]);
+            });
+            ctx.strokeStyle = "rgba(10, 8, 14, 0.82)";
+            ctx.lineWidth = 3.2;
+            ctx.stroke();
+            ctx.strokeStyle = "rgba(255, 200, 120, 0.42)";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          });
         }
         ctx.restore();
       });
@@ -790,27 +856,97 @@
         ctx.restore();
       });
 
-      // 6. Lingering Anime Slash Scars!
+      // 6. Razor-Sharp Tapered Anime Crescent Slash Scars!
       this.slashes.forEach((s) => {
         const t = s.life / s.maxLife;
+        const rOut = s.radius * (1.06 - t * 0.08);
+        const rIn = rOut - (16 + s.radius * 0.12) * t;
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         ctx.translate(s.x, s.y);
         ctx.scale(s.facing, 1);
         ctx.rotate(s.angleOffset);
-        ctx.globalAlpha = t;
-        ctx.shadowBlur = glow(24);
+        ctx.globalAlpha = Math.min(1, t * 1.35);
+        ctx.shadowBlur = glow(20);
         ctx.shadowColor = s.color;
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = 20 * t;
+
+        // Tapered crescent blade polygon (sharp needle tips, thick glowing center!)
         ctx.beginPath();
-        ctx.arc(0, 0, s.radius, -Math.PI * 0.48, Math.PI * 0.48);
-        ctx.stroke();
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 6 * t;
+        const span = Math.PI * 0.52;
+        const steps = 12;
+        for (let i = 0; i <= steps; i++) {
+          const a = -span + (span * 2 * i) / steps;
+          const px = Math.cos(a) * rOut;
+          const py = Math.sin(a) * rOut;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        for (let i = steps; i >= 0; i--) {
+          const a = -span + (span * 2 * i) / steps;
+          const taper = Math.sin((i / steps) * Math.PI);
+          const ri = rOut - (rOut - rIn) * taper;
+          ctx.lineTo(Math.cos(a) * ri, Math.sin(a) * ri);
+        }
+        ctx.closePath();
+        ctx.fillStyle = s.color;
+        ctx.fill();
+
+        // Razor white inner blade edge
         ctx.beginPath();
-        ctx.arc(0, 0, s.radius * 0.96, -Math.PI * 0.42, Math.PI * 0.42);
-        ctx.stroke();
+        for (let i = 0; i <= steps; i++) {
+          const a = -span * 0.85 + (span * 1.7 * i) / steps;
+          const px = Math.cos(a) * (rOut - 1);
+          const py = Math.sin(a) * (rOut - 1);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        for (let i = steps; i >= 0; i--) {
+          const a = -span * 0.85 + (span * 1.7 * i) / steps;
+          const taper = Math.sin((i / steps) * Math.PI);
+          const ri = (rOut - 1) - (rOut - rIn) * 0.48 * taper;
+          ctx.lineTo(Math.cos(a) * ri, Math.sin(a) * ri);
+        }
+        ctx.closePath();
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 6.5 Manga 8-Point Impact Starbursts & Cross Hit Flares!
+      this.hitFlashes.forEach((hf) => {
+        const t = hf.life / hf.maxLife;
+        const grow = 1 - t;
+        const r = hf.maxR * (0.45 + grow * 0.65);
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.translate(hf.x, hf.y);
+        ctx.rotate(hf.rot);
+        ctx.globalAlpha = Math.min(1, t * 1.6);
+
+        // Colored jagged 8-point anime impact star
+        const spikes = hf.heavy ? 8 : 6;
+        ctx.beginPath();
+        for (let i = 0; i < spikes * 2; i++) {
+          const ang = (i / (spikes * 2)) * Math.PI * 2;
+          const rad = i % 2 === 0 ? r * (i % 4 === 0 ? 1.15 : 0.78) : r * 0.22;
+          const px = Math.cos(ang) * rad;
+          const py = Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = hf.color;
+        ctx.fill();
+
+        // White-hot inner cross-star core
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2;
+          const rad = i % 2 === 0 ? r * 0.78 : r * 0.14;
+          const px = Math.cos(ang) * rad;
+          const py = Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
         ctx.restore();
       });
 
