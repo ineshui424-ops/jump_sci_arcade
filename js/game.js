@@ -460,8 +460,10 @@
         });
       });
 
-      // Build 5-Anime Grouped 15-Fighter Roster Grid (5 Columns x 3 Fighters)
+      // Build 6-Anime Grouped 18-Fighter Roster Grid (6 Columns x 3 Fighters)
       const rosterGrid = document.getElementById("roster-grid");
+      rosterGrid.style.gridTemplateColumns = "repeat(6, 1fr)";
+      rosterGrid.style.gap = "4px";
       window.ANIME_GROUPS.forEach((group) => {
         const col = document.createElement("div");
         col.className = "anime-col";
@@ -529,8 +531,10 @@
         });
       }
 
-      // Build Visual Stage Thumbnail Cards
+      // Build Visual Stage Thumbnail Cards (4 Columns x 2 Rows for 7 Stages)
       const stageWrap = document.getElementById("stage-buttons");
+      stageWrap.style.gridTemplateColumns = "repeat(4, 1fr)";
+      stageWrap.style.gap = "4px";
       window.STAGES.forEach((st) => {
         const btn = document.createElement("button");
         btn.className = "stage-btn" + (st.id === this.stageId ? " active" : "");
@@ -622,7 +626,10 @@
 
     openSelectScreen() {
       this.selectingSlot = 0;
-      document.getElementById("difficulty-wrap").style.display = this.mode === "cpu" ? "flex" : "none";
+      const diffWrap = document.getElementById("difficulty-wrap");
+      diffWrap.style.display = "flex";
+      diffWrap.style.visibility = this.mode === "cpu" ? "visible" : "hidden";
+      diffWrap.style.pointerEvents = this.mode === "cpu" ? "auto" : "none";
       document.getElementById("p2-tag-label").textContent =
         this.mode === "pvp" ? "PLAYER 2" : this.mode === "training" ? "木樁對手" : "CPU";
       this.showScreen("select");
