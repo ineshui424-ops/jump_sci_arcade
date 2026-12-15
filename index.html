@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&family=Noto+Serif+TC:wght@700;900&family=Yuji+Boku&family=Yuji+Mai&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=hd46" />
+  <link rel="stylesheet" href="style.css?v=hd48" />
 </head>
 <body>
   <div id="app">
@@ -385,9 +385,9 @@
             <button id="btn-online-copy-code" type="button" class="btn-mini">📋 複製房號</button>
           </div>
 
-          <div class="online-matchup-row">
-            <div class="online-player-box p1">
-              <img id="online-p1-img" class="online-p-img" src="assets/portraits/goku.jpg" alt="P1" />
+          <div class="online-matchup-row" style="display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;width:100%;">
+            <div class="online-player-box p1" style="display:flex;align-items:center;gap:10px;padding:8px 10px;">
+              <img id="online-p1-img" class="online-p-img" style="width:60px;height:60px;object-fit:cover;object-position:center 20%;border-radius:6px;flex-shrink:0;" src="assets/portraits/goku.jpg" alt="P1" />
               <div class="online-p-meta">
                 <div class="online-p-role">1P 房主 · <span id="online-p1-user">房主</span></div>
                 <div id="online-p1-char" class="online-p-char">孫悟空</div>
@@ -395,8 +395,8 @@
               </div>
             </div>
             <div class="online-vs-badge">VS</div>
-            <div class="online-player-box p2">
-              <img id="online-p2-img" class="online-p-img" src="assets/portraits/ichigo.jpg" alt="P2" />
+            <div class="online-player-box p2" style="display:flex;align-items:center;gap:10px;padding:8px 10px;">
+              <img id="online-p2-img" class="online-p-img" style="width:60px;height:60px;object-fit:cover;object-position:center 20%;border-radius:6px;flex-shrink:0;" src="assets/portraits/ichigo.jpg" alt="P2" />
               <div class="online-p-meta">
                 <div class="online-p-role">2P 挑戰者 · <span id="online-p2-user">等待對手加入…</span></div>
                 <div id="online-p2-char" class="online-p-char">黑崎一護</div>
@@ -406,7 +406,7 @@
           </div>
 
           <div class="online-picker-label">選擇你的出戰角色（只限已解鎖角色；點 🔒 角色可即場答 5 題解鎖！）</div>
-          <div id="online-roster-mini" class="online-roster-mini"></div>
+          <div id="online-roster-mini" class="online-roster-mini" style="display:grid;grid-template-columns:repeat(9,1fr);gap:5px;width:100%;"></div>
 
           <div id="online-stage-row" class="online-stage-row">
             <span class="online-stage-label">決戰舞台：</span>
@@ -516,6 +516,6 @@
   <script src="js/onlineNet.js?v=hd47"></script>
   <script src="js/fighter.js?v=hd46"></script>
   <script src="js/ai.js?v=hd22"></script>
-  <script src="js/game.js?v=hd46"></script>
+  <script src="js/game.js?v=hd48"></script>
 </body>
 </html>
