@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&family=Noto+Serif+TC:wght@700;900&family=Yuji+Boku&family=Yuji+Mai&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=hd49" />
+  <link rel="stylesheet" href="style.css?v=hd50" />
 </head>
 <body>
   <div id="app">
@@ -65,6 +65,7 @@
         </div>
 
         <div class="title-footer">
+          <button id="btn-open-leaderboard-title" class="btn-glass" style="border-color:#ffd54f;color:#ffe082;">🏆 排行榜</button>
           <button id="btn-fullscreen-title" class="btn-glass">⛶ 全螢幕</button>
           <a href="slicer.html" class="btn-glass" style="text-decoration:none;border-color:#00e5ff;color:#9ef6ff;">✂️ 導入精靈圖</a>
           <button id="btn-open-controls" class="btn-glass">⌨️ 操作說明</button>
@@ -79,7 +80,7 @@
       <div class="select-header">
         <div style="display:flex;gap:8px;align-items:center;">
           <button id="btn-back-title" class="btn-glass">← 返回主頁</button>
-          <a href="slicer.html" class="btn-glass" style="text-decoration:none;border-color:#00e5ff;color:#9ef6ff;">✂️ 導入 JUS 像素圖表</a>
+          <button id="btn-open-leaderboard-select" class="btn-mini" style="border-color:#ffd54f;color:#ffe082;">🏆 排行榜</button>
           <span id="auth-user-pill-select" class="auth-user-pill hidden">🎓 學生</span>
           <button id="btn-auth-logout-select" class="btn-mini hidden" title="登出並切換學生帳號">🚪 登出</button>
         </div>
@@ -125,7 +126,7 @@
             </div>
             <select id="quiz-unit-select" class="quiz-unit-select" title="選擇溫習單元"></select>
             <button id="btn-quiz-admin" class="btn-mini quiz-admin-btn" title="老師管理模式">🔑 老師</button>
-            <button id="btn-quiz-reset" class="btn-mini quiz-admin-btn hidden" title="重設全部角色封印">↺ 重設鎖</button>
+            <button id="btn-quiz-reset" class="btn-mini quiz-admin-btn hidden" title="老師雲端重設學生角色">↺ 雲端重設</button>
           </div>
           <div id="roster-grid" class="roster-grid" style="grid-template-columns:repeat(6,1fr);gap:4px;"></div>
 
@@ -293,7 +294,6 @@
 
         <div class="quiz-actions-row">
           <button id="btn-quiz-clear" class="btn-glass">↺ 清除</button>
-          <button id="btn-quiz-hint" class="btn-glass">💡 提示 1 字</button>
           <button id="btn-quiz-next" class="btn-anime primary hidden"><span class="btn-label">下一題 →</span></button>
         </div>
       </div>
@@ -424,6 +424,83 @@
       </div>
     </div>
 
+    <!-- CLOUD LEADERBOARD MODAL (Supabase) -->
+    <div id="modal-leaderboard" class="modal hidden">
+      <div class="modal-card lb-modal-card">
+        <div class="online-top-row">
+          <div>
+            <div class="school-auth-badge">CLOUD LEADERBOARD · 全校即時排行榜</div>
+            <h3 class="online-title">🏆 動漫熱血大亂鬥 · 榮譽榜</h3>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="btn-lb-refresh" type="button" class="btn-mini">🔄 刷新</button>
+            <button id="btn-lb-close" type="button" class="btn-mini quiz-close-x">✕ 關閉</button>
+          </div>
+        </div>
+
+        <div class="lb-tabs-row">
+          <button type="button" class="lb-tab-btn active" data-lb-tab="quiz">📚 學霸答題榜</button>
+          <button type="button" class="lb-tab-btn" data-lb-tab="online">🌐 連機戰神榜</button>
+          <button type="button" class="lb-tab-btn" data-lb-tab="battle">🔥 格鬥達人榜</button>
+        </div>
+
+        <div class="lb-filter-row">
+          <select id="lb-subj-filter" class="quiz-unit-select">
+            <option value="all">🌐 全部學科</option>
+            <option value="bio">🧬 生物科 (Ch 1–6)</option>
+            <option value="sci1">🧪 中一科學 (U1–3)</option>
+            <option value="sci2">⚡ 中二科學 (U7–8)</option>
+          </select>
+          <select id="lb-class-filter" class="quiz-unit-select">
+            <option value="all">🏫 全部班別</option>
+            <option value="1C">1C 班</option>
+            <option value="2D">2D 班</option>
+            <option value="4D">4D 班</option>
+          </select>
+        </div>
+
+        <div id="lb-list-body" class="lb-list-body">
+          <div class="lb-empty">⏳ 正在載入雲端排行榜…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEACHER REMOTE STUDENT CHARACTER RESET MODAL -->
+    <div id="modal-teacher-reset" class="modal hidden" style="z-index:85;">
+      <div class="modal-card lb-modal-card">
+        <div class="online-top-row">
+          <div>
+            <div class="school-auth-badge">TEACHER CLOUD ADMIN · 老師遠端重設系統</div>
+            <h3 class="online-title">🔒 遠端重設學生角色解鎖</h3>
+          </div>
+          <button id="btn-treset-close" type="button" class="btn-mini quiz-close-x">✕ 關閉</button>
+        </div>
+
+        <div class="treset-quick-bar">
+          <div class="treset-quick-row">
+            <select id="treset-class-select" class="quiz-unit-select" style="max-width:140px;">
+              <option value="1C">1C 班</option>
+              <option value="2D">2D 班</option>
+              <option value="4D">4D 班</option>
+            </select>
+            <button id="btn-treset-class" type="button" class="btn-mini">🔒 重設整班角色</button>
+            <button id="btn-treset-all" type="button" class="btn-mini" style="border-color:#ff5252;color:#ff8a80;">⚠️ 重設全體學生</button>
+            <button id="btn-treset-local" type="button" class="btn-mini">💻 只重設本機</button>
+          </div>
+          <label class="treset-check">
+            <input id="treset-also-scores" type="checkbox" /> 同時歸零該學生／班別排行榜答題與勝場紀錄（預設只重設角色鎖頭，保留答題榮譽！）
+          </label>
+        </div>
+
+        <div id="treset-status" class="school-auth-msg hidden"></div>
+
+        <div class="online-picker-label">已上線學生名單（點右側「🔒 重設」即可單獨清零該學生角色，佢下次登入即變回 0/5）：</div>
+        <div id="treset-student-list" class="lb-list-body" style="max-height:270px;">
+          <div class="lb-empty">⏳ 載入學生清單中…</div>
+        </div>
+      </div>
+    </div>
+
     <!-- PAUSE MODAL -->
     <div id="modal-pause" class="modal hidden">
       <div class="modal-card">
@@ -512,10 +589,11 @@
   <script src="js/characters.js?v=hd38"></script>
   <script src="js/quizBank.js?v=hd44"></script>
   <script src="js/authGate.js?v=hd44"></script>
-  <script src="js/quizUI.js?v=hd44"></script>
+  <script src="js/quizUI.js?v=hd50"></script>
   <script src="js/onlineNet.js?v=hd47"></script>
+  <script src="js/cloudStats.js?v=hd50"></script>
   <script src="js/fighter.js?v=hd46"></script>
   <script src="js/ai.js?v=hd22"></script>
-  <script src="js/game.js?v=hd49"></script>
+  <script src="js/game.js?v=hd50"></script>
 </body>
 </html>
