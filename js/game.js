@@ -11,12 +11,34 @@
   function fitViewport() {
     const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
     const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-    const scale = Math.min(vw / CANVAS_W, vh / CANVAS_H);
-    appEl.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+    const ratio = vw / Math.max(1, vh);
+    // Expand virtual canvas width dynamically on ultrawide phones (19.5:9 / 21:9) so ZERO left/right space is wasted!
+    const wideW = Math.max(CANVAS_W, Math.min(1680, Math.round(CANVAS_H * ratio)));
+    if (canvas.width !== wideW) canvas.width = wideW;
+
+    if (!isTouch && vw >= 1180 && vh >= 660) {
+      // Desktop Native HiDPI Mode: NO CSS transform:scale() upscaling -> 100% razor-sharp Retina text!
+      document.body.classList.add("desktop-native");
+      appEl.style.width = `${vw}px`;
+      appEl.style.height = `${vh}px`;
+      appEl.style.left = "0px";
+      appEl.style.top = "0px";
+      appEl.style.transform = "none";
+    } else {
+      // Mobile / Tablet / Compact Window Mode: dynamic wide virtual frame fills full width & height!
+      document.body.classList.remove("desktop-native");
+      const scale = Math.min(vw / wideW, vh / CANVAS_H);
+      appEl.style.width = `${wideW}px`;
+      appEl.style.height = `${CANVAS_H}px`;
+      appEl.style.left = "50%";
+      appEl.style.top = "50%";
+      appEl.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    }
     window.scrollTo(0, 0);
     const rotEl = document.getElementById("rotate-hint");
     if (rotEl && !rotEl.dataset.dismissed) {
-      const isPortraitPhone = ("ontouchstart" in window || navigator.maxTouchPoints > 0) && vh > vw && vw < 760;
+      const isPortraitPhone = isTouch && vh > vw && vw < 760;
       rotEl.classList.toggle("hidden", !isPortraitPhone);
     }
   }
@@ -966,9 +988,10 @@
     }
 
     drawComboCounters() {
+      const cw = canvas.width;
       this.fighters.forEach((f, idx) => {
         if (f.hitComboCount >= 2 && f.hitComboTimer > 0) {
-          const x = idx === 0 ? 185 : CANVAS_W - 185;
+          const x = idx === 0 ? 185 : cw - 185;
           const y = 230;
           const rank =
             f.hitComboCount >= 10 ? "鬼神無雙!!" :
@@ -1007,17 +1030,22 @@
     }
 
     render() {
-      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      const cw = canvas.width;
+      const ch = canvas.height;
+      ctx.clearRect(0, 0, cw, ch);
 
       if (this.scene !== "battle") {
+        ctx.save();
+        ctx.translate((cw - CANVAS_W) * 0.5, 0);
         window.drawStage(ctx, this.stageId, CANVAS_W, CANVAS_H, GROUND_Y, this.frameCounter, null);
+        ctx.restore();
         return;
       }
 
       ctx.save();
       const sx = (Math.random() - 0.5) * this.shake * 2;
       const sy = (Math.random() - 0.5) * this.shake * 2;
-      ctx.translate(CANVAS_W * 0.5 + sx, CANVAS_H * 0.5 + sy);
+      ctx.translate(cw * 0.5 + sx, ch * 0.5 + sy);
       ctx.scale(this.camZoom, this.camZoom);
       ctx.translate(-this.camX, -this.camY);
 
@@ -1028,7 +1056,7 @@
       ctx.restore();
 
       this.drawComboCounters();
-      window.Effects.drawScreenOverlays(ctx, CANVAS_W, CANVAS_H);
+      window.Effects.drawScreenOverlays(ctx, cw, ch);
     }
 
     startLoop() {

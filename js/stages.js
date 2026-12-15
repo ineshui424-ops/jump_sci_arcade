@@ -103,8 +103,8 @@
     const stage = STAGES.find((s) => s.id === stageId) || STAGES[0];
     const img = stageImages[stage.id];
 
-    // Overscan bounds so camera shake/zoom never shows black margins
-    const padX = 240;
+    // Overscan bounds so widescreen phones (21:9) & camera shake/zoom never show black margins
+    const padX = 360;
     const padY = 140;
 
     if (img && img.complete && img.naturalWidth > 0) {
