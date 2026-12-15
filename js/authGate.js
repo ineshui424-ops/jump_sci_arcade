@@ -142,10 +142,27 @@
     }
 
     getAllowedSubjects() {
-      if (!this.isLoggedIn()) return ["bio", "sci"];
-      return this.user.allowedSubjects && this.user.allowedSubjects.length
+      if (!this.isLoggedIn()) return ["bio", "sci1", "sci2"];
+      const raw = (this.user.allowedSubjects && this.user.allowedSubjects.length)
         ? this.user.allowedSubjects
         : ["bio", "sci"];
+      const isTeacherOrDemo = this.user.isDemo || this.user.noRank || this.user.role === "teacher";
+      const out = [];
+      if (raw.includes("bio")) out.push("bio");
+      if (raw.includes("sci1")) out.push("sci1");
+      if (raw.includes("sci2")) out.push("sci2");
+      if (raw.includes("sci")) {
+        const nm = String(this.user.name || "").trim();
+        if (!isTeacherOrDemo && /^1[A-Za-z0-9]/.test(nm)) {
+          if (!out.includes("sci1")) out.push("sci1");
+        } else if (!isTeacherOrDemo && /^2[A-Za-z0-9]/.test(nm)) {
+          if (!out.includes("sci2")) out.push("sci2");
+        } else {
+          if (!out.includes("sci1")) out.push("sci1");
+          if (!out.includes("sci2")) out.push("sci2");
+        }
+      }
+      return out.length ? out : ["bio", "sci1", "sci2"];
     }
 
     isSubjectAllowed(subj) {
@@ -166,9 +183,11 @@
         const allowed = this.getAllowedSubjects();
         const subjTag =
           allowed.length === 1
-            ? allowed[0] === "sci"
-              ? " · 科學限定"
-              : " · 生物限定"
+            ? allowed[0] === "sci1"
+              ? " · 中一科學限定"
+              : allowed[0] === "sci2"
+                ? " · 中二科學限定"
+                : " · 生物限定"
             : "";
         const icon = this.user.isDemo ? "🎮" : this.user.noRank || this.user.role === "teacher" ? "👨‍🏫" : "🎓";
         const label = `${icon} ${this.user.name}${subjTag}`;

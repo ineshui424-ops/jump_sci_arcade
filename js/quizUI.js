@@ -60,6 +60,7 @@
     }
 
     enforceSubjectPermissions() {
+      if (this.subject === "sci") this.subject = "sci1";
       if (window.SchoolAuth && window.SchoolAuth.isLoggedIn && window.SchoolAuth.isLoggedIn()) {
         const allowed = window.SchoolAuth.getAllowedSubjects();
         if (allowed.length && !allowed.includes(this.subject)) {
@@ -163,13 +164,17 @@
         this.enforceSubjectPermissions();
         const allowed = window.SchoolAuth && window.SchoolAuth.isLoggedIn()
           ? window.SchoolAuth.getAllowedSubjects()
-          : ["bio", "sci"];
+          : ["bio", "sci1", "sci2"];
         subjBtns.forEach((b) => {
           const ok = allowed.includes(b.dataset.subj);
           b.disabled = !ok;
           b.style.opacity = ok ? "1" : "0.35";
           b.style.cursor = ok ? "pointer" : "not-allowed";
-          b.title = ok ? "" : (b.dataset.subj === "bio" ? "🔒 僅限修讀生物科同學" : "🔒 僅限科學科授權帳號");
+          b.title = ok ? "" : (
+            b.dataset.subj === "bio" ? "🔒 僅限修讀生物科同學"
+            : b.dataset.subj === "sci1" ? "🔒 僅限中一科學同學"
+            : "🔒 僅限中二科學同學"
+          );
           b.classList.toggle("active", b.dataset.subj === this.subject);
         });
         langBtns.forEach((b) => b.classList.toggle("active", b.dataset.lang === this.lang));
@@ -364,8 +369,9 @@
       document.getElementById("quiz-char-portrait").src = this.activeChar.portraitSrc;
       const titleEl = modal.querySelector(".quiz-title");
       if (titleEl) titleEl.textContent = titleText;
+      const subjLabel = this.subject === "bio" ? "🧬 生物科" : this.subject === "sci1" ? "🧪 中一科學" : "⚡ 中二科學";
       document.getElementById("quiz-mode-pill").textContent =
-        `${this.subject === "bio" ? "🧬 生物科" : "⚡ 科學科"} · ${this.lang === "zh" ? "中文點字砌詞" : "英文串字試煉"}`;
+        `${subjLabel} · ${this.lang === "zh" ? "中文點字砌詞" : "英文串字試煉"}`;
       modal.classList.remove("hidden");
       this.renderStamps();
       this.nextQuestion();
