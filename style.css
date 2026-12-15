@@ -2385,3 +2385,145 @@ body.desktop-native #screen-select .roster-card {
 body.desktop-native #screen-select .stage-btn {
   height: clamp(32px, 5.4vh, 54px) !important;
 }
+
+/* =====================================================================
+   LARGE HIGH-READABILITY QUIZ MODAL (Desktop, iPad & Mobile Touch!)
+   ===================================================================== */
+#modal-quiz .quiz-modal-card {
+  width: min(1080px, 95%) !important;
+  max-width: 95% !important;
+  max-height: 94% !important;
+  overflow-y: auto !important;
+  padding: 22px 30px !important;
+  gap: 15px !important;
+}
+
+#modal-quiz .quiz-char-thumb {
+  width: 86px !important;
+  height: 86px !important;
+}
+
+#modal-quiz .quiz-mode-pill {
+  font-size: 14px !important;
+  padding: 3px 12px !important;
+}
+
+#modal-quiz .quiz-title {
+  font-size: 32px !important;
+}
+
+#modal-quiz .quiz-stamp {
+  width: 34px !important;
+  height: 34px !important;
+  font-size: 17px !important;
+}
+
+#modal-quiz .quiz-progress-text {
+  font-size: 16px !important;
+}
+
+#modal-quiz .quiz-close-x {
+  font-size: 20px !important;
+  padding: 6px 14px !important;
+}
+
+#modal-quiz .quiz-question-box {
+  padding: 14px 20px !important;
+}
+
+#modal-quiz .quiz-clue {
+  font-family: "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif !important;
+  font-size: 30px !important;
+  line-height: 1.35 !important;
+}
+
+#modal-quiz .quiz-subclue {
+  font-family: "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif !important;
+  font-size: 17px !important;
+  margin-top: 6px !important;
+}
+
+#modal-quiz .quiz-slots {
+  gap: 10px !important;
+  min-height: 64px !important;
+}
+
+#modal-quiz .quiz-slot {
+  font-family: "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif !important;
+  min-width: 64px !important;
+  height: 64px !important;
+  font-size: 34px !important;
+  font-weight: 900 !important;
+}
+
+#modal-quiz .quiz-slot.en-slot {
+  font-family: ui-monospace, "SF Mono", Menlo, Monaco, monospace !important;
+  min-width: 48px !important;
+  height: 58px !important;
+  font-size: 32px !important;
+}
+
+#modal-quiz .quiz-tiles {
+  gap: 12px !important;
+}
+
+#modal-quiz .quiz-tile {
+  font-family: "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif !important;
+  min-width: 72px !important;
+  height: 66px !important;
+  padding: 0 14px !important;
+  font-size: 32px !important;
+  font-weight: 900 !important;
+  border-radius: 7px !important;
+}
+
+#modal-quiz .quiz-tile.en-tile {
+  font-family: ui-monospace, "SF Mono", Menlo, Monaco, monospace !important;
+  min-width: 60px !important;
+  height: 60px !important;
+  font-size: 30px !important;
+}
+
+#modal-quiz .quiz-feedback {
+  min-height: 32px !important;
+  font-size: 19px !important;
+}
+
+#modal-quiz .quiz-actions-row .btn-glass {
+  font-size: 17px !important;
+  padding: 10px 26px !important;
+}
+
+/* Mobile / Tablet Touch Mode: Maximize Quiz Modal across full screen for effortless tapping! */
+body.touch-mode #modal-quiz .quiz-modal-card {
+  width: 96% !important;
+  max-width: 1320px !important;
+  padding: 18px 28px !important;
+  gap: 14px !important;
+}
+
+body.touch-mode #modal-quiz .quiz-clue {
+  font-size: 34px !important;
+}
+
+body.touch-mode #modal-quiz .quiz-subclue {
+  font-size: 19px !important;
+}
+
+body.touch-mode #modal-quiz .quiz-tile {
+  min-width: 78px !important;
+  height: 72px !important;
+  font-size: 36px !important;
+}
+
+body.touch-mode #modal-quiz .quiz-tile.en-tile {
+  min-width: 68px !important;
+  height: 68px !important;
+  font-size: 34px !important;
+}
+
+body.touch-mode #modal-quiz .quiz-slot.en-slot {
+  min-width: 54px !important;
+  height: 62px !important;
+  font-size: 34px !important;
+}
