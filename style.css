@@ -2244,3 +2244,61 @@ body.touch-mode .quick-keys {
   height: 68px !important;
   border-radius: 16px !important;
 }
+
+/* =====================================================================
+   DESKTOP NATIVE HiDPI SHARPNESS & ULTRAWIDE MOBILE FULL-BLEED LAYOUT
+   ===================================================================== */
+#gameCanvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+body.desktop-native {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
+}
+
+body.desktop-native #screen-select {
+  padding: clamp(8px, 1.2vh, 16px) clamp(18px, 2vw, 32px) clamp(8px, 1.2vh, 14px) !important;
+}
+
+body.desktop-native #screen-select .select-body {
+  grid-template-columns: clamp(280px, 22vw, 360px) 1fr clamp(280px, 22vw, 360px) !important;
+  gap: clamp(10px, 1.2vw, 18px) !important;
+}
+
+body.desktop-native #screen-select .standee-wrap {
+  height: clamp(210px, 31vh, 320px) !important;
+}
+
+body.desktop-native #screen-select .standee-img.portrait-card-mode {
+  width: clamp(240px, 19vw, 320px) !important;
+  height: clamp(190px, 28vh, 285px) !important;
+}
+
+body.desktop-native #screen-select .roster-card {
+  height: clamp(70px, 11.2vh, 118px) !important;
+}
+
+body.desktop-native #screen-select .card-name {
+  font-size: clamp(12px, 1.05vw, 16px) !important;
+}
+
+body.desktop-native #screen-select .stage-btn {
+  height: clamp(38px, 5.8vh, 58px) !important;
+}
+
+body.desktop-native #screen-select .fight-btn {
+  padding: clamp(6px, 0.9vh, 12px) clamp(36px, 3.2vw, 56px) !important;
+}
+
+body.desktop-native #screen-select .fight-btn .btn-label {
+  font-size: clamp(18px, 1.5vw, 24px) !important;
+}
+
+/* Mobile ultrawide: let side preview cards stay sleek so 6-column roster & touch controls breathe */
+body.touch-mode .touch-controls {
+  padding: 0 32px 10px !important;
+}
