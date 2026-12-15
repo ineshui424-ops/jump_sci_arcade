@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&family=Noto+Serif+TC:wght@700;900&family=Yuji+Boku&family=Yuji+Mai&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=hd48" />
+  <link rel="stylesheet" href="style.css?v=hd49" />
 </head>
 <body>
   <div id="app">
@@ -406,7 +406,7 @@
           </div>
 
           <div class="online-picker-label">選擇你的出戰角色（只限已解鎖角色；點 🔒 角色可即場答 5 題解鎖！）</div>
-          <div id="online-roster-mini" class="online-roster-mini" style="display:grid;grid-template-columns:repeat(9,1fr);gap:5px;width:100%;"></div>
+          <div id="online-roster-mini" class="online-roster-mini" style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;width:100%;min-width:0;"></div>
 
           <div id="online-stage-row" class="online-stage-row">
             <span class="online-stage-label">決戰舞台：</span>
@@ -516,6 +516,6 @@
   <script src="js/onlineNet.js?v=hd47"></script>
   <script src="js/fighter.js?v=hd46"></script>
   <script src="js/ai.js?v=hd22"></script>
-  <script src="js/game.js?v=hd48"></script>
+  <script src="js/game.js?v=hd49"></script>
 </body>
 </html>
