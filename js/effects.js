@@ -1570,6 +1570,149 @@
           }
         }
         ctx.restore();
+      } else if (s.type === "luffy_bajrang") {
+        // === LUFFY GEAR 5: COLOSSAL BAJRANG GUN (HAKI-LIGHTNING GIANT SKY FIST!) ===
+        ctx.save();
+        const cx = s.x;
+        const cy = s.y;
+        const descent = Math.min(1, prog / 0.48);
+        const impact = prog > 0.48 ? (prog - 0.48) / 0.52 : 0;
+        const fistY = cy - 460 + descent * 340;
+        const fistR = 132 + impact * 22;
+
+        // Gear 5 swirling pure-white divine storm clouds above
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.fillStyle = "#f2f6ff";
+        for (let c = -3; c <= 3; c++) {
+          ctx.beginPath();
+          ctx.arc(cx + c * 62 + Math.sin(s.age * 0.2 + c) * 14, fistY - 115 + Math.abs(c) * 14, 58 - Math.abs(c) * 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Giant Armament-Haki Obsidian Fist with Fiery Crimson Aura Rim!
+        ctx.fillStyle = "#12070c";
+        ctx.strokeStyle = "#ff1744";
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(cx, fistY, fistR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Sculpted giant knuckles + glowing crimson Haki highlights
+        for (let k = -1.5; k <= 1.5; k += 1) {
+          ctx.fillStyle = "#260a14";
+          ctx.beginPath();
+          ctx.ellipse(cx + k * 56, fistY + 56, 30, 44, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#ff5252";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+
+        // Crackling Red-Black Conqueror's Haki Lightning Arcs radiating outward!
+        ctx.globalCompositeOperation = "lighter";
+        for (let b = 0; b < 8; b++) {
+          const ang = (b / 8) * Math.PI * 2 + s.age * 0.12;
+          const r1 = fistR * 0.85;
+          const r2 = fistR + 95 + (b % 3) * 35;
+          ctx.strokeStyle = b % 2 === 0 ? "#ff1744" : "#ffd600";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * r1, fistY + Math.sin(ang) * r1);
+          ctx.lineTo(cx + Math.cos(ang + 0.18) * ((r1 + r2) * 0.52), fistY + Math.sin(ang + 0.18) * ((r1 + r2) * 0.52));
+          ctx.lineTo(cx + Math.cos(ang - 0.12) * r2, fistY + Math.sin(ang - 0.12) * r2);
+          ctx.stroke();
+        }
+
+        if (impact > 0) {
+          const shockR = 120 + impact * 460;
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.9 * (1 - impact)})`;
+          ctx.lineWidth = Math.max(2, 16 * (1 - impact));
+          ctx.beginPath(); ctx.ellipse(cx, cy - 20, shockR, shockR * 0.24, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+      } else if (s.type === "zoro_enma") {
+        // === ZORO: KING OF HELL ENMA DRAGON DAMNATION (EMERALD FLAMES + CONQUEROR'S DRAGON!) ===
+        ctx.save();
+        const cx = s.x;
+        const cy = s.y - 110;
+        const dir = s.facing || 1;
+
+        // Coiling emerald-green & dark-violet demonic Haki dragon aura behind target
+        ctx.globalCompositeOperation = "lighter";
+        for (let k = 0; k < 12; k++) {
+          const frac = k / 11;
+          const dx = cx - dir * 180 + dir * frac * 380;
+          const dy = cy - 90 + Math.sin(frac * 5.2 - s.age * 0.35) * 85;
+          const rad = 28 + Math.sin(frac * Math.PI) * 52;
+          const g = ctx.createRadialGradient(dx, dy, 4, dx, dy, rad);
+          g.addColorStop(0, "rgba(230, 255, 240, 0.92)");
+          g.addColorStop(0.42, "rgba(0, 230, 118, 0.8)");
+          g.addColorStop(0.75, "rgba(130, 0, 220, 0.45)");
+          g.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(dx, dy, rad, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Triple intersecting emerald-black Conqueror's Haki slash arcs!
+        const slashAngles = [-0.62, 0.58, -0.08];
+        slashAngles.forEach((a, idx) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(a);
+          const len = (240 + idx * 40) * Math.min(1, prog * 3.2);
+          ctx.strokeStyle = idx === 2 ? "#aa00ff" : "#00ff88";
+          ctx.lineWidth = 14 - idx * 2;
+          ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(len, 0); ctx.stroke();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(-len * 0.85, 0); ctx.lineTo(len * 0.85, 0); ctx.stroke();
+          ctx.restore();
+        });
+        ctx.restore();
+      } else if (s.type === "shanks_kamusari") {
+        // === SHANKS: DIVINE DEPARTURE (神避 KAMUSARI — CRIMSON-BLACK CONQUEROR'S HAKI SHOCKWAVE!) ===
+        ctx.save();
+        const dir = s.facing || 1;
+        const sweep = Math.min(1, prog * 2.2);
+        const waveX = s.x + dir * (60 + sweep * 920);
+        const waveY = s.y - 105;
+
+        // Massive sweeping crimson-black crescent blade wave tearing across the entire arena!
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "rgba(16, 2, 6, 0.88)";
+        ctx.beginPath();
+        ctx.arc(waveX, waveY, 210, dir > 0 ? -Math.PI * 0.48 : Math.PI * 0.52, dir > 0 ? Math.PI * 0.48 : Math.PI * 1.48);
+        ctx.arc(waveX - dir * 82, waveY, 178, dir > 0 ? Math.PI * 0.44 : Math.PI * 1.44, dir > 0 ? -Math.PI * 0.44 : Math.PI * 0.56, true);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.globalCompositeOperation = "lighter";
+        ctx.strokeStyle = "#ff1744";
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.arc(waveX, waveY, 204, dir > 0 ? -Math.PI * 0.46 : Math.PI * 0.54, dir > 0 ? Math.PI * 0.46 : Math.PI * 1.46);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#ff8a80";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(waveX + dir * 6, waveY, 210, dir > 0 ? -Math.PI * 0.42 : Math.PI * 0.58, dir > 0 ? Math.PI * 0.42 : Math.PI * 1.42);
+        ctx.stroke();
+
+        // Trailing crimson-black Conqueror's Haki lightning bolts tearing through the air!
+        for (let b = 0; b < 9; b++) {
+          const lx = s.x + dir * (40 + ((b * 115 + s.age * 28) % Math.max(120, Math.abs(waveX - s.x))));
+          const ly = waveY + Math.sin(b * 2.1 + s.age * 0.4) * 145;
+          ctx.strokeStyle = b % 3 === 0 ? "#ffffff" : "#ff1744";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(lx - dir * 34, ly + (b % 2 ? 26 : -26));
+          ctx.lineTo(lx - dir * 72, ly + (b % 2 ? -14 : 14));
+          ctx.stroke();
+        }
+        ctx.restore();
       } else if (s.type === "senbonzakura_pillars") {
         // === 12 TOWERING BANKAI GIANT KATANA MONOLITHS RISING & SHATTERING INTO PETALS! ===
         ctx.globalCompositeOperation = "lighter";

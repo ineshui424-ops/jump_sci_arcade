@@ -1,4 +1,4 @@
-// 15 Iconic Anime All-Star Characters (5 Anime x 3 Fighters Each)
+// 18 Iconic Anime All-Star Characters (6 Anime x 3 Fighters Each)
 (function () {
   const ANIME_GROUPS = [
     { key: "db",     name: "龍珠",     color: "#ff7b00" },
@@ -6,6 +6,7 @@
     { key: "bleach", name: "死神",     color: "#ff1744" },
     { key: "jjk",    name: "咒術迴戰", color: "#2979ff" },
     { key: "mha",    name: "我英",     color: "#00e676" },
+    { key: "op",     name: "海賊王",   color: "linear-gradient(90deg, #e53935, #ffb300)" },
   ];
 
   const CHARACTERS = [
@@ -189,7 +190,7 @@
     {
       id: "deku", animeKey: "mha", name: "綠谷出久", enName: "IZUKU MIDORIYA", anime: "我的英雄學院 MHA",
       style: "雷電機動・近身爆裂重擊",
-      spriteSrc: "assets/portraits/deku.png", portraitSrc: "assets/portraits/deku.png", isPortraitStandee: true,
+      spriteSrc: "assets/portraits/deku.jpg?v=hd33", portraitSrc: "assets/portraits/deku.jpg?v=hd33", isPortraitStandee: true,
       targetHeight: 170, themeColor: "#00e676", accentColor: "#00e5ff", awakenedColor: "#18ffff",
       maxHp: 1010, speed: 8.6, jumpPower: 18.0, attackPower: 1.04,
       ultQuote: "「更向彼方——PLUS ULTRA!! ONE FOR ALL 100%！！」",
@@ -226,6 +227,50 @@
         s1: { name: "穿天冰壁", cost: 25, desc: "地上瞬間爆出巨型冰山凍結擊飛" },
         s2: { name: "赫灼熱拳・炎浪", cost: 40, desc: "橫掃全場的烈焰火浪" },
         ult: { name: "極寒冰封・爆炎蒸氣爆", cost: 100, desc: "冰山凍住對手再以烈焰引爆全場" },
+      },
+    },
+
+    // ==================== 6. ONE PIECE ====================
+    {
+      id: "luffy", animeKey: "op", name: "蒙奇・D・路飛", enName: "MONKEY D. LUFFY", anime: "海賊王 ONE PIECE",
+      style: "橡膠霸氣・五檔太陽神解放",
+      spriteSrc: "assets/portraits/luffy.jpg?v=hd34", portraitSrc: "assets/portraits/luffy.jpg?v=hd34", isPortraitStandee: true,
+      targetHeight: 170, themeColor: "#ff1744", accentColor: "#ffd600", awakenedColor: "#ffffff",
+      maxHp: 1030, speed: 8.5, jumpPower: 18.2, attackPower: 1.06,
+      ultQuote: "「我嘅最高點到達啦——五檔・橡膠猿神槍（BAJRANG GUN）！！」",
+      winQuote: "「嘻嘻嘻！我係要成為海賊王嘅男人！」",
+      moves: {
+        s1: { name: "橡膠・火拳槍", cost: 25, desc: "武裝色燃燒烈焰高速突進貫穿爆擊" },
+        s2: { name: "四檔・猿王槍", cost: 40, desc: "壓縮霸氣巨拳轟出超遠震飛衝擊" },
+        ult: { name: "五檔・橡膠猿神槍", cost: 100, desc: "太陽神尼卡覺醒！霸王色雷電巨拳天降毀滅" },
+      },
+    },
+    {
+      id: "zoro", animeKey: "op", name: "羅羅亞・卓洛", enName: "RORONOA ZORO", anime: "海賊王 ONE PIECE",
+      style: "三刀流劍豪・閻魔霸王色纏繞",
+      spriteSrc: "assets/portraits/zoro.jpg?v=hd34", portraitSrc: "assets/portraits/zoro.jpg?v=hd34", isPortraitStandee: true,
+      targetHeight: 174, themeColor: "#00e676", accentColor: "#aa00ff", awakenedColor: "#18ff6d",
+      maxHp: 1020, speed: 8.2, jumpPower: 17.4, attackPower: 1.09,
+      ultQuote: "「九山八海，無我不斷者！閻王三刀龍・一百三情飛龍侍極！！」",
+      winQuote: "「背後嘅傷係劍士嘅恥辱……我一定會成為世界第一大劍豪。」",
+      moves: {
+        s1: { name: "一百零八煩惱鳳", cost: 25, desc: "三刀斬出翠綠螺旋劍氣風暴" },
+        s2: { name: "三刀流・煉獄鬼斬", cost: 40, desc: "雙刃交叉極速閃斬爆出十字綠黑刀芒" },
+        ult: { name: "閻王三刀龍・飛龍侍極", cost: 100, desc: "閻魔綠炎纏繞霸王色！魔龍連斬斷裂天地" },
+      },
+    },
+    {
+      id: "shanks", animeKey: "op", name: "紅髮傑克", enName: "RED-HAIRED SHANKS", anime: "海賊王 ONE PIECE",
+      style: "四皇霸王色・極限神避一擊",
+      spriteSrc: "assets/portraits/shanks.jpg?v=hd34", portraitSrc: "assets/portraits/shanks.jpg?v=hd34", isPortraitStandee: true,
+      targetHeight: 176, themeColor: "#d50000", accentColor: "#ff5252", awakenedColor: "#ff1744",
+      maxHp: 1040, speed: 8.8, jumpPower: 17.8, attackPower: 1.12,
+      ultQuote: "「既然拔咗槍就要有覺悟……霸王色極意『神避（KAMUSARI）』！！」",
+      winQuote: "「俾個面我，今日呢場架就到此為止啦。」",
+      moves: {
+        s1: { name: "霸王色・威壓波動", cost: 25, desc: "紅黑霸王色閃電震波轟碎前方空間" },
+        s2: { name: "格里芬・赤炎瞬斬", cost: 40, desc: "瞬步拔劍斬出貫穿全場嘅赤紅霸氣弧刃" },
+        ult: { name: "霸王色極意・神避", cost: 100, desc: "紅黑閃電撕裂蒼穹！毀滅級神避斬波秒殺全場" },
       },
     },
   ];

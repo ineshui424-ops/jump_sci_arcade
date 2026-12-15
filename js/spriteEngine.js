@@ -174,6 +174,31 @@
       eye: "#29b6f6", eyeAwk: "#ff6d00", aura: "#00e5ff", auraAwk: "#ff5722",
       hairStyle: "todoroki", outfitStyle: "todoroki",
     },
+    luffy: {
+      hair: "#12131d", hairSh: "#06070c", hairHi: "#35394f",
+      hairAwk: "#ffffff", hairAwkSh: "#d8e2f0", hairAwkHi: "#ffffff",
+      skin: "#f8bf92", skinSh: "#cc865a", skinHi: "#ffe0c4",
+      top: "#e53935", topSh: "#9e1414", topHi: "#ff6f60", under: "#f8bf92", belt: "#ffd600",
+      pants: "#1e56a0", pantsSh: "#103266", boot: "#c69258", bootTrim: "#ffd600",
+      eye: "#111", eyeAwk: "#ff1744", aura: "#ff1744", auraAwk: "#ffffff",
+      hairStyle: "luffy", outfitStyle: "luffy",
+    },
+    zoro: {
+      hair: "#2e9c4f", hairSh: "#185c2d", hairHi: "#70e690",
+      skin: "#f5c299", skinSh: "#c98b60", skinHi: "#ffe2c7",
+      top: "#164028", topSh: "#0a2114", topHi: "#286e46", under: "#164028", belt: "#c62828",
+      pants: "#171c24", pantsSh: "#0a0c10", boot: "#141820", bootTrim: "#00e676",
+      eye: "#1a1a1a", eyeAwk: "#00ff88", aura: "#00e676", auraAwk: "#aa00ff",
+      sword: "katana", hairStyle: "zoro", outfitStyle: "zoro",
+    },
+    shanks: {
+      hair: "#c62828", hairSh: "#7f0000", hairHi: "#ff5f52",
+      skin: "#f6c49d", skinSh: "#ca8c62", skinHi: "#ffe2ca",
+      top: "#15161f", topSh: "#08090e", topHi: "#2e3142", under: "#f2f4fa", belt: "#b71c1c",
+      pants: "#2b2d3c", pantsSh: "#151621", boot: "#5d4037", bootTrim: "#ffd54f",
+      eye: "#222", eyeAwk: "#ff1744", aura: "#d50000", auraAwk: "#ff1744",
+      sword: "katana", hairStyle: "shanks", outfitStyle: "shanks",
+    },
   };
 
   function px(ctx, x, y, w, h, col) {
@@ -461,6 +486,29 @@
       px(ctx, tx - 8, bodyY + 12, 16, 4, p.belt);
       px(ctx, tx - 8, bodyY, 4, 12, "#80f3ff"); // Frost shoulder glint
       px(ctx, tx + 5, bodyY, 3, 9, "#ff6d00");  // Flame shoulder glint
+    } else if (p.outfitStyle === "luffy") {
+      // Open red pirate vest showing chest X-scar + yellow sash (turns pure white in Gear 5!)
+      const vestCol = awakened ? "#f5f8ff" : topCol;
+      px(ctx, tx - 9, bodyY, 6, 14, vestCol);
+      px(ctx, tx + 3, bodyY, 6, 14, vestCol);
+      px(ctx, tx - 3, bodyY + 1, 6, 11, skin);
+      px(ctx, tx - 2, bodyY + 4, 4, 2, "#b5523b"); // X-scar hint
+      px(ctx, tx - 8, bodyY + 12, 16, 4, p.belt);
+      if (awakened) {
+        // Gear 5 white divine cloud scarf swirling behind shoulders!
+        px(ctx, tx - 14, bodyY - 5, 8, 5, "#ffffff");
+        px(ctx, tx + 7, bodyY - 5, 8, 5, "#ffffff");
+      }
+    } else if (p.outfitStyle === "zoro") {
+      // Dark green samurai coat + crimson sash + green haramaki waist wrap!
+      px(ctx, tx - 9, bodyY, 18, 17, topCol);
+      px(ctx, tx - 8, bodyY + 10, 16, 4, "#4caf50"); // Haramaki
+      px(ctx, tx - 8, bodyY + 13, 16, 3, p.belt);   // Red sash
+    } else if (p.outfitStyle === "shanks") {
+      // Billowing black Emperor cloak over crisp open white shirt + crimson sash!
+      px(ctx, tx - 12, bodyY - 1, 24, 26, topCol);
+      px(ctx, tx - 4, bodyY + 1, 8, 13, p.under);
+      px(ctx, tx - 8, bodyY + 12, 16, 4, p.belt);
     }
 
     // 5. High-Detail Expressive Anime Pixel Head!
@@ -589,13 +637,38 @@
       px(ctx, hx - 3, hy - 7, 10, 10, "#e53935");
       px(ctx, hx + 7, hy - 7, 11, 10, "#f5f8ff");
       px(ctx, hx + 9, hy - 6, 5, 3, "#ffffff");
+    } else if (p.hairStyle === "luffy") {
+      if (awakened) {
+        // Gear 5 Sun God Nika flaming pure-white curly hair!
+        px(ctx, hx - 5, hy - 8, 25, 10, "#ffffff");
+        px(ctx, hx - 4, hy - 13, 22, 7, "#eef4ff");
+        px(ctx, hx + 1, hy - 16, 12, 5, "#ffffff");
+      } else {
+        // Iconic Straw Hat with Crimson Ribbon over messy black hair!
+        px(ctx, hx - 3, hy - 4, 20, 6, hair);
+        px(ctx, hx - 8, hy - 4, 31, 4, "#f4c430"); // Straw hat brim
+        px(ctx, hx - 3, hy - 10, 21, 7, "#f4c430"); // Straw hat crown
+        px(ctx, hx - 3, hy - 6, 21, 3, "#e53935"); // Red ribbon band!
+        px(ctx, hx + 1, hy - 9, 10, 2, "#fff59d"); // Highlight
+      }
+    } else if (p.hairStyle === "zoro") {
+      px(ctx, hx - 3, hy - 6, 20, 8, hair);
+      px(ctx, hx - 4, hy - 9, 6, 5, hair);
+      px(ctx, hx + 2, hy - 11, 8, 6, hair);
+      px(ctx, hx + 10, hy - 9, 7, 5, hair);
+      px(ctx, hx + 3, hy - 9, 6, 3, hairHi);
+    } else if (p.hairStyle === "shanks") {
+      px(ctx, hx - 4, hy - 6, 22, 8, hair);
+      px(ctx, hx - 6, hy, 6, 8, hair);
+      px(ctx, hx + 8, hy - 2, 7, 6, hair);
+      px(ctx, hx + 2, hy - 5, 7, 3, hairHi);
     }
 
     // 6. Detailed Pixel Swords (Zangetsu / Katana)
     if (p.sword) {
       const isZ = p.sword === "zangetsu";
       const bladeCol = awakened && isZ ? "#0e0e18" : isZ ? "#202638" : "#cfd8dc";
-      const edgeCol = awakened && isZ ? "#ff1744" : charId === "sasuke" ? "#00e5ff" : charId === "byakuya" ? "#ff80ab" : "#ffffff";
+      const edgeCol = awakened && isZ ? "#ff1744" : charId === "sasuke" ? "#00e5ff" : charId === "byakuya" ? "#ff80ab" : charId === "zoro" ? "#00ff88" : charId === "shanks" ? "#ff1744" : "#ffffff";
       const bw = isZ ? 7 : 4;
       if (swordMode === "overhead") {
         px(ctx, tx - 4, bodyY - 28, bw, 26, bladeCol);
@@ -686,7 +759,7 @@
       const applyConfig = (cfg, source) => {
         if (!cfg || !cfg.animations) return;
         const baseSrc = cfg.imageDataUrl || cfg.image || `assets/sheets/${sheetKey}.png`;
-        const cacheSrc = baseSrc.startsWith("data:") ? baseSrc : `${baseSrc}?v=hd16`;
+        const cacheSrc = baseSrc.startsWith("data:") ? baseSrc : `${baseSrc}?v=hd34`;
         let retries = 0;
         const loadImg = () => {
           const img = new Image();
@@ -707,7 +780,7 @@
               setTimeout(loadImg, 250 * retries);
             }
           };
-          img.src = retries > 0 ? `${baseSrc}?v=hd16&r=${retries}` : cacheSrc;
+          img.src = retries > 0 ? `${baseSrc}?v=hd34&r=${retries}` : cacheSrc;
         };
         loadImg();
       };

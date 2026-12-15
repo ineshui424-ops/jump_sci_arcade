@@ -280,7 +280,7 @@
     }
 
     isSwordUser() {
-      return ["ichigo", "byakuya", "aizen", "sasuke"].includes(this.char.id);
+      return ["ichigo", "byakuya", "aizen", "sasuke", "zoro", "shanks"].includes(this.char.id);
     }
 
     startNormalAttack() {
@@ -549,6 +549,53 @@
             color: "#80f3ff", style: "icewall", hitsLeft: 1, hitCooldown: 0, life: 28,
           });
         });
+      } else if (id === "luffy") {
+        // Gum-Gum Red Hawk (橡膠・火拳槍): blazing Busoshoku dash-punch with trailing fire ring!
+        this.setState("skill1", 24, null);
+        this.invulnTimer = 8;
+        this.vx = this.facing * 24;
+        window.Sound.sfxExplosion();
+        window.Effects.spawnRing(this.x + this.facing * 24, this.y - 84, "#ff3d00", 115, 7, 14);
+        window.Effects.spawnParticles(this.x + this.facing * 35, this.y - 84, "#ff6d00", 22, 12, 5.5, -0.1);
+        this.currentMoveData = {
+          activeStart: 22, activeEnd: 5, range: 158,
+          damage: 122, knockbackX: 18, knockbackY: -8.5, hitstun: 28, heavy: true,
+        };
+      } else if (id === "zoro") {
+        // 108 Pound Phoenix (一百零八煩惱鳳): emerald spiraling slash wave!
+        this.setState("skill1", 22, null);
+        this.vx = this.facing * 5;
+        window.Sound.sfxSlash();
+        this.scheduleStep(5, () => {
+          window.Sound.sfxBurst();
+          window.Effects.spawnSlash(this.x + this.facing * 55, this.y - 86, this.facing, "#00ff88", 125, 12);
+          window.Effects.spawnProjectile({
+            owner: this, x: this.x + this.facing * 72, y: this.y - 86,
+            vx: this.facing * 21, vy: 0, radius: 52, damage: 116,
+            knockbackX: 15, knockbackY: -5, hitstun: 24, heavy: true,
+            color: "#00e676", coreColor: "#e8fff0", style: "getsuga",
+            hitsLeft: 1, hitCooldown: 0, life: 48,
+          });
+        });
+      } else if (id === "shanks") {
+        // Conqueror's Haki Pressure Wave (霸王色・威壓波動): crimson-black lightning shockwave!
+        this.setState("skill1", 24, null);
+        this.vx = 0;
+        window.Sound.sfxBurst();
+        game.shake = 12;
+        window.Effects.spawnRing(this.x + this.facing * 20, this.y - 88, "#d50000", 180, 9, 18);
+        window.Effects.spawnRing(this.x + this.facing * 20, this.y - 88, "#14040a", 145, 7, 15);
+        this.scheduleStep(5, () => {
+          window.Sound.sfxExplosion();
+          window.Effects.spawnBlackFlash(this.x + this.facing * 90, this.y - 88);
+          window.Effects.spawnProjectile({
+            owner: this, x: this.x + this.facing * 80, y: this.y - 86,
+            vx: this.facing * 24, vy: 0, radius: 56, damage: 120,
+            knockbackX: 17, knockbackY: -6, hitstun: 28, heavy: true,
+            color: "#d50000", coreColor: "#14040a", style: "getsuga",
+            hitsLeft: 1, hitCooldown: 0, life: 42,
+          });
+        });
       }
     }
 
@@ -780,6 +827,69 @@
           facing: this.facing, length: 95, maxLength: 820, height: 108,
           color: "#ff5722", damagePerTick: 36, knockbackX: 14, knockbackY: -6,
           hitCooldown: 0, life: 28, isUlt: false,
+        });
+      } else if (id === "luffy") {
+        // Gear 4 Kong Gun (四檔・猿王槍): compressed Haki shock-cannon blast!
+        this.setState("skill2", 30, null);
+        this.vx = -this.facing * 6;
+        window.Sound.sfxBurst();
+        this.scheduleStep(7, () => {
+          this.vx = this.facing * 20;
+          window.Sound.sfxExplosion();
+          game.shake = 18;
+          game.camZoomBoost = 0.15;
+          window.Effects.spawnRing(this.x + this.facing * 60, this.y - 86, "#ff1744", 190, 10, 18);
+          window.Effects.spawnRing(this.x + this.facing * 60, this.y - 86, "#ffd600", 140, 7, 14);
+          window.Effects.spawnBeam({
+            owner: this, x: this.x + this.facing * 50, y: this.y - 86,
+            facing: this.facing, length: 120, maxLength: 560, height: 112,
+            color: "#ff1744", damagePerTick: 48, knockbackX: 24, knockbackY: -10,
+            hitCooldown: 0, life: 20, isUlt: false,
+          });
+        });
+      } else if (id === "zoro") {
+        // Purgatory Onigiri (三刀流・煉獄鬼斬): lightning flash-step through enemy with X emerald-black slash!
+        this.setState("skill2", 30, null);
+        this.invulnTimer = 14;
+        window.Sound.sfxDash();
+        this.scheduleStep(6, () => {
+          const destX = Math.max(STAGE_LEFT + 40, Math.min(STAGE_RIGHT - 40, opponent.x + this.facing * 120));
+          const midX = (this.x + destX) * 0.5;
+          this.x = destX;
+          this.facing = opponent.x >= this.x ? 1 : -1;
+          window.Sound.sfxSlash();
+          window.Sound.sfxHitHeavy();
+          game.shake = 16;
+          game.camZoomBoost = 0.16;
+          window.Effects.spawnSlash(midX, this.y - 86, 1, "#00ff88", 230, 18);
+          window.Effects.spawnSlash(midX, this.y - 86, -1, "#aa00ff", 210, 16);
+          window.Effects.spawnRing(opponent.x, opponent.y - 86, "#00ff88", 165, 8, 16);
+          if (Math.abs(opponent.x - midX) < 320 && opponent.state !== "ko") {
+            game.applyHit(this, opponent, {
+              damage: 164, knockbackX: this.facing * -18, knockbackY: -9.5,
+              hitstun: 34, heavy: true, color: "#00ff88",
+              hitX: opponent.x, hitY: opponent.y - 86, isUlt: false,
+            });
+          }
+        });
+      } else if (id === "shanks") {
+        // Gryphon Crimson Flash Slash (格里芬・赤炎瞬斬): instant Haki dash + crimson flame crescent!
+        this.setState("skill2", 28, null);
+        this.invulnTimer = 12;
+        window.Sound.sfxDash();
+        this.scheduleStep(5, () => {
+          this.vx = this.facing * 26;
+          window.Sound.sfxSlash();
+          window.Sound.sfxExplosion();
+          game.shake = 16;
+          window.Effects.spawnSlash(this.x + this.facing * 90, this.y - 88, this.facing, "#ff1744", 210, 16);
+          window.Effects.spawnBlackFlash(this.x + this.facing * 110, this.y - 88);
+          window.Effects.spawnBeam({
+            owner: this, x: this.x + this.facing * 52, y: this.y - 86,
+            facing: this.facing, length: 130, maxLength: 740, height: 84,
+            color: "#d50000", damagePerTick: 45, knockbackX: 20, knockbackY: -8,
+            hitCooldown: 0, life: 20, isUlt: false,
+          });
         });
       }
     }
@@ -1135,6 +1245,85 @@
             damage: 215, knockbackX: this.facing * 26, knockbackY: -14,
             hitstun: 46, heavy: true, color: "#ff5722",
             hitX: tx, hitY: this.groundY - 90, isUlt: true,
+          });
+        });
+      } else if (id === "luffy") {
+        // GEAR 5 BAJRANG GUN (五檔・橡膠猿神槍): Colossal Haki-Lightning Sky Fist Crushing the Arena!
+        this.setState("ult", 76, null);
+        const tx = Math.max(STAGE_LEFT + 70, Math.min(STAGE_RIGHT - 70, opponent.x));
+        window.Sound.sfxBurst();
+        game.camZoomBoost = 0.18;
+        window.Effects.spawnSummon({ type: "luffy_bajrang", x: tx, y: this.groundY, facing: this.facing, life: 74 });
+        this.scheduleStep(34, () => {
+          window.Sound.sfxExplosion();
+          window.Sound.sfxBeam();
+          game.shake = 42;
+          game.camZoomBoost = 0.28;
+          window.Effects.impactFlash = 9;
+          window.Effects.spawnExplosionBlast(tx, this.groundY - 85, "#ff1744", 270);
+          window.Effects.spawnBlackFlash(tx, this.groundY - 120);
+          window.Effects.spawnRing(tx, this.groundY - 60, "#ffffff", 380, 15, 26);
+          window.Effects.spawnRing(tx, this.groundY - 60, "#ff1744", 310, 12, 22);
+          window.Effects.spawnCrater(tx, this.groundY, 220);
+          game.applyHit(this, opponent, {
+            damage: 325, knockbackX: this.facing * 28, knockbackY: -17,
+            hitstun: 52, heavy: true, color: "#ff1744",
+            hitX: tx, hitY: this.groundY - 90, isUlt: true,
+          });
+        });
+      } else if (id === "zoro") {
+        // KING OF HELL: 103 MERCIES DRAGON DAMNATION (閻王三刀龍・一百三情飛龍侍極)!
+        this.setState("ult", 74, null);
+        const tx = opponent.x;
+        window.Sound.sfxSlash();
+        window.Effects.spawnSummon({ type: "zoro_enma", x: tx, y: this.groundY, facing: this.facing, life: 70 });
+        [10, 22, 34].forEach((step, idx) => {
+          this.scheduleStep(step, () => {
+            window.Sound.sfxSlash();
+            game.shake = 16 + idx * 5;
+            window.Effects.spawnSlash(opponent.x, opponent.y - 90, idx % 2 === 0 ? 1 : -1, idx === 2 ? "#aa00ff" : "#00ff88", 290, 20);
+            game.applyHit(this, opponent, {
+              damage: 58, knockbackX: this.facing * 4, knockbackY: -4,
+              hitstun: 30, heavy: true, color: "#00ff88",
+              hitX: opponent.x, hitY: opponent.y - 90, isUlt: true,
+            });
+          });
+        });
+        this.scheduleStep(48, () => {
+          this.x = Math.max(STAGE_LEFT + 40, Math.min(STAGE_RIGHT - 40, opponent.x + this.facing * 150));
+          window.Sound.sfxExplosion();
+          game.shake = 38;
+          game.camZoomBoost = 0.26;
+          window.Effects.impactFlash = 8;
+          window.Effects.spawnBlackFlash(opponent.x, opponent.y - 95);
+          window.Effects.spawnRing(opponent.x, opponent.y - 95, "#00ff88", 340, 14, 24);
+          game.applyHit(this, opponent, {
+            damage: 165, knockbackX: this.facing * 26, knockbackY: -15,
+            hitstun: 48, heavy: true, color: "#00ff88",
+            hitX: opponent.x, hitY: opponent.y - 95, isUlt: true,
+          });
+        });
+      } else if (id === "shanks") {
+        // DIVINE DEPARTURE (霸王色極意・神避 KAMUSARI): Full-Screen Crimson-Black Conqueror's Haki Annihilation!
+        this.setState("ult", 72, null);
+        game.domainOverlay = { type: "shrine", timer: 55 };
+        window.Sound.sfxBurst();
+        window.Effects.spawnSummon({ type: "shanks_kamusari", x: this.x, y: this.groundY, facing: this.facing, life: 68 });
+        this.scheduleStep(16, () => {
+          window.Sound.sfxSlash();
+          window.Sound.sfxExplosion();
+          window.Sound.sfxBeam();
+          game.shake = 44;
+          game.camZoomBoost = 0.28;
+          window.Effects.impactFlash = 10;
+          window.Effects.spawnBlackFlash(opponent.x, opponent.y - 95);
+          window.Effects.spawnSlash(opponent.x, opponent.y - 95, this.facing, "#ff1744", 360, 26);
+          window.Effects.spawnRing(opponent.x, opponent.y - 95, "#ff1744", 390, 16, 26);
+          window.Effects.spawnBeam({
+            owner: this, x: this.x + this.facing * 40, y: this.y - 92,
+            facing: this.facing, length: 240, maxLength: 1180, height: 170,
+            color: "#d50000", damagePerTick: 58, knockbackX: 28, knockbackY: -15,
+            hitCooldown: 0, life: 30, isUlt: true,
           });
         });
       }

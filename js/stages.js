@@ -38,7 +38,7 @@
       id: "final_valley",
       name: "終末之谷",
       tag: "火影・巨像瀑布",
-      imageSrc: "assets/stages/final_valley.jpg",
+      imageSrc: "assets/stages/final_valley.jpg?v=hd35",
       fallbackThumb: "linear-gradient(135deg, #0b1929, #1f4b6e, #7dd3fc)",
       ambientType: "mist",
       ambientColor: "#93e5ff",
@@ -66,6 +66,17 @@
       ambientColor: "#b388ff",
       floorTint: "rgba(14, 6, 36, 0.36)",
       rimColor: "rgba(180, 130, 255, 0.3)",
+    },
+    {
+      id: "onigashima",
+      name: "鬼之島屋頂",
+      tag: "海賊王・滿月雷雲",
+      imageSrc: "assets/stages/onigashima.jpg?v=hd35",
+      fallbackThumb: "linear-gradient(135deg, #0b0618, #5c0a18, #ffb300)",
+      ambientType: "embers",
+      ambientColor: "#ff7043",
+      floorTint: "rgba(24, 6, 14, 0.38)",
+      rimColor: "rgba(255, 90, 50, 0.28)",
     },
   ];
 
@@ -271,6 +282,53 @@
         vFloor.addColorStop(1, "#070410");
         ctx.fillStyle = vFloor;
         ctx.fillRect(-padX, groundY - 14, width + padX * 2, height - groundY + padY + 24);
+      } else if (stage.id === "onigashima") {
+        // Onigashima Skull Dome Rooftop: Crimson-Indigo Storm Sky, Massive Full Moon, Twin Oni Horns & Flame Clouds!
+        sky.addColorStop(0, "#090414");
+        sky.addColorStop(0.38, "#290a1e");
+        sky.addColorStop(0.74, "#5c1118");
+        sky.addColorStop(1, "#18050b");
+        ctx.fillStyle = sky;
+        ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);
+
+        // Colossal Full Moon blazing behind storm clouds
+        const moon = ctx.createRadialGradient(width * 0.5, 195, 20, width * 0.5, 195, 240);
+        moon.addColorStop(0, "rgba(255, 250, 224, 0.96)");
+        moon.addColorStop(0.36, "rgba(255, 210, 110, 0.42)");
+        moon.addColorStop(1, "rgba(120, 20, 30, 0)");
+        ctx.fillStyle = moon;
+        ctx.beginPath(); ctx.arc(width * 0.5, 195, 240, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = "#fff9dc";
+        ctx.beginPath(); ctx.arc(width * 0.5, 195, 92, 0, Math.PI * 2); ctx.fill();
+
+        // Towering Curved Twin Skull Horns rising on left & right!
+        ctx.fillStyle = "#160a14";
+        ctx.strokeStyle = "rgba(255, 110, 64, 0.35)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(40, groundY); ctx.quadraticCurveTo(15, 260, 215, 45);
+        ctx.quadraticCurveTo(130, 260, 175, groundY); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(width - 40, groundY); ctx.quadraticCurveTo(width - 15, 260, width - 215, 45);
+        ctx.quadraticCurveTo(width - 130, 260, width - 175, groundY); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // Swirls of burning crimson Kaido flame clouds across horizon
+        ctx.fillStyle = "rgba(229, 57, 53, 0.22)";
+        for (let c = 0; c < 7; c++) {
+          const cx = ((c * 240 + time * 0.6) % (width + 420)) - 210;
+          const cy = 265 + (c % 3) * 42;
+          ctx.beginPath(); ctx.ellipse(cx, cy, 155, 34, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Cracked volcanic rock Skull Dome rooftop floor
+        const oFloor = ctx.createLinearGradient(0, groundY - 16, 0, height + padY);
+        oFloor.addColorStop(0, "#3a1e24");
+        oFloor.addColorStop(0.35, "#1f0e14");
+        oFloor.addColorStop(1, "#090306");
+        ctx.fillStyle = oFloor;
+        ctx.fillRect(-padX, groundY - 16, width + padX * 2, height - groundY + padY + 26);
       } else {
         ctx.fillStyle = "#10121e";
         ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);

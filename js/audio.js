@@ -26,8 +26,13 @@
       // Auto-failover: tries classic embeddable "Raising Fighting Spirit / Naruto Main Theme" uploads!
       videoIds: ["mjjkHg5FOHk", "daPo6q4FXDw", "IrxMWAGYUkI"],
     },
+    op: {
+      key: "op", label: "海賊王主題曲",
+      // Auto-failover: classic embeddable One Piece battle tracks + heroic pirate synth fallback!
+      videoIds: ["daFi4MScfl8", "4J7K3yacig4", "IHhNTt3oxtY"],
+    },
   };
-  const THEME_ORDER = ["db", "naruto", "bleach", "jjk", "mha"];
+  const THEME_ORDER = ["db", "naruto", "bleach", "jjk", "mha", "op"];
 
   const SYNTH_TRACKS = {
     menu: {
@@ -59,6 +64,12 @@
       tempoMs: 110,
       bass: [110, 110, 146.8, 146.8, 164.8, 164.8, 196, 164.8, 130.8, 130.8, 146.8, 146.8, 164.8, 196, 220, 196],
       lead: [440, 0, 554.4, 659.2, 880, 0, 784, 659.2, 587.3, 659.2, 784, 880, 987.8, 880, 784, 659.2],
+    },
+    op: {
+      tempoMs: 106,
+      // Heroic Grand Line brass-march rhythm (Overtaken / We Are! spirit!)
+      bass: [146.8, 0, 146.8, 174.6, 196, 0, 174.6, 146.8, 130.8, 0, 130.8, 146.8, 174.6, 196, 220, 196],
+      lead: [587.3, 0, 587.3, 659.2, 784, 880, 784, 659.2, 523.2, 587.3, 659.2, 0, 784, 880, 1046.5, 880],
     },
   };
 
