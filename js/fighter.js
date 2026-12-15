@@ -52,6 +52,7 @@
     }
 
     getStateProgress() {
+      if (typeof this._netProgress === "number") return this._netProgress;
       if (this.stateDuration <= 1) return 0;
       return 1 - this.stateTimer / this.stateDuration;
     }

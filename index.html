@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&family=Noto+Serif+TC:wght@700;900&family=Yuji+Boku&family=Yuji+Mai&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=hd45" />
+  <link rel="stylesheet" href="style.css?v=hd46" />
 </head>
 <body>
   <div id="app">
@@ -49,6 +49,10 @@
           <button class="btn-anime primary" data-mode="cpu">
             <span class="btn-label">1P VS 電腦激戰</span>
             <span class="btn-sub">單人對決・三階 AI 難度</span>
+          </button>
+          <button class="btn-anime online-btn" data-mode="online">
+            <span class="btn-label">🌐 線上連機對戰</span>
+            <span class="btn-sub">4 位數房號・跨裝置即時挑機</span>
           </button>
           <button class="btn-anime secondary" data-mode="pvp">
             <span class="btn-label">1P VS 2P 本地雙打</span>
@@ -251,6 +255,7 @@
           <span><b>1P</b> A/D 移動 · W 二段跳 · S 彈反防禦 · <b>J</b> 3段連擊 · <b>K</b> 聚氣/脫身 · <b>L</b> 瞬步 · <b>U/I</b> 必殺 · <b>O</b> 奧義</span>
         </div>
         <div class="hud-btns">
+          <span id="hud-online-ping" class="online-ping-pill hidden">🌐 24ms</span>
           <button id="btn-hud-fullscreen" class="btn-mini" title="切換全螢幕隱藏工具列">⛶ 全屏</button>
           <button id="btn-hud-touch" class="btn-mini" title="開關手機／平板虛擬觸控手掣">📱 觸控手掣</button>
           <button id="btn-hud-theme" class="btn-mini" title="點擊切換 5 大作品主題曲">🎵 龍珠主題曲</button>
@@ -325,6 +330,97 @@
         </div>
 
         <div id="school-auth-msg" class="school-auth-msg hidden"></div>
+      </div>
+    </div>
+
+    <!-- ONLINE 4-DIGIT ROOM LOBBY MODAL (Supabase Realtime WSS) -->
+    <div id="modal-online" class="modal hidden">
+      <div class="modal-card online-modal-card">
+        <div class="online-top-row">
+          <div>
+            <div class="school-auth-badge">ONLINE PVP · 4 位數房號即時對戰</div>
+            <h3 class="online-title">🌐 線上連機對戰大廳</h3>
+          </div>
+          <button id="btn-online-close" type="button" class="btn-mini quiz-close-x">✕ 離開</button>
+        </div>
+
+        <!-- Step 1: Create or Join Room -->
+        <div id="online-entry-pane" class="online-pane">
+          <div class="online-entry-grid">
+            <div class="online-entry-box">
+              <div class="online-box-title">🔥 開設新房間（1P 房主）</div>
+              <p class="online-box-desc">建立一間私人對戰房並取得 4 位數房號，邀請同學即刻挑機！</p>
+              <button id="btn-online-create" type="button" class="btn-anime primary online-big-btn">
+                <span class="btn-label">開設房間</span>
+              </button>
+            </div>
+            <div class="online-entry-box">
+              <div class="online-box-title">🚪 加入朋友房間（2P 挑戰者）</div>
+              <p class="online-box-desc">輸入房主話俾你嘅 4 位數字房號即可連線入場！</p>
+              <div class="online-join-row">
+                <input id="online-code-input" class="online-code-input" type="text" inputmode="numeric" maxlength="4" placeholder="例如 4829" />
+                <button id="btn-online-join" type="button" class="btn-anime secondary online-join-btn">
+                  <span class="btn-label">加入</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="online-cfg-bar">
+            <span id="online-cfg-status" class="online-cfg-status">⏳ 檢查伺服器設定中…</span>
+            <button id="btn-online-toggle-cfg" type="button" class="btn-mini">⚙️ Supabase 連線設定</button>
+          </div>
+          <div id="online-cfg-form" class="online-cfg-form hidden">
+            <input id="online-sb-url" class="school-auth-input" type="url" placeholder="Supabase Project URL（例如 https://xxxx.supabase.co）" />
+            <input id="online-sb-key" class="school-auth-input" type="password" autocomplete="off" placeholder="Supabase Publishable / anon Key（貼上後會自動隱藏）" />
+            <button id="btn-online-save-cfg" type="button" class="btn-glass">💾 儲存連線設定</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Inside 4-Digit Room (Character & Stage Picker + Ready) -->
+        <div id="online-room-pane" class="online-pane hidden">
+          <div class="online-code-banner">
+            <div class="online-code-label">房間號碼 ROOM CODE</div>
+            <div id="online-room-code-display" class="online-code-big">4829</div>
+            <button id="btn-online-copy-code" type="button" class="btn-mini">📋 複製房號</button>
+          </div>
+
+          <div class="online-matchup-row">
+            <div class="online-player-box p1">
+              <img id="online-p1-img" class="online-p-img" src="assets/portraits/goku.jpg" alt="P1" />
+              <div class="online-p-meta">
+                <div class="online-p-role">1P 房主 · <span id="online-p1-user">房主</span></div>
+                <div id="online-p1-char" class="online-p-char">孫悟空</div>
+                <div id="online-p1-ready" class="online-ready-tag">等待揀角…</div>
+              </div>
+            </div>
+            <div class="online-vs-badge">VS</div>
+            <div class="online-player-box p2">
+              <img id="online-p2-img" class="online-p-img" src="assets/portraits/ichigo.jpg" alt="P2" />
+              <div class="online-p-meta">
+                <div class="online-p-role">2P 挑戰者 · <span id="online-p2-user">等待對手加入…</span></div>
+                <div id="online-p2-char" class="online-p-char">黑崎一護</div>
+                <div id="online-p2-ready" class="online-ready-tag">未加入</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="online-picker-label">選擇你的出戰角色（只限已解鎖角色；點 🔒 角色可即場答 5 題解鎖！）</div>
+          <div id="online-roster-mini" class="online-roster-mini"></div>
+
+          <div id="online-stage-row" class="online-stage-row">
+            <span class="online-stage-label">決戰舞台：</span>
+            <select id="online-stage-select" class="quiz-unit-select"></select>
+          </div>
+
+          <div class="online-room-actions">
+            <button id="btn-online-leave" type="button" class="btn-glass">← 退出房間</button>
+            <button id="btn-online-ready" type="button" class="btn-anime secondary"><span class="btn-label">✅ 準備完成 READY</span></button>
+            <button id="btn-online-start" type="button" class="btn-anime fight-btn hidden"><span class="btn-label">⚔️ 雙方就緒・開戰！</span></button>
+          </div>
+        </div>
+
+        <div id="online-status-msg" class="school-auth-msg hidden"></div>
       </div>
     </div>
 
@@ -406,6 +502,8 @@
   </div>
 
   <script src="https://www.youtube.com/iframe_api"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/onlineConfig.js?v=hd47"></script>
   <script src="js/audio.js?v=hd32"></script>
   <script src="js/effects.js?v=hd39"></script>
   <script src="js/stages.js?v=hd43"></script>
@@ -415,8 +513,9 @@
   <script src="js/quizBank.js?v=hd44"></script>
   <script src="js/authGate.js?v=hd44"></script>
   <script src="js/quizUI.js?v=hd44"></script>
-  <script src="js/fighter.js?v=hd39"></script>
+  <script src="js/onlineNet.js?v=hd47"></script>
+  <script src="js/fighter.js?v=hd46"></script>
   <script src="js/ai.js?v=hd22"></script>
-  <script src="js/game.js?v=hd43"></script>
+  <script src="js/game.js?v=hd46"></script>
 </body>
 </html>

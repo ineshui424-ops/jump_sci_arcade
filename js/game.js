@@ -418,7 +418,11 @@
           window.Sound.sfxSelect();
           window.Sound.playMenuBgm();
           this.mode = btn.dataset.mode;
-          this.openSelectScreen();
+          if (this.mode === "online") {
+            this.openOnlineModal();
+          } else {
+            this.openSelectScreen();
+          }
         });
       });
 
@@ -470,6 +474,7 @@
         };
         window.SchoolAuth.initUI();
       }
+      this.initOnlineUI();
 
       const toggleBgmHandler = () => {
         const on = window.Sound.toggleBgm();
@@ -646,26 +651,260 @@
       document.getElementById("btn-to-select").addEventListener("click", () => {
         this.paused = false;
         modalPause.classList.add("hidden");
-        this.openSelectScreen();
+        if (this.mode === "online" && window.OnlineNet) {
+          window.OnlineNet.leaveRoom();
+          this.openOnlineModal();
+        } else {
+          this.openSelectScreen();
+        }
       });
       document.getElementById("btn-to-title").addEventListener("click", () => {
         this.paused = false;
         modalPause.classList.add("hidden");
+        if (this.mode === "online" && window.OnlineNet) window.OnlineNet.leaveRoom();
         this.showScreen("title");
       });
 
       document.getElementById("btn-rematch").addEventListener("click", () => {
         modalVictory.classList.add("hidden");
+        if (this.mode === "online" && window.OnlineNet) {
+          if (window.OnlineNet.role === "host") {
+            window.OnlineNet.hostRematch();
+            this.startMatch();
+          } else {
+            window.Effects.showBanner("等待房主", "請等房主按「再戰一局」…", "#00e5ff", 90);
+          }
+          return;
+        }
         this.startMatch();
       });
       document.getElementById("btn-victory-select").addEventListener("click", () => {
         modalVictory.classList.add("hidden");
-        this.openSelectScreen();
+        if (this.mode === "online" && window.OnlineNet) {
+          window.OnlineNet.inBattle = false;
+          this.showScreen("title");
+          this.openOnlineModal();
+        } else {
+          this.openSelectScreen();
+        }
       });
       document.getElementById("btn-victory-title").addEventListener("click", () => {
         modalVictory.classList.add("hidden");
+        if (this.mode === "online" && window.OnlineNet) window.OnlineNet.leaveRoom();
         this.showScreen("title");
       });
+    }
+
+    initOnlineUI() {
+      const net = window.OnlineNet;
+      const modal = document.getElementById("modal-online");
+      if (!net || !modal) return;
+
+      const entryPane = document.getElementById("online-entry-pane");
+      const roomPane = document.getElementById("online-room-pane");
+      const statusMsg = document.getElementById("online-status-msg");
+      const cfgStatus = document.getElementById("online-cfg-status");
+      const cfgForm = document.getElementById("online-cfg-form");
+      const urlInp = document.getElementById("online-sb-url");
+      const keyInp = document.getElementById("online-sb-key");
+      const codeInp = document.getElementById("online-code-input");
+      const stageSel = document.getElementById("online-stage-select");
+      const rosterMini = document.getElementById("online-roster-mini");
+
+      if (stageSel && window.STAGES) {
+        stageSel.innerHTML = "";
+        window.STAGES.forEach((st) => {
+          const opt = document.createElement("option");
+          opt.value = st.id;
+          opt.textContent = `${st.name}（${st.tag}）`;
+          stageSel.appendChild(opt);
+        });
+        stageSel.addEventListener("change", () => net.setStage(stageSel.value));
+      }
+
+      const showOnlineStatus = (txt, type = "info") => {
+        if (!statusMsg) return;
+        if (!txt) { statusMsg.classList.add("hidden"); return; }
+        statusMsg.textContent = txt;
+        statusMsg.className = `school-auth-msg ${type === "err" ? "err" : "ok"}`;
+      };
+
+      const syncCfgBanner = () => {
+        const has = net.hasCredentials();
+        if (cfgStatus) {
+          cfgStatus.textContent = has
+            ? "🟢 已就緒：已設定 Supabase 雲端即時對戰伺服器（443 加密通道）"
+            : "⚠️ 尚未設定 Supabase 連線資料（請按右邊「⚙️ Supabase 連線設定」貼上 URL 同 Anon Key）";
+        }
+        const c = net.getCredentials();
+        if (urlInp && !urlInp.value) urlInp.value = c.url || "";
+        if (keyInp && !keyInp.value) keyInp.value = c.key || "";
+      };
+
+      const renderMiniRoster = () => {
+        if (!rosterMini) return;
+        rosterMini.innerHTML = "";
+        const myIdx = net.role === "guest" ? net.p2CharIdx : net.p1CharIdx;
+        window.CHARACTERS.forEach((ch, idx) => {
+          const unlocked = !window.QuizUnlock || window.QuizUnlock.isUnlocked(ch.id);
+          const card = document.createElement("div");
+          card.className = `online-mini-card${unlocked ? "" : " locked"}${idx === myIdx ? " mine" : ""}`;
+          card.innerHTML = `
+            <img src="${ch.portraitSrc}" alt="${ch.name}" />
+            ${unlocked ? "" : `<div class="online-mini-lock">🔒</div>`}
+            <div class="online-mini-name">${ch.name}</div>
+          `;
+          card.addEventListener("click", () => {
+            window.Sound.sfxSelect();
+            if (!unlocked && window.QuizUnlock) {
+              window.QuizUnlock.openUnlockTrial(ch, () => {
+                net.setMyCharacter(idx);
+                renderMiniRoster();
+              });
+              return;
+            }
+            net.setMyCharacter(idx);
+          });
+          rosterMini.appendChild(card);
+        });
+      };
+
+      const refreshLobby = () => {
+        syncCfgBanner();
+        const inRoom = Boolean(net.role && net.roomCode);
+        entryPane.classList.toggle("hidden", inRoom);
+        roomPane.classList.toggle("hidden", !inRoom);
+        if (!inRoom) return;
+
+        document.getElementById("online-room-code-display").textContent = net.roomCode;
+        const c1 = window.CHARACTERS[net.p1CharIdx] || window.CHARACTERS[0];
+        const c2 = window.CHARACTERS[net.p2CharIdx] || window.CHARACTERS[6];
+        document.getElementById("online-p1-img").src = c1.portraitSrc;
+        document.getElementById("online-p2-img").src = c2.portraitSrc;
+        document.getElementById("online-p1-user").textContent = net.hostName;
+        document.getElementById("online-p2-user").textContent = net.guestName;
+        document.getElementById("online-p1-char").textContent = c1.name;
+        document.getElementById("online-p2-char").textContent = c2.name;
+
+        const r1 = document.getElementById("online-p1-ready");
+        const r2 = document.getElementById("online-p2-ready");
+        r1.textContent = net.hostReady ? "✅ 已準備 READY!" : "揀角中…";
+        r1.classList.toggle("ready", net.hostReady);
+        r2.textContent = !net.peerJoined ? "等待輸入房號加入…" : net.guestReady ? "✅ 已準備 READY!" : "揀角中…";
+        r2.classList.toggle("ready", net.peerJoined && net.guestReady);
+
+        const stageRow = document.getElementById("online-stage-row");
+        if (stageRow) stageRow.style.display = net.role === "host" ? "flex" : "none";
+        if (stageSel) stageSel.value = net.stageId;
+
+        const readyBtn = document.getElementById("btn-online-ready");
+        const startBtn = document.getElementById("btn-online-start");
+        const myReady = net.role === "host" ? net.hostReady : net.guestReady;
+        if (readyBtn) {
+          readyBtn.querySelector(".btn-label").textContent = myReady ? "↺ 取消準備" : "✅ 準備完成 READY";
+        }
+        const canStart = net.role === "host" && net.peerJoined && net.hostReady && net.guestReady;
+        if (startBtn) startBtn.classList.toggle("hidden", !canStart);
+
+        renderMiniRoster();
+      };
+
+      net.onStatus = showOnlineStatus;
+      net.onLobbyUpdate = refreshLobby;
+      net.onStartMatch = (payload) => {
+        this.mode = "online";
+        this.p1CharIdx = payload.p1CharIdx;
+        this.p2CharIdx = payload.p2CharIdx;
+        this.stageId = payload.stageId;
+        modal.classList.add("hidden");
+        if (net.role === "host") net.installHostMirrorHooks();
+        this.startMatch();
+      };
+      net.onRematch = () => {
+        modalVictory.classList.add("hidden");
+        this.startMatch();
+      };
+      net.onMatchVictory = (winnerIdx) => {
+        if (this.scene !== "battle") return;
+        this.roundPhase = "done";
+        const winChar = this.fighters[winnerIdx] ? this.fighters[winnerIdx].char : window.CHARACTERS[0];
+        const winUser = winnerIdx === 0 ? net.hostName : net.guestName;
+        document.getElementById("victory-art-banner").style.backgroundImage = `url('${winChar.portraitSrc}')`;
+        document.getElementById("victory-winner-name").textContent = `${winChar.name}（${winUser}）獲勝！`;
+        document.getElementById("victory-quote").textContent = winChar.winQuote;
+        modalVictory.classList.remove("hidden");
+      };
+      net.onPeerLeft = () => {
+        if (this.scene === "battle") {
+          window.Effects.showBanner("對手離線", "對手已離開對戰房間", "#ff1744", 120);
+        }
+      };
+
+      document.getElementById("btn-online-close").addEventListener("click", () => {
+        net.leaveRoom();
+        modal.classList.add("hidden");
+      });
+      document.getElementById("btn-online-leave").addEventListener("click", () => {
+        net.leaveRoom();
+        showOnlineStatus("");
+      });
+      document.getElementById("btn-online-toggle-cfg").addEventListener("click", () => {
+        cfgForm.classList.toggle("hidden");
+      });
+      document.getElementById("btn-online-save-cfg").addEventListener("click", () => {
+        net.saveLocalCredentials(urlInp.value, keyInp.value);
+        syncCfgBanner();
+        cfgForm.classList.add("hidden");
+        showOnlineStatus("✅ 已儲存 Supabase 連線設定！而家可以開設或加入房間！", "ok");
+      });
+
+      document.getElementById("btn-online-create").addEventListener("click", async () => {
+        try {
+          showOnlineStatus("⏳ 正在建立 4 位數即時對戰房…", "info");
+          await net.createRoom(this.stageId);
+        } catch (err) {
+          showOnlineStatus(`❌ ${err.message}`, "err");
+        }
+      });
+
+      document.getElementById("btn-online-join").addEventListener("click", async () => {
+        try {
+          showOnlineStatus("⏳ 正在加入房間…", "info");
+          await net.joinRoom(codeInp.value);
+        } catch (err) {
+          showOnlineStatus(`❌ ${err.message}`, "err");
+        }
+      });
+
+      document.getElementById("btn-online-copy-code").addEventListener("click", () => {
+        if (navigator.clipboard && net.roomCode) {
+          navigator.clipboard.writeText(net.roomCode).catch(() => {});
+          showOnlineStatus(`📋 已複製房號 ${net.roomCode}！傳俾朋友即可入場！`, "ok");
+        }
+      });
+
+      document.getElementById("btn-online-ready").addEventListener("click", () => {
+        const myIdx = net.role === "guest" ? net.p2CharIdx : net.p1CharIdx;
+        const myChar = window.CHARACTERS[myIdx];
+        if (window.QuizUnlock && myChar && !window.QuizUnlock.isUnlocked(myChar.id)) {
+          window.Sound.sfxGuard(false);
+          showOnlineStatus(`🔒 你仲未解鎖「${myChar.name}」！請先點上面 🔒 頭像答對 5 題解鎖角色！`, "err");
+          return;
+        }
+        window.Sound.sfxSelect();
+        net.toggleMyReady();
+      });
+
+      document.getElementById("btn-online-start").addEventListener("click", () => {
+        window.Sound.sfxRoundStart();
+        net.hostStartMatch();
+      });
+
+      this.openOnlineModal = () => {
+        syncCfgBanner();
+        refreshLobby();
+        modal.classList.remove("hidden");
+      };
     }
 
     showScreen(name) {
@@ -773,9 +1012,16 @@
       this.roundNum = 1;
       this.paused = false;
 
-      document.getElementById("hud-p1-name").textContent = c1.name;
-      document.getElementById("hud-p2-name").textContent =
-        this.mode === "cpu" ? `${c2.name} (CPU)` : this.mode === "training" ? `${c2.name} (訓練)` : c2.name;
+      if (this.mode === "online" && window.OnlineNet) {
+        document.getElementById("hud-p1-name").textContent = `${c1.name} · ${window.OnlineNet.hostName}`;
+        document.getElementById("hud-p2-name").textContent = `${c2.name} · ${window.OnlineNet.guestName}`;
+        window.OnlineNet.updatePingBadge(window.OnlineNet.pingMs ? `🌐 ${window.OnlineNet.pingMs}ms` : "🌐 ONLINE");
+      } else {
+        document.getElementById("hud-p1-name").textContent = c1.name;
+        document.getElementById("hud-p2-name").textContent =
+          this.mode === "cpu" ? `${c2.name} (CPU)` : this.mode === "training" ? `${c2.name} (訓練)` : c2.name;
+        if (window.OnlineNet) window.OnlineNet.updatePingBadge("");
+      }
       document.getElementById("hud-p1-portrait").src = c1.portraitSrc;
       document.getElementById("hud-p2-portrait").src = c2.portraitSrc;
 
@@ -849,12 +1095,28 @@
       if (this.paused) return;
       this.frameCounter++;
 
+      // ONLINE GUEST MODE: send local P1/touch controls to Host & smoothly render Host's authoritative snapshot!
+      if (this.mode === "online" && window.OnlineNet && window.OnlineNet.role === "guest") {
+        window.OnlineNet.sendGuestInput(readPlayerInput(0));
+        window.OnlineNet.guestApplySnapshot(this);
+        if (window.Effects.cutin) {
+          window.Effects.cutin.timer = Math.max(0, window.Effects.cutin.timer - 1);
+          if (window.Effects.cutin.timer <= 0) window.Effects.cutin = null;
+        }
+        window.Effects.update(this.fighters, GROUND_Y, () => {});
+        this.syncHUD();
+        return;
+      }
+
+      const isOnlineHost = this.mode === "online" && window.OnlineNet && window.OnlineNet.role === "host";
+
       if (this.domainOverlay.timer > 0) this.domainOverlay.timer--;
 
       if (this.slowMoTimer > 0) {
         this.slowMoTimer--;
         if (this.slowMoTimer % 3 !== 0) {
           this.updateCamera();
+          if (isOnlineHost) window.OnlineNet.hostBroadcastState(this);
           return;
         }
       }
@@ -871,12 +1133,14 @@
           });
         }
         this.updateCamera();
+        if (isOnlineHost) window.OnlineNet.hostBroadcastState(this);
         return;
       }
 
       if (this.hitStop > 0) {
         this.hitStop--;
         this.updateCamera();
+        if (isOnlineHost) window.OnlineNet.hostBroadcastState(this);
         return;
       }
 
@@ -910,7 +1174,9 @@
 
         const p1Input = readPlayerInput(0);
         let p2Input;
-        if (this.mode === "pvp") {
+        if (this.mode === "online" && window.OnlineNet && window.OnlineNet.role === "host") {
+          p2Input = window.OnlineNet.consumeGuestInput();
+        } else if (this.mode === "pvp") {
           p2Input = readPlayerInput(1);
         } else if (this.mode === "cpu") {
           p2Input = this.cpu.getInput(this.fighters[1], this.fighters[0], window.Effects.projectiles);
@@ -942,10 +1208,14 @@
             this.roundPhase = "done";
             const winnerIdx = this.scores[0] >= 2 ? 0 : 1;
             const winChar = this.fighters[winnerIdx].char;
+            const winSuffix = isOnlineHost
+              ? `（${winnerIdx === 0 ? window.OnlineNet.hostName : window.OnlineNet.guestName}）`
+              : "";
             document.getElementById("victory-art-banner").style.backgroundImage = `url('${winChar.portraitSrc}')`;
-            document.getElementById("victory-winner-name").textContent = `${winChar.name} 獲勝！`;
+            document.getElementById("victory-winner-name").textContent = `${winChar.name}${winSuffix} 獲勝！`;
             document.getElementById("victory-quote").textContent = winChar.winQuote;
             modalVictory.classList.remove("hidden");
+            if (isOnlineHost) window.OnlineNet.send("victory", { winnerIdx });
           } else {
             this.roundNum++;
             this.startRound();
@@ -959,6 +1229,7 @@
 
       this.updateCamera();
       this.syncHUD();
+      if (isOnlineHost) window.OnlineNet.hostBroadcastState(this);
     }
 
     updateCamera() {
