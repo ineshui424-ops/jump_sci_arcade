@@ -2133,18 +2133,36 @@ body.touch-mode .quick-keys {
   margin-bottom: 0 !important;
 }
 
+#screen-select .roster-grid {
+  grid-template-columns: repeat(6, 1fr) !important;
+  gap: 4px !important;
+}
+
 #screen-select .anime-col {
   gap: 3px !important;
 }
 
 #screen-select .anime-col-header {
-  padding: 2px 3px !important;
-  font-size: 11px !important;
+  padding: 2px 2px !important;
+  font-size: 10px !important;
+  letter-spacing: 1px !important;
   line-height: 1.2 !important;
 }
 
 #screen-select .roster-card {
   height: 70px !important;
+}
+
+#screen-select .card-name {
+  font-size: 12px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+#screen-select .card-lock-stamp {
+  font-size: 11px !important;
+  padding: 1px 5px !important;
 }
 
 #screen-select .card-lock-seal {
@@ -2162,6 +2180,7 @@ body.touch-mode .quick-keys {
 }
 
 #screen-select .stage-buttons {
+  grid-template-columns: repeat(4, 1fr) !important;
   gap: 4px !important;
 }
 

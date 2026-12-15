@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Yuji+Boku&family=Yuji+Mai&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=hd29" />
+  <link rel="stylesheet" href="style.css?v=hd36" />
 </head>
 <body>
   <div id="app">
@@ -27,18 +27,18 @@
         <div class="collage-slice" style="background-image:url('assets/portraits/naruto.jpg')"></div>
         <div class="collage-slice" style="background-image:url('assets/portraits/ichigo.jpg')"></div>
         <div class="collage-slice" style="background-image:url('assets/portraits/gojo.jpg?v=hd16')"></div>
-        <div class="collage-slice" style="background-image:url('assets/portraits/deku.png')"></div>
+        <div class="collage-slice" style="background-image:url('assets/portraits/deku.jpg?v=hd33')"></div>
       </div>
       <div class="title-vignette"></div>
       <div class="speedlines-bg"></div>
 
       <div class="title-container">
-        <div class="title-badge">5 大熱血作品・15 位全明星激戰</div>
+        <div class="title-badge">6 大熱血作品・18 位全明星激戰</div>
         <h1 class="game-logo">
           <span class="logo-top">ANIME ALL-STAR CLASH</span>
           <span class="logo-main">動漫熱血大亂鬥</span>
         </h1>
-        <p class="title-sub">龍珠 × 火影忍者 × 死神 × 咒術迴戰 × 我的英雄學院</p>
+        <p class="title-sub">龍珠 × 火影忍者 × 死神 × 咒術迴戰 × 我的英雄學院 × 海賊王</p>
 
         <div class="mode-buttons">
           <button class="btn-anime primary" data-mode="cpu">
@@ -115,11 +115,11 @@
             <button id="btn-quiz-admin" class="btn-mini quiz-admin-btn" title="老師管理模式">🔑 老師</button>
             <button id="btn-quiz-reset" class="btn-mini quiz-admin-btn hidden" title="重設全部角色封印">↺ 重設鎖</button>
           </div>
-          <div id="roster-grid" class="roster-grid"></div>
+          <div id="roster-grid" class="roster-grid" style="grid-template-columns:repeat(6,1fr);gap:4px;"></div>
 
           <div class="stage-picker">
             <div class="stage-picker-title">STAGE // 選擇決戰舞台</div>
-            <div id="stage-buttons" class="stage-buttons"></div>
+            <div id="stage-buttons" class="stage-buttons" style="grid-template-columns:repeat(4,1fr);gap:4px;"></div>
           </div>
 
           <div class="select-actions">
@@ -370,16 +370,16 @@
   </div>
 
   <script src="https://www.youtube.com/iframe_api"></script>
-  <script src="js/audio.js?v=hd23"></script>
-  <script src="js/effects.js?v=hd22"></script>
-  <script src="js/stages.js?v=hd22"></script>
-  <script src="js/sheetManifest.js?v=hd22"></script>
-  <script src="js/spriteEngine.js?v=hd22"></script>
-  <script src="js/characters.js?v=hd31"></script>
+  <script src="js/audio.js?v=hd32"></script>
+  <script src="js/effects.js?v=hd32"></script>
+  <script src="js/stages.js?v=hd35"></script>
+  <script src="js/sheetManifest.js?v=hd34"></script>
+  <script src="js/spriteEngine.js?v=hd34"></script>
+  <script src="js/characters.js?v=hd34"></script>
   <script src="js/quizBank.js?v=hd22"></script>
   <script src="js/quizUI.js?v=hd29"></script>
-  <script src="js/fighter.js?v=hd31"></script>
+  <script src="js/fighter.js?v=hd32"></script>
   <script src="js/ai.js?v=hd22"></script>
-  <script src="js/game.js?v=hd29"></script>
+  <script src="js/game.js?v=hd36"></script>
 </body>
 </html>
