@@ -910,6 +910,7 @@
 
       window.Sound.sfxUltCutin();
       window.Effects.triggerCutin(this);
+      window.Effects.spawnText(this.x, this.y - 215, "⚡ 覺醒！攻擊力 +20%", this.char.awakenedColor || "#ffd600", 1.15);
       game.ultFreezeTimer = 60;
       game.shake = 16;
     }
@@ -933,7 +934,7 @@
           window.Effects.spawnBeam({
             owner: this, x: this.x + this.facing * 58, y: this.y - 80,
             facing: this.facing, length: 100, maxLength: 1220, height: 158,
-            color: "#ffe600", damagePerTick: 50, knockbackX: 22, knockbackY: -9.5,
+            color: "#ffe600", damagePerTick: 64, knockbackX: 22, knockbackY: -9.5,
             hitCooldown: 0, life: 38, isUlt: true,
           });
         });
@@ -949,7 +950,7 @@
           window.Effects.spawnBeam({
             owner: this, x: this.x + this.facing * 58, y: this.y - 82,
             facing: this.facing, length: 110, maxLength: 1240, height: 165,
-            color: "#ffd600", damagePerTick: 52, knockbackX: 24, knockbackY: -10,
+            color: "#ffd600", damagePerTick: 66, knockbackX: 24, knockbackY: -10,
             hitCooldown: 0, life: 38, isUlt: true,
           });
         });
@@ -986,7 +987,7 @@
           const dist = Math.hypot(dx, dy) || 1;
           window.Effects.spawnProjectile({
             owner: this, x: this.x + this.facing * 75, y: this.y - 135,
-            vx: (dx / dist) * 20, vy: (dy / dist) * 20, radius: 92, damage: 64,
+            vx: (dx / dist) * 20, vy: (dy / dist) * 20, radius: 92, damage: 72,
             knockbackX: 16, knockbackY: -9.5, hitstun: 36, heavy: true, explodeOnHit: true,
             color: "#00e5ff", style: "shuriken", hitsLeft: 5, multiHitInterval: 6,
             hitCooldown: 0, spin: 0, life: 75, isUlt: true,
@@ -1007,7 +1008,7 @@
           window.Effects.spawnRing(tx, this.groundY - 30, "#00e5ff", 300, 14, 24);
           window.Effects.spawnProjectile({
             owner: this, x: tx, y: this.groundY - 120,
-            vx: 0, vy: 0, radius: 118, damage: 78,
+            vx: 0, vy: 0, radius: 118, damage: 88,
             knockbackX: this.facing * 18, knockbackY: -14, hitstun: 44, heavy: true,
             explodeOnHit: true, color: "#00e5ff", coreColor: "#ffffff", style: "pillar",
             hitsLeft: 4, multiHitInterval: 6, hitCooldown: 0, life: 36, isUlt: true,
@@ -1028,7 +1029,7 @@
           window.Effects.spawnExplosionBlast(opponent.x, opponent.y - 95, "#ff5500", 210);
           window.Effects.spawnSlash(opponent.x, opponent.y - 95, this.facing, "#ff6d00", 230, 26);
           game.applyHit(this, opponent, {
-            damage: 295, knockbackX: this.facing * 26, knockbackY: -13,
+            damage: 340, knockbackX: this.facing * 26, knockbackY: -13,
             hitstun: 46, heavy: true, color: "#ff3d00",
             hitX: opponent.x, hitY: opponent.y - 95, isUlt: true,
           });
@@ -1093,7 +1094,7 @@
           window.Sound.sfxExplosion(); game.shake = 30; window.Effects.impactFlash = 6;
           window.Effects.spawnProjectile({
             owner: this, x: tx, y: this.groundY - 115,
-            vx: 0, vy: 0, radius: 122, damage: 78,
+            vx: 0, vy: 0, radius: 122, damage: 88,
             knockbackX: this.facing * 18, knockbackY: -12, hitstun: 42, heavy: true,
             explodeOnHit: true, color: "#aa00ff", style: "coffin",
             hitsLeft: 4, multiHitInterval: 7, hitCooldown: 0, life: 46, isUlt: true,
@@ -1113,7 +1114,7 @@
           window.Effects.spawnRing(this.x + this.facing * 85, this.y - 86, "#d500f9", 240, 12, 22);
           window.Effects.spawnProjectile({
             owner: this, x: this.x + this.facing * 78, y: this.y - 86,
-            vx: this.facing * 16.5, vy: 0, radius: 100, damage: 76,
+            vx: this.facing * 16.5, vy: 0, radius: 100, damage: 86,
             knockbackX: 25, knockbackY: -11, hitstun: 42, heavy: true, explodeOnHit: true,
             color: "#aa00ff", coreColor: "#ea80fc", style: "orb",
             hitsLeft: 4, multiHitInterval: 6, hitCooldown: 0, spin: 0, life: 85, isUlt: true,
@@ -1134,7 +1135,7 @@
             game.shake = k === 7 ? 28 : 12;
             window.Effects.spawnSlash(opponent.x, opponent.y - 90, k % 2 === 0 ? 1 : -1, "#ff1744", 190, 16);
             game.applyHit(this, opponent, {
-              damage: k === 7 ? 88 : 34,
+              damage: k === 7 ? 100 : 38,
               knockbackX: k === 7 ? this.facing * 24 : 0,
               knockbackY: k === 7 ? -13 : -2,
               hitstun: 30, heavy: k === 7, color: "#ff1744",
@@ -1160,7 +1161,7 @@
             window.Effects.spawnCrater(opponent.x, this.groundY, 130);
             window.Effects.spawnText(opponent.x, opponent.y - 205, `黑閃 ×${idx + 1}!!`, "#ff1744", 1.25);
             game.applyHit(this, opponent, {
-              damage: idx === 2 ? 140 : 88,
+              damage: idx === 2 ? 155 : 96,
               knockbackX: idx === 2 ? this.facing * 28 : this.facing * 6,
               knockbackY: idx === 2 ? -14 : -4,
               hitstun: 36, heavy: true, color: "#ff1744",
@@ -1187,7 +1188,7 @@
           window.Effects.spawnCrater(opponent.x, this.groundY, 180);
           this.currentMoveData = {
             activeStart: 30, activeEnd: 5, range: 175,
-            damage: 295, knockbackX: 30, knockbackY: -15, hitstun: 48, heavy: true, isUlt: true,
+            damage: 340, knockbackX: 30, knockbackY: -15, hitstun: 48, heavy: true, isUlt: true,
           };
         });
       } else if (id === "bakugo") {
@@ -1213,7 +1214,7 @@
           window.Effects.spawnParticles(targetX, this.groundY - 95, "#ff9100", 34, 18, 7, 0.22);
           window.Effects.spawnCrater(targetX, this.groundY, 215);
           game.applyHit(this, opponent, {
-            damage: 310, knockbackX: this.facing * 32, knockbackY: -16,
+            damage: 345, knockbackX: this.facing * 32, knockbackY: -16,
             hitstun: 48, heavy: true, color: "#ff6d00",
             hitX: opponent.x, hitY: opponent.y - 85, isUlt: true,
           });
@@ -1230,7 +1231,7 @@
         window.Effects.spawnParticles(tx, this.groundY - 100, "#e0ffff", 30, 12, 6, 0.1);
         window.Effects.spawnProjectile({
           owner: this, x: tx, y: this.groundY - 78,
-          vx: 0, vy: 0, radius: 98, damage: 95,
+          vx: 0, vy: 0, radius: 98, damage: 105,
           knockbackX: 0, knockbackY: -2, hitstun: 36, heavy: true,
           color: "#80f3ff", style: "icewall", hitsLeft: 1, hitCooldown: 0, life: 26, isUlt: true,
         });
@@ -1243,7 +1244,7 @@
           window.Effects.spawnParticles(tx, this.groundY - 95, "#ffffff", 32, 16, 7, -0.05);
           window.Effects.spawnCrater(tx, this.groundY, 190);
           game.applyHit(this, opponent, {
-            damage: 215, knockbackX: this.facing * 26, knockbackY: -14,
+            damage: 240, knockbackX: this.facing * 26, knockbackY: -14,
             hitstun: 46, heavy: true, color: "#ff5722",
             hitX: tx, hitY: this.groundY - 90, isUlt: true,
           });
@@ -1267,7 +1268,7 @@
           window.Effects.spawnRing(tx, this.groundY - 60, "#ff1744", 310, 12, 22);
           window.Effects.spawnCrater(tx, this.groundY, 220);
           game.applyHit(this, opponent, {
-            damage: 325, knockbackX: this.facing * 28, knockbackY: -17,
+            damage: 355, knockbackX: this.facing * 28, knockbackY: -17,
             hitstun: 52, heavy: true, color: "#ff1744",
             hitX: tx, hitY: this.groundY - 90, isUlt: true,
           });
@@ -1299,7 +1300,7 @@
           window.Effects.spawnBlackFlash(opponent.x, opponent.y - 95);
           window.Effects.spawnRing(opponent.x, opponent.y - 95, "#00ff88", 340, 14, 24);
           game.applyHit(this, opponent, {
-            damage: 165, knockbackX: this.facing * 26, knockbackY: -15,
+            damage: 180, knockbackX: this.facing * 26, knockbackY: -15,
             hitstun: 48, heavy: true, color: "#00ff88",
             hitX: opponent.x, hitY: opponent.y - 95, isUlt: true,
           });
@@ -1323,7 +1324,7 @@
           window.Effects.spawnBeam({
             owner: this, x: this.x + this.facing * 40, y: this.y - 92,
             facing: this.facing, length: 240, maxLength: 1180, height: 170,
-            color: "#d50000", damagePerTick: 58, knockbackX: 28, knockbackY: -15,
+            color: "#d50000", damagePerTick: 78, knockbackX: 28, knockbackY: -15,
             hitCooldown: 0, life: 30, isUlt: true,
           });
         });
@@ -1396,11 +1397,18 @@
         }
       }
 
+      if (this.state === "guard" && hitInfo.isUlt) {
+        window.Effects.spawnText(this.x, this.y - 225, "💥 奧義破防!!", "#ff1744", 1.15);
+      }
+
       this.scriptedSteps = [];
       attacker.hitComboCount++;
       attacker.hitComboTimer = 95;
-      const scale = Math.max(0.55, 1 - (attacker.hitComboCount - 1) * 0.08);
-      const finalDamage = Math.max(12, Math.round(hitInfo.damage * scale));
+      const scale = hitInfo.isUlt
+        ? Math.max(0.85, 1 - (attacker.hitComboCount - 1) * 0.03)
+        : Math.max(0.55, 1 - (attacker.hitComboCount - 1) * 0.08);
+      const awakenMult = attacker.awakenedTimer > 0 ? 1.2 : 1.0;
+      const finalDamage = Math.max(12, Math.round(hitInfo.damage * scale * awakenMult));
 
       this.hp = Math.max(0, this.hp - finalDamage);
       attacker.addEnergy(hitInfo.isUlt ? 0 : hitInfo.heavy ? 12 : 8);

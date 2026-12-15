@@ -653,6 +653,16 @@
       document.getElementById("btn-restart-match").addEventListener("click", () => {
         this.paused = false;
         modalPause.classList.add("hidden");
+        if (this.mode === "online" && window.OnlineNet) {
+          if (window.OnlineNet.role === "host") {
+            window.OnlineNet.hostRematch();
+            this.startMatch();
+          } else {
+            window.OnlineNet.send("guest_rematch_req", { name: window.OnlineNet.guestName });
+            window.Effects.showBanner("等待房主", "已通知房主重新開局", "#00e5ff", 70);
+          }
+          return;
+        }
         this.startMatch();
       });
       document.getElementById("btn-to-select").addEventListener("click", () => {
@@ -673,22 +683,27 @@
       });
 
       document.getElementById("btn-rematch").addEventListener("click", () => {
-        modalVictory.classList.add("hidden");
         if (this.mode === "online" && window.OnlineNet) {
           if (window.OnlineNet.role === "host") {
+            modalVictory.classList.add("hidden");
             window.OnlineNet.hostRematch();
             this.startMatch();
           } else {
-            window.Effects.showBanner("等待房主", "請等房主按「再戰一局」…", "#00e5ff", 90);
+            const btn = document.getElementById("btn-rematch");
+            const lbl = btn && btn.querySelector(".btn-label");
+            if (lbl) lbl.textContent = "⏳ 等待房主開局…";
+            if (btn) btn.disabled = true;
+            window.OnlineNet.send("guest_rematch_req", { name: window.OnlineNet.guestName });
           }
           return;
         }
+        modalVictory.classList.add("hidden");
         this.startMatch();
       });
       document.getElementById("btn-victory-select").addEventListener("click", () => {
         modalVictory.classList.add("hidden");
         if (this.mode === "online" && window.OnlineNet) {
-          window.OnlineNet.inBattle = false;
+          window.OnlineNet.requestReturnLobby();
           this.showScreen("title");
           this.openOnlineModal();
         } else {
@@ -833,9 +848,29 @@
         if (net.role === "host") net.installHostMirrorHooks();
         this.startMatch();
       };
-      net.onRematch = () => {
+      net.onRematch = (payload) => {
+        if (payload) {
+          if (typeof payload.p1CharIdx === "number") this.p1CharIdx = payload.p1CharIdx;
+          if (typeof payload.p2CharIdx === "number") this.p2CharIdx = payload.p2CharIdx;
+          if (payload.stageId) this.stageId = payload.stageId;
+        }
+        modal.classList.add("hidden");
         modalVictory.classList.add("hidden");
         this.startMatch();
+      };
+      net.onGuestRematchReq = () => {
+        const btn = document.getElementById("btn-rematch");
+        const lbl = btn && btn.querySelector(".btn-label");
+        if (lbl && !modalVictory.classList.contains("hidden")) {
+          lbl.textContent = "🔥 對手已等緊・再戰一局！";
+        }
+      };
+      net.onReturnLobby = () => {
+        modalVictory.classList.add("hidden");
+        modalPause.classList.add("hidden");
+        this.paused = false;
+        this.showScreen("title");
+        this.openOnlineModal();
       };
       net.onMatchVictory = (winnerIdx) => {
         if (this.scene !== "battle") return;
@@ -845,6 +880,7 @@
         document.getElementById("victory-art-banner").style.backgroundImage = `url('${winChar.portraitSrc}')`;
         document.getElementById("victory-winner-name").textContent = `${winChar.name}（${winUser}）獲勝！`;
         document.getElementById("victory-quote").textContent = winChar.winQuote;
+        this.resetVictoryModalButtons();
         modalVictory.classList.remove("hidden");
         if (window.CloudStats && window.CloudStats.recordMatchOutcome) {
           window.CloudStats.recordMatchOutcome({
@@ -1290,6 +1326,23 @@
       modalPause.classList.toggle("hidden", !this.paused);
     }
 
+    resetVictoryModalButtons() {
+      const btnRematch = document.getElementById("btn-rematch");
+      const lblRematch = btnRematch && btnRematch.querySelector(".btn-label");
+      const btnSelect = document.getElementById("btn-victory-select");
+      const lblSelect = btnSelect && btnSelect.querySelector(".btn-label");
+      if (btnRematch) btnRematch.disabled = false;
+      if (this.mode === "online" && window.OnlineNet) {
+        if (lblRematch) {
+          lblRematch.textContent = window.OnlineNet.role === "host" ? "⚔️ 再戰一局" : "🙋 請求再戰一局";
+        }
+        if (lblSelect) lblSelect.textContent = "返回房間換角";
+      } else {
+        if (lblRematch) lblRematch.textContent = "再戰一局";
+        if (lblSelect) lblSelect.textContent = "更換角色";
+      }
+    }
+
     applyHit(attacker, defender, hitInfo) {
       const landed = defender.receiveHit(attacker, hitInfo, this);
       if (landed && defender.hp <= 0 && this.roundPhase === "fight") {
@@ -1320,8 +1373,10 @@
 
       // ONLINE GUEST MODE: send local P1/touch controls to Host & smoothly render Host's authoritative snapshot!
       if (this.mode === "online" && window.OnlineNet && window.OnlineNet.role === "guest") {
-        window.OnlineNet.sendGuestInput(readPlayerInput(0));
-        window.OnlineNet.guestApplySnapshot(this);
+        if (this.roundPhase !== "done" && window.OnlineNet.inBattle) {
+          window.OnlineNet.sendGuestInput(readPlayerInput(0));
+          window.OnlineNet.guestApplySnapshot(this);
+        }
         if (window.Effects.cutin) {
           window.Effects.cutin.timer = Math.max(0, window.Effects.cutin.timer - 1);
           if (window.Effects.cutin.timer <= 0) window.Effects.cutin = null;
@@ -1437,8 +1492,12 @@
             document.getElementById("victory-art-banner").style.backgroundImage = `url('${winChar.portraitSrc}')`;
             document.getElementById("victory-winner-name").textContent = `${winChar.name}${winSuffix} 獲勝！`;
             document.getElementById("victory-quote").textContent = winChar.winQuote;
+            this.resetVictoryModalButtons();
             modalVictory.classList.remove("hidden");
-            if (isOnlineHost) window.OnlineNet.send("victory", { winnerIdx });
+            if (isOnlineHost) {
+              window.OnlineNet.inBattle = false;
+              window.OnlineNet.send("victory", { winnerIdx });
+            }
             if (window.CloudStats && window.CloudStats.recordMatchOutcome && (this.mode === "cpu" || isOnlineHost)) {
               window.CloudStats.recordMatchOutcome({
                 isOnline: isOnlineHost,

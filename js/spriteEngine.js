@@ -896,7 +896,9 @@
         const frames = key ? custom.animations[key] : null;
         if (frames && frames.length > 0) {
           let idx;
-          if (isTimedAction && typeof stateProgress === "number") {
+          if (state === "charge") {
+            idx = 0;
+          } else if (isTimedAction && typeof stateProgress === "number") {
             idx = Math.min(frames.length - 1, Math.floor(stateProgress * frames.length));
           } else {
             const ticksPerFrame = Math.max(2, Math.round(60 / (custom.fps || 10)));
@@ -925,9 +927,7 @@
               sx = 1.07; sy = 0.94;
               ty = -4;
             } else if (state === "charge") {
-              tx = (animTick % 2 === 0 ? 2 : -2);
-              sy = 0.97 + Math.sin(animTick * 0.6) * 0.025;
-              sx = 1.03;
+              // Keep fighter completely steady while charging; only the anime aura & shockwaves animate!
             } else if (isTimedAction && typeof stateProgress === "number") {
               const pop = stateProgress > 0.2 && stateProgress < 0.72 ? 1.06 : 1.0;
               sx = pop; sy = 2 - pop * 0.96;
@@ -957,7 +957,9 @@
         const key = this.resolveAnimKey(sheet.fallbackFrames, state) || "idle";
         const frames = sheet.fallbackFrames[key];
         let idx;
-        if (isTimedAction && typeof stateProgress === "number") {
+        if (state === "charge") {
+          idx = 0;
+        } else if (isTimedAction && typeof stateProgress === "number") {
           idx = Math.min(frames.length - 1, Math.floor(stateProgress * frames.length));
         } else {
           idx = Math.floor(animTick / 7) % frames.length;

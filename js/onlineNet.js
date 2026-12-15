@@ -43,14 +43,18 @@
       // Guest Latest State Snapshot
       this.latestSnapshot = null;
 
-      // Ping measurement
+      // Ping & handshake retry timers
       this.pingMs = 0;
       this.pingTimer = null;
+      this.helloTimer = null;
+      this.helloAttempts = 0;
 
       // Callbacks wired by game.js
       this.onLobbyUpdate = null;
       this.onStartMatch = null;
       this.onRematch = null;
+      this.onGuestRematchReq = null;
+      this.onReturnLobby = null;
       this.onPeerLeft = null;
       this.onStatus = null;
       this.onMatchVictory = null;
@@ -136,6 +140,11 @@
         clearInterval(this.pingTimer);
         this.pingTimer = null;
       }
+      if (this.helloTimer) {
+        clearInterval(this.helloTimer);
+        this.helloTimer = null;
+      }
+      this.helloAttempts = 0;
       if (this.channel && this.sb) {
         try {
           if (!silent) this.send("leave", { role: this.role });
@@ -196,10 +205,28 @@
       this.peerJoined = false;
 
       await this.subscribeRoom(sb, code);
-      this.send("guest_hello", {
-        name: this.guestName,
-        charIdx: this.p2CharIdx,
-      });
+      const sendHello = () => {
+        if (this.role !== "guest" || !this.connected || this.peerJoined) return;
+        this.helloAttempts++;
+        this.send("guest_hello", {
+          name: this.guestName,
+          charIdx: this.p2CharIdx,
+        });
+        if (this.helloAttempts === 6) {
+          this.emitStatus(`⚠️ 暫未收到房主回應（請確認房號 ${code} 正確且房主仍在房間），正持續重試連線…`, "err");
+        }
+      };
+      this.helloAttempts = 0;
+      sendHello();
+      if (this.helloTimer) clearInterval(this.helloTimer);
+      this.helloTimer = setInterval(() => {
+        if (this.peerJoined || this.role !== "guest" || !this.connected) {
+          clearInterval(this.helloTimer);
+          this.helloTimer = null;
+          return;
+        }
+        sendHello();
+      }, 1500);
       this.emitStatus(`⏳ 已進入房間 ${code}，等待房主同步資料…`, "info");
       this.emitLobby();
       return code;
@@ -226,6 +253,10 @@
         ch.on("broadcast", { event: "room_sync" }, ({ payload }) => {
           if (this.role !== "guest" || !payload) return;
           this.peerJoined = true;
+          if (this.helloTimer) {
+            clearInterval(this.helloTimer);
+            this.helloTimer = null;
+          }
           this.hostName = payload.hostName || "1P 房主";
           if (typeof payload.p1CharIdx === "number") this.p1CharIdx = payload.p1CharIdx;
           if (payload.stageId) this.stageId = payload.stageId;
@@ -246,6 +277,11 @@
 
         ch.on("broadcast", { event: "start_match" }, ({ payload }) => {
           if (!payload) return;
+          if (this.helloTimer) {
+            clearInterval(this.helloTimer);
+            this.helloTimer = null;
+          }
+          this.peerJoined = true;
           this.p1CharIdx = payload.p1CharIdx;
           this.p2CharIdx = payload.p2CharIdx;
           this.stageId = payload.stageId;
@@ -256,11 +292,34 @@
           if (typeof this.onStartMatch === "function") this.onStartMatch(payload);
         });
 
-        ch.on("broadcast", { event: "rematch" }, () => {
+        ch.on("broadcast", { event: "rematch" }, ({ payload }) => {
           if (this.role === "guest" && typeof this.onRematch === "function") {
+            if (payload) {
+              if (typeof payload.p1CharIdx === "number") this.p1CharIdx = payload.p1CharIdx;
+              if (typeof payload.p2CharIdx === "number") this.p2CharIdx = payload.p2CharIdx;
+              if (payload.stageId) this.stageId = payload.stageId;
+            }
+            this.inBattle = true;
             this.latestSnapshot = null;
-            this.onRematch();
+            this.onRematch(payload || {});
           }
+        });
+
+        ch.on("broadcast", { event: "guest_rematch_req" }, ({ payload }) => {
+          if (this.role === "host" && typeof this.onGuestRematchReq === "function") {
+            this.onGuestRematchReq(payload || {});
+          }
+        });
+
+        ch.on("broadcast", { event: "return_lobby" }, () => {
+          this.inBattle = false;
+          this.hostReady = false;
+          this.guestReady = false;
+          this.latestSnapshot = null;
+          this.fxQueue = [];
+          this.emitStatus("🔄 雙方已返回對戰房間，請重新揀角並按準備！", "info");
+          if (typeof this.onReturnLobby === "function") this.onReturnLobby();
+          this.emitLobby();
         });
 
         ch.on("broadcast", { event: "guest_input" }, ({ payload }) => {
@@ -269,7 +328,7 @@
         });
 
         ch.on("broadcast", { event: "state" }, ({ payload }) => {
-          if (this.role !== "guest" || !payload) return;
+          if (this.role !== "guest" || !this.inBattle || !payload) return;
           this.latestSnapshot = payload;
           if (Array.isArray(payload.fx) && payload.fx.length) {
             this.replayMirroredEvents(payload.fx);
@@ -278,6 +337,8 @@
 
         ch.on("broadcast", { event: "victory" }, ({ payload }) => {
           if (this.role === "guest" && payload && typeof this.onMatchVictory === "function") {
+            this.inBattle = false;
+            this.latestSnapshot = null;
             this.onMatchVictory(payload.winnerIdx);
           }
         });
@@ -401,9 +462,26 @@
 
     hostRematch() {
       if (this.role !== "host") return;
+      this.inBattle = true;
+      this.latestSnapshot = null;
       this.resetGuestInput();
       this.fxQueue = [];
-      this.send("rematch", { t: Date.now() });
+      this.send("rematch", {
+        t: Date.now(),
+        p1CharIdx: this.p1CharIdx,
+        p2CharIdx: this.p2CharIdx,
+        stageId: this.stageId,
+      });
+    }
+
+    requestReturnLobby() {
+      this.inBattle = false;
+      this.hostReady = false;
+      this.guestReady = false;
+      this.latestSnapshot = null;
+      this.fxQueue = [];
+      this.send("return_lobby", { role: this.role, t: Date.now() });
+      this.emitLobby();
     }
 
     // ==================== PULSE-SAFE GUEST INPUT ====================
