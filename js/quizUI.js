@@ -151,11 +151,12 @@
       const resetBtn = document.getElementById("btn-quiz-reset");
       if (resetBtn) {
         resetBtn.addEventListener("click", () => {
-          if (window.confirm("確定要將全部 15 位角色重設為未解鎖封印狀態（0/5）嗎？")) {
+          if (typeof window.openTeacherResetModal === "function") {
+            window.openTeacherResetModal();
+          } else if (window.confirm("確定要將本機全部角色重設為未解鎖封印狀態（0/5）嗎？")) {
             this.bypassTrial = false;
             this.resetAllLocks();
             syncAdminBtn();
-            window.alert("🔒 已重設全部 15 位角色封印並返回學生模式！");
           }
         });
       }
@@ -255,6 +256,7 @@
               return;
             }
             closeModal();
+            this._verifiedAdminPass = val;
             this.bypassTrial = true;
             this.saveState();
             syncAdminBtn();
@@ -293,12 +295,10 @@
 
       const closeBtn = document.getElementById("btn-quiz-close");
       const clearBtn = document.getElementById("btn-quiz-clear");
-      const hintBtn = document.getElementById("btn-quiz-hint");
       const nextBtn = document.getElementById("btn-quiz-next");
 
       if (closeBtn) closeBtn.addEventListener("click", () => this.closeTrial());
       if (clearBtn) clearBtn.addEventListener("click", () => this.clearInput());
-      if (hintBtn) hintBtn.addEventListener("click", () => this.giveHint());
       if (nextBtn) nextBtn.addEventListener("click", () => this.nextQuestion());
 
       window.addEventListener("keydown", (e) => {
@@ -590,28 +590,7 @@
     }
 
     giveHint() {
-      if (this.lockedInput || !this.activeQuestion) return;
-      window.Sound && window.Sound.sfxSelect();
-      if (this.lang === "zh") {
-        const target = Array.from(this.activeQuestion.zh);
-        let pos = 0;
-        while (pos < this.selectedTileIndices.length && this.tiles[this.selectedTileIndices[pos]] === target[pos]) pos++;
-        this.selectedTileIndices = this.selectedTileIndices.slice(0, pos);
-        if (pos < target.length) {
-          const want = target[pos];
-          const tileIdx = this.tiles.findIndex((ch, i) => ch === want && !this.selectedTileIndices.includes(i));
-          if (tileIdx >= 0) this.selectedTileIndices.push(tileIdx);
-        }
-        this.renderBoard();
-        if (this.selectedTileIndices.length === target.length) this.checkAnswer();
-      } else {
-        const word = this.activeQuestion.en.toLowerCase().replace(/[^a-z]/g, "");
-        let pos = 1;
-        while (pos < this.enTyped.length && this.enTyped[pos] === word[pos]) pos++;
-        this.enTyped = this.enTyped.slice(0, pos);
-        this.selectedTileIndices = this.selectedTileIndices.slice(0, pos - 1);
-        if (pos < word.length) this.typeEnLetter(word[pos]);
-      }
+      // Disabled by teacher rule: no hints during quiz trials (English keeps 1st letter only)
     }
 
     checkAnswer() {
@@ -641,6 +620,9 @@
         } else {
           done = Math.min(REQUIRED_CORRECT, this.battleCorrect + 1);
           this.battleCorrect = done;
+        }
+        if (window.CloudStats && window.CloudStats.recordQuizCorrect) {
+          window.CloudStats.recordQuizCorrect(this.unlocked, this.progress);
         }
         this.renderStamps();
 

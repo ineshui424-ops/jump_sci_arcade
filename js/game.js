@@ -469,12 +469,19 @@
           if (!user || !user.loggedIn) {
             this.showScreen("title");
           } else {
+            if (window.CloudStats && window.CloudStats.syncFromCloud) {
+              window.CloudStats.syncFromCloud().then(() => this.refreshSelectUI());
+            }
             this.refreshSelectUI();
           }
         };
         window.SchoolAuth.initUI();
+        if (window.SchoolAuth.isLoggedIn() && window.CloudStats && window.CloudStats.syncFromCloud) {
+          window.CloudStats.syncFromCloud().then(() => this.refreshSelectUI());
+        }
       }
       this.initOnlineUI();
+      this.initCloudLeaderboardUI();
 
       const toggleBgmHandler = () => {
         const on = window.Sound.toggleBgm();
@@ -839,6 +846,13 @@
         document.getElementById("victory-winner-name").textContent = `${winChar.name}（${winUser}）獲勝！`;
         document.getElementById("victory-quote").textContent = winChar.winQuote;
         modalVictory.classList.remove("hidden");
+        if (window.CloudStats && window.CloudStats.recordMatchOutcome) {
+          window.CloudStats.recordMatchOutcome({
+            isOnline: true,
+            won: winnerIdx === 1,
+            maxCombo: this.matchMaxComboP2 || 0,
+          });
+        }
       };
       net.onPeerLeft = () => {
         if (this.scene === "battle") {
@@ -911,6 +925,207 @@
         refreshLobby();
         modal.classList.remove("hidden");
       };
+    }
+
+    initCloudLeaderboardUI() {
+      const lbModal = document.getElementById("modal-leaderboard");
+      const lbBody = document.getElementById("lb-list-body");
+      const lbSubj = document.getElementById("lb-subj-filter");
+      const lbClass = document.getElementById("lb-class-filter");
+      const lbTabs = document.querySelectorAll(".lb-tab-btn");
+
+      let activeTab = "quiz";
+
+      const renderLeaderboard = async () => {
+        if (!lbBody || !window.CloudStats) return;
+        lbBody.innerHTML = `<div class="lb-empty">⏳ 正在讀取 Supabase 雲端排行榜…</div>`;
+        const res = await window.CloudStats.fetchLeaderboard({
+          subject: lbSubj ? lbSubj.value : "all",
+          tab: activeTab,
+          classCode: lbClass ? lbClass.value : "all",
+        });
+        if (res.error) {
+          lbBody.innerHTML = `<div class="lb-empty">⚠️ ${res.error}</div>`;
+          return;
+        }
+        const rows = res.rows || [];
+        if (!rows.length) {
+          lbBody.innerHTML = `<div class="lb-empty">🏆 暫時未有同學上榜！快啲答題解鎖角色或開房對戰搶佔第 1 名！</div>`;
+          return;
+        }
+        const myEmail = window.SchoolAuth && window.SchoolAuth.isLoggedIn()
+          ? String(window.SchoolAuth.user.email || "").toLowerCase()
+          : "";
+        const medals = ["🥇", "🥈", "🥉"];
+        const subjNames = { bio: "生物", sci1: "中一科學", sci2: "中二科學", all: "全科" };
+
+        lbBody.innerHTML = rows.map((r, i) => {
+          const isMe = myEmail && String(r.email || "").toLowerCase() === myEmail;
+          const rankHtml = medals[i] || `#${i + 1}`;
+          let mainMetric = "";
+          let subBadge = "";
+          if (activeTab === "online") {
+            mainMetric = `${r.online_wins || 0} 勝`;
+            subBadge = `共 ${r.online_matches || 0} 場連機`;
+          } else if (activeTab === "battle") {
+            mainMetric = `${(r.cpu_wins || 0) + (r.online_wins || 0)} 勝`;
+            subBadge = `最高 ${r.max_combo || 0} 連擊`;
+          } else {
+            mainMetric = `答對 ${r.quiz_correct || 0} 題`;
+            subBadge = `解鎖 ${r.unlocked_count || 0}/18 角`;
+          }
+          return `
+            <div class="lb-row ${isMe ? "me" : ""}">
+              <div class="lb-rank">${rankHtml}</div>
+              <div>
+                <div class="lb-name">${r.display_name || r.email}${isMe ? "（你）" : ""}</div>
+                <div class="lb-sub">${r.class_code ? `${r.class_code} · ` : ""}${subjNames[r.subject_group] || "全科"}</div>
+              </div>
+              <span class="lb-badge-sm">${subBadge}</span>
+              <div class="lb-metric">${mainMetric}</div>
+            </div>
+          `;
+        }).join("");
+      };
+
+      const openLb = () => {
+        window.Sound && window.Sound.sfxSelect();
+        if (lbModal) {
+          lbModal.classList.remove("hidden");
+          renderLeaderboard();
+        }
+      };
+      ["btn-open-leaderboard-title", "btn-open-leaderboard-select"].forEach((id) => {
+        const b = document.getElementById(id);
+        if (b) b.addEventListener("click", openLb);
+      });
+      const lbClose = document.getElementById("btn-lb-close");
+      if (lbClose && lbModal) lbClose.addEventListener("click", () => lbModal.classList.add("hidden"));
+      const lbRefresh = document.getElementById("btn-lb-refresh");
+      if (lbRefresh) lbRefresh.addEventListener("click", () => { window.Sound && window.Sound.sfxSelect(); renderLeaderboard(); });
+      lbTabs.forEach((t) => {
+        t.addEventListener("click", () => {
+          window.Sound && window.Sound.sfxSelect();
+          activeTab = t.dataset.lbTab;
+          lbTabs.forEach((x) => x.classList.toggle("active", x === t));
+          renderLeaderboard();
+        });
+      });
+      if (lbSubj) lbSubj.addEventListener("change", renderLeaderboard);
+      if (lbClass) lbClass.addEventListener("change", renderLeaderboard);
+
+      // ===== TEACHER REMOTE CLOUD RESET MODAL =====
+      const trModal = document.getElementById("modal-teacher-reset");
+      const trList = document.getElementById("treset-student-list");
+      const trStatus = document.getElementById("treset-status");
+      const trClassSel = document.getElementById("treset-class-select");
+      const trAlsoScores = document.getElementById("treset-also-scores");
+
+      const showTrStatus = (txt, isOk = true) => {
+        if (!trStatus) return;
+        if (!txt) { trStatus.classList.add("hidden"); return; }
+        trStatus.textContent = txt;
+        trStatus.className = `school-auth-msg ${isOk ? "ok" : "err"}`;
+      };
+
+      const getAdminPass = () => (window.QuizUnlock && window.QuizUnlock._verifiedAdminPass) || "";
+
+      const loadStudents = async () => {
+        if (!trList || !window.CloudStats) return;
+        trList.innerHTML = `<div class="lb-empty">⏳ 正在載入雲端學生名單…</div>`;
+        const res = await window.CloudStats.fetchAllStudentsForAdmin();
+        if (res.error) {
+          trList.innerHTML = `<div class="lb-empty">⚠️ ${res.error}</div>`;
+          return;
+        }
+        const rows = res.rows || [];
+        if (!rows.length) {
+          trList.innerHTML = `<div class="lb-empty">暫時未有學生登入紀錄（學生登入並答題後會自動顯示喺呢度）。</div>`;
+          return;
+        }
+        trList.innerHTML = "";
+        rows.forEach((r) => {
+          const rowEl = document.createElement("div");
+          rowEl.className = "lb-row";
+          rowEl.innerHTML = `
+            <div class="lb-rank" style="font-size:13px;">${r.class_code || "—"}</div>
+            <div>
+              <div class="lb-name">${r.display_name || r.email}</div>
+              <div class="lb-sub">${r.email}</div>
+            </div>
+            <span class="lb-badge-sm">解鎖 ${r.unlocked_count || 0}/18 · 答對 ${r.quiz_correct || 0}</span>
+            <button type="button" class="btn-mini">🔒 重設</button>
+          `;
+          rowEl.querySelector("button").addEventListener("click", async () => {
+            if (!window.confirm(`確定要重設「${r.display_name || r.email}」嘅角色解鎖狀態嗎？`)) return;
+            const out = await window.CloudStats.teacherRemoteReset(
+              getAdminPass(), "student", r.email, Boolean(trAlsoScores && trAlsoScores.checked)
+            );
+            if (out && out.ok) {
+              showTrStatus(`✅ 已遠端重設「${r.display_name}」！佢下次登入或重整即刻變返 0/5 封印！`, true);
+              loadStudents();
+            } else {
+              showTrStatus(`❌ ${(out && out.error) || "重設失敗（請先登出並重新登入老師模式）"}`, false);
+            }
+          });
+          trList.appendChild(rowEl);
+        });
+      };
+
+      window.openTeacherResetModal = () => {
+        if (!trModal) return;
+        showTrStatus("");
+        trModal.classList.remove("hidden");
+        loadStudents();
+      };
+
+      const trClose = document.getElementById("btn-treset-close");
+      if (trClose && trModal) trClose.addEventListener("click", () => trModal.classList.add("hidden"));
+
+      const btnClass = document.getElementById("btn-treset-class");
+      if (btnClass) {
+        btnClass.addEventListener("click", async () => {
+          const cls = trClassSel ? trClassSel.value : "1C";
+          if (!window.confirm(`確定要重設成班「${cls}」全部學生嘅角色鎖頭嗎？`)) return;
+          const out = await window.CloudStats.teacherRemoteReset(
+            getAdminPass(), "class", cls, Boolean(trAlsoScores && trAlsoScores.checked)
+          );
+          if (out && out.ok) {
+            showTrStatus(`✅ 已遠端重設 ${cls} 班（影響 ${out.affected || 0} 位學生）！`, true);
+            loadStudents();
+          } else {
+            showTrStatus(`❌ ${(out && out.error) || "重設失敗"}`, false);
+          }
+        });
+      }
+
+      const btnAll = document.getElementById("btn-treset-all");
+      if (btnAll) {
+        btnAll.addEventListener("click", async () => {
+          if (!window.confirm("⚠️ 確定要重設「全體所有學生」嘅角色鎖頭（全部變返 0/5）嗎？")) return;
+          const out = await window.CloudStats.teacherRemoteReset(
+            getAdminPass(), "all", "", Boolean(trAlsoScores && trAlsoScores.checked)
+          );
+          if (out && out.ok) {
+            showTrStatus(`✅ 已遠端重設全體學生（影響 ${out.affected || 0} 位學生）！`, true);
+            loadStudents();
+          } else {
+            showTrStatus(`❌ ${(out && out.error) || "重設失敗"}`, false);
+          }
+        });
+      }
+
+      const btnLocal = document.getElementById("btn-treset-local");
+      if (btnLocal) {
+        btnLocal.addEventListener("click", () => {
+          if (!window.confirm("確定要重設本機目前登入帳號嘅全部角色鎖頭嗎？")) return;
+          if (window.QuizUnlock) {
+            window.QuizUnlock.bypassTrial = false;
+            window.QuizUnlock.resetAllLocks();
+          }
+          trModal.classList.add("hidden");
+        });
+      }
     }
 
     showScreen(name) {
@@ -1017,6 +1232,8 @@
       this.scores = [0, 0];
       this.roundNum = 1;
       this.paused = false;
+      this.matchMaxComboP1 = 0;
+      this.matchMaxComboP2 = 0;
 
       if (this.mode === "online" && window.OnlineNet) {
         document.getElementById("hud-p1-name").textContent = `${c1.name} · ${window.OnlineNet.hostName}`;
@@ -1222,6 +1439,13 @@
             document.getElementById("victory-quote").textContent = winChar.winQuote;
             modalVictory.classList.remove("hidden");
             if (isOnlineHost) window.OnlineNet.send("victory", { winnerIdx });
+            if (window.CloudStats && window.CloudStats.recordMatchOutcome && (this.mode === "cpu" || isOnlineHost)) {
+              window.CloudStats.recordMatchOutcome({
+                isOnline: isOnlineHost,
+                won: winnerIdx === 0,
+                maxCombo: this.matchMaxComboP1 || 0,
+              });
+            }
           } else {
             this.roundNum++;
             this.startRound();
@@ -1234,6 +1458,12 @@
       });
 
       this.updateCamera();
+      if (this.fighters[0] && this.fighters[0].hitComboCount > (this.matchMaxComboP1 || 0)) {
+        this.matchMaxComboP1 = this.fighters[0].hitComboCount;
+      }
+      if (this.fighters[1] && this.fighters[1].hitComboCount > (this.matchMaxComboP2 || 0)) {
+        this.matchMaxComboP2 = this.fighters[1].hitComboCount;
+      }
       this.syncHUD();
       if (isOnlineHost) window.OnlineNet.hostBroadcastState(this);
     }
