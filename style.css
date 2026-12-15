@@ -17,12 +17,22 @@
   --p2-color: #ff2e55;
 }
 
-html, body {
+html {
+  width: 100%;
+  height: 100%;
+  background: #03040a;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  margin: 0;
+  padding: 0;
+}
+
+body {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
+  width: 100%;
+  height: 100%;
   background: #03040a;
   color: #fff;
   font-family: "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
@@ -2087,12 +2097,14 @@ body.touch-mode .quick-keys {
 }
 
 #screen-select .select-body {
+  grid-template-columns: 270px minmax(0, 1fr) 270px !important;
   padding-top: 5px !important;
-  gap: 10px !important;
+  gap: 8px !important;
 }
 
 #screen-select .fighter-preview {
-  padding: 8px 12px !important;
+  min-width: 0 !important;
+  padding: 8px 10px !important;
 }
 
 #screen-select .standee-wrap {
@@ -2128,21 +2140,33 @@ body.touch-mode .quick-keys {
 }
 
 #screen-select .roster-center {
+  min-width: 0 !important;
+  overflow: hidden !important;
   justify-content: space-between !important;
   gap: 4px !important;
 }
 
 #screen-select .quiz-filter-bar {
-  padding: 3px 7px !important;
+  padding: 3px 6px !important;
   margin-bottom: 0 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+#screen-select .quiz-unit-select {
+  min-width: 0 !important;
+  flex: 1 1 80px !important;
+  font-size: 11px !important;
 }
 
 #screen-select .roster-grid {
-  grid-template-columns: repeat(7, 1fr) !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
   gap: 3px !important;
+  min-width: 0 !important;
 }
 
 #screen-select .anime-col {
+  min-width: 0 !important;
   gap: 3px !important;
 }
 
@@ -2269,8 +2293,8 @@ body.desktop-native #screen-select {
 }
 
 body.desktop-native #screen-select .select-body {
-  grid-template-columns: clamp(280px, 22vw, 360px) 1fr clamp(280px, 22vw, 360px) !important;
-  gap: clamp(10px, 1.2vw, 18px) !important;
+  grid-template-columns: clamp(235px, 21vw, 340px) minmax(0, 1fr) clamp(235px, 21vw, 340px) !important;
+  gap: clamp(8px, 1vw, 16px) !important;
 }
 
 body.desktop-native #screen-select .standee-wrap {
@@ -3229,9 +3253,7 @@ body.touch-mode .speedlines-bg {
   cursor: pointer;
 }
 
-/* Prevent iOS Safari auto-zoom on <select> & <input> while still allowing pinch zoom-out! */
-body.touch-mode select,
-body.touch-mode .quiz-unit-select,
+/* Prevent iOS Safari auto-zoom on text inputs while keeping compact dropdowns inside grid & allowing pinch zoom-out! */
 body.touch-mode input[type="text"],
 body.touch-mode input[type="url"],
 body.touch-mode input[type="password"] {
