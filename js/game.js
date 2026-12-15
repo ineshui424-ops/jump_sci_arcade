@@ -735,16 +735,37 @@
 
       document.getElementById("btn-rematch").addEventListener("click", () => {
         if (this.mode === "online" && window.OnlineNet) {
-          if (window.OnlineNet.role === "host") {
-            modalVictory.classList.add("hidden");
-            window.OnlineNet.hostRematch();
-            this.startMatch();
+          const net = window.OnlineNet;
+          const myChar = window.CHARACTERS[net.role === "host" ? net.p1CharIdx : net.p2CharIdx] || window.CHARACTERS[0];
+          const btn = document.getElementById("btn-rematch");
+          const lbl = btn && btn.querySelector(".btn-label");
+          const bypass = window.QuizUnlock && window.QuizUnlock.bypassTrial;
+
+          const proceedOnlineRematch = () => {
+            if (net.role === "host") {
+              net.hostRematchReady = true;
+              if (net.guestRematchReady || bypass) {
+                modalVictory.classList.add("hidden");
+                net.hostRematch();
+                this.startMatch();
+              } else {
+                if (lbl) lbl.textContent = "✅ 已答完！等對手答完 5 題…";
+                if (btn) btn.disabled = true;
+                net.send("host_rematch_ready", { name: net.hostName });
+              }
+            } else {
+              net.guestRematchReady = true;
+              if (lbl) lbl.textContent = "✅ 已答完！等待房主開局…";
+              if (btn) btn.disabled = true;
+              net.send("guest_rematch_req", { name: net.guestName });
+            }
+          };
+
+          if (window.QuizUnlock && !bypass) {
+            window.Sound && window.Sound.sfxSelect();
+            window.QuizUnlock.openBattleTrial(myChar, proceedOnlineRematch);
           } else {
-            const btn = document.getElementById("btn-rematch");
-            const lbl = btn && btn.querySelector(".btn-label");
-            if (lbl) lbl.textContent = "⏳ 等待房主開局…";
-            if (btn) btn.disabled = true;
-            window.OnlineNet.send("guest_rematch_req", { name: window.OnlineNet.guestName });
+            proceedOnlineRematch();
           }
           return;
         }
@@ -879,8 +900,17 @@
         const readyBtn = document.getElementById("btn-online-ready");
         const startBtn = document.getElementById("btn-online-start");
         const myReady = net.role === "host" ? net.hostReady : net.guestReady;
+        const myIdx = net.role === "guest" ? net.p2CharIdx : net.p1CharIdx;
+        const myChar = window.CHARACTERS[myIdx];
+        const bypass = window.QuizUnlock && window.QuizUnlock.bypassTrial;
+        const hasPass = window.QuizUnlock && myChar && window.QuizUnlock.hasFreeBattlePass(myChar.id);
         if (readyBtn) {
-          readyBtn.querySelector(".btn-label").textContent = myReady ? "↺ 取消準備" : "✅ 準備完成 READY";
+          const needQuiz = !myReady && !bypass && !net.localQuizPassed && !hasPass;
+          readyBtn.querySelector(".btn-label").textContent = myReady
+            ? "↺ 取消準備"
+            : needQuiz
+              ? "⚔️ 答對 5 題準備 READY"
+              : "✅ 準備完成 READY";
         }
         const canStart = net.role === "host" && net.peerJoined && net.hostReady && net.guestReady;
         if (startBtn) startBtn.classList.toggle("hidden", !canStart);
@@ -895,6 +925,9 @@
         this.p1CharIdx = payload.p1CharIdx;
         this.p2CharIdx = payload.p2CharIdx;
         this.stageId = payload.stageId;
+        net.localQuizPassed = false;
+        net.hostRematchReady = false;
+        net.guestRematchReady = false;
         modal.classList.add("hidden");
         if (net.role === "host") net.installHostMirrorHooks();
         this.startMatch();
@@ -905,15 +938,32 @@
           if (typeof payload.p2CharIdx === "number") this.p2CharIdx = payload.p2CharIdx;
           if (payload.stageId) this.stageId = payload.stageId;
         }
+        net.localQuizPassed = false;
+        net.hostRematchReady = false;
+        net.guestRematchReady = false;
         modal.classList.add("hidden");
         modalVictory.classList.add("hidden");
         this.startMatch();
       };
       net.onGuestRematchReq = () => {
+        if (net.hostRematchReady) {
+          modalVictory.classList.add("hidden");
+          net.hostRematch();
+          this.startMatch();
+          return;
+        }
         const btn = document.getElementById("btn-rematch");
         const lbl = btn && btn.querySelector(".btn-label");
         if (lbl && !modalVictory.classList.contains("hidden")) {
-          lbl.textContent = "🔥 對手已等緊・再戰一局！";
+          const bypass = window.QuizUnlock && window.QuizUnlock.bypassTrial;
+          lbl.textContent = bypass ? "🔥 對手已就緒・再戰一局！" : "🔥 對手已答完・答 5 題再開戰！";
+        }
+      };
+      net.onHostRematchReady = () => {
+        const btn = document.getElementById("btn-rematch");
+        const lbl = btn && btn.querySelector(".btn-label");
+        if (lbl && !modalVictory.classList.contains("hidden") && !net.guestRematchReady) {
+          lbl.textContent = "🔥 房主已答完・快答 5 題再開戰！";
         }
       };
       net.onReturnLobby = () => {
@@ -955,15 +1005,21 @@
         net.leaveRoom();
         showOnlineStatus("");
       });
-      document.getElementById("btn-online-toggle-cfg").addEventListener("click", () => {
-        cfgForm.classList.toggle("hidden");
-      });
-      document.getElementById("btn-online-save-cfg").addEventListener("click", () => {
-        net.saveLocalCredentials(urlInp.value, keyInp.value);
-        syncCfgBanner();
-        cfgForm.classList.add("hidden");
-        showOnlineStatus("✅ 已儲存 Supabase 連線設定！而家可以開設或加入房間！", "ok");
-      });
+      const toggleCfgBtn = document.getElementById("btn-online-toggle-cfg");
+      if (toggleCfgBtn && cfgForm) {
+        toggleCfgBtn.addEventListener("click", () => {
+          cfgForm.classList.toggle("hidden");
+        });
+      }
+      const saveCfgBtn = document.getElementById("btn-online-save-cfg");
+      if (saveCfgBtn && cfgForm) {
+        saveCfgBtn.addEventListener("click", () => {
+          net.saveLocalCredentials(urlInp ? urlInp.value : "", keyInp ? keyInp.value : "");
+          syncCfgBanner();
+          cfgForm.classList.add("hidden");
+          showOnlineStatus("✅ 已儲存連線設定！而家可以開設或加入房間！", "ok");
+        });
+      }
 
       document.getElementById("btn-online-create").addEventListener("click", async () => {
         try {
@@ -1001,11 +1057,29 @@
       }
 
       document.getElementById("btn-online-ready").addEventListener("click", () => {
+        const myReady = net.role === "host" ? net.hostReady : net.guestReady;
+        if (myReady) {
+          window.Sound.sfxSelect();
+          net.toggleMyReady();
+          return;
+        }
         const myIdx = net.role === "guest" ? net.p2CharIdx : net.p1CharIdx;
         const myChar = window.CHARACTERS[myIdx];
         if (window.QuizUnlock && myChar && !window.QuizUnlock.isUnlocked(myChar.id)) {
           window.Sound.sfxGuard(false);
           showOnlineStatus(`🔒 你仲未解鎖「${myChar.name}」！請先點上面 🔒 頭像答對 5 題解鎖角色！`, "err");
+          return;
+        }
+        const bypass = window.QuizUnlock && window.QuizUnlock.bypassTrial;
+        if (window.QuizUnlock && !bypass && !net.localQuizPassed) {
+          window.Sound.sfxSelect();
+          window.QuizUnlock.openBattleTrial(myChar, () => {
+            net.localQuizPassed = true;
+            window.Sound && window.Sound.sfxSelect();
+            if (!(net.role === "host" ? net.hostReady : net.guestReady)) {
+              net.toggleMyReady();
+            }
+          });
           return;
         }
         window.Sound.sfxSelect();
@@ -1483,8 +1557,14 @@
       const lblSelect = btnSelect && btnSelect.querySelector(".btn-label");
       if (btnRematch) btnRematch.disabled = false;
       if (this.mode === "online" && window.OnlineNet) {
+        window.OnlineNet.hostRematchReady = false;
+        window.OnlineNet.guestRematchReady = false;
+        window.OnlineNet.localQuizPassed = false;
+        const bypass = window.QuizUnlock && window.QuizUnlock.bypassTrial;
         if (lblRematch) {
-          lblRematch.textContent = window.OnlineNet.role === "host" ? "⚔️ 再戰一局" : "🙋 請求再戰一局";
+          lblRematch.textContent = bypass
+            ? (window.OnlineNet.role === "host" ? "⚔️ 再戰一局" : "🙋 請求再戰一局")
+            : "⚔️ 答對 5 題再戰一局";
         }
         if (lblSelect) lblSelect.textContent = "返回房間換角";
       } else {
