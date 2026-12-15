@@ -13,29 +13,34 @@
   let canvasResScale = 1;
 
   function fitViewport() {
-    const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
-    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    // Use reliable window.innerWidth/innerHeight (avoids iPadOS Home Screen PWA stale visualViewport/100vw freeze on rotation!)
+    const vv = window.visualViewport;
+    const rawW = window.innerWidth || document.documentElement.clientWidth || 1280;
+    const rawH = window.innerHeight || document.documentElement.clientHeight || 720;
+    const vw = vv && vv.scale === 1 && Math.abs(vv.width - rawW) < 40 ? vv.width : rawW;
+    const vh = vv && vv.scale === 1 && Math.abs(vv.height - rawH) < 120 ? vv.height : rawH;
     const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
     const hasFinePointer = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
-    const isDesktop = (hasFinePointer || !isTouch) && vw >= 1000 && vh >= 520;
-    window.__MOBILE_FAST_MODE = !isDesktop;
+    // Desktop AND iPad landscape (vw >= 900, vh >= 520) BOTH use Native Retina HiDPI (ZERO CSS scale blur, full 2x crispness!)
+    const isNativeHiDpi = vw >= 900 && vh >= 520;
+    window.__MOBILE_FAST_MODE = !isNativeHiDpi;
     const ratio = vw / Math.max(1, vh);
     // Expand virtual width smoothly on ultrawide phones (19.5:9 / 21:9) so ZERO left/right space is wasted!
     const wideW = Math.max(CANVAS_W, Math.min(1680, Math.round(CANVAS_H * ratio)));
     viewW = wideW;
     viewH = CANVAS_H;
 
-    // Desktop: unlock native Retina / HiDPI resolution (up to 2x!) so HD character sprites render 100% razor-sharp!
-    // Mobile/Tablet: 0.65x buffer (~468px tall — still sharper than 390px iPhone screen!) cuts GPU load by 58%!
+    // Desktop & iPad: unlock native Retina / HiDPI resolution (up to 2x!) so HD character sprites & UI render 100% razor-sharp!
+    // Phones: 0.65x buffer keeps smooth 60fps with minimal GPU load!
     const dpr = window.devicePixelRatio || 1;
-    canvasResScale = isDesktop ? Math.min(2, Math.max(1.25, dpr)) : 0.65;
+    canvasResScale = isNativeHiDpi ? Math.min(2, Math.max(1.5, dpr)) : 0.65;
     const targetCW = Math.round(viewW * canvasResScale);
     const targetCH = Math.round(viewH * canvasResScale);
     if (canvas.width !== targetCW) canvas.width = targetCW;
     if (canvas.height !== targetCH) canvas.height = targetCH;
 
-    if (isDesktop) {
-      // Desktop Native HiDPI Mode: NO CSS transform:scale() upscaling -> 100% razor-sharp Retina text!
+    if (isNativeHiDpi) {
+      // Desktop & iPad Native HiDPI Mode: NO CSS transform:scale() upscaling -> 100% razor-sharp Retina text & full-screen fit!
       document.body.classList.add("desktop-native");
       appEl.style.width = `${vw}px`;
       appEl.style.height = `${vh}px`;
@@ -43,13 +48,13 @@
       appEl.style.top = "0px";
       appEl.style.transform = "none";
     } else {
-      // Mobile / Tablet / Compact Window Mode: dynamic wide virtual frame fills full width & height!
+      // Phone / Compact Window Mode: center cleanly inside full screen with exact aspect fit!
       document.body.classList.remove("desktop-native");
       const scale = Math.min(vw / wideW, vh / CANVAS_H);
       appEl.style.width = `${wideW}px`;
       appEl.style.height = `${CANVAS_H}px`;
-      appEl.style.left = "50%";
-      appEl.style.top = "50%";
+      appEl.style.left = `${Math.round(vw * 0.5)}px`;
+      appEl.style.top = `${Math.round(vh * 0.5)}px`;
       appEl.style.transform = `translate(-50%, -50%) scale(${scale})`;
     }
     window.scrollTo(0, 0);
@@ -59,13 +64,19 @@
       rotEl.classList.toggle("hidden", !isPortraitPhone);
     }
   }
-  window.addEventListener("resize", fitViewport);
-  window.addEventListener("orientationchange", () => setTimeout(fitViewport, 150));
+  const scheduleFit = () => {
+    fitViewport();
+    setTimeout(fitViewport, 120);
+    setTimeout(fitViewport, 380);
+  };
+  window.addEventListener("resize", scheduleFit);
+  window.addEventListener("orientationchange", scheduleFit);
+  window.addEventListener("pageshow", scheduleFit);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleFit(); });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", fitViewport);
-    window.visualViewport.addEventListener("scroll", fitViewport);
   }
-  fitViewport();
+  scheduleFit();
 
   // Prevent accidental iOS/mobile double-tap zoom while STILL allowing 2-finger pinch zoom-out!
   (function initDoubleTapGuard() {

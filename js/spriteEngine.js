@@ -888,13 +888,6 @@
       ctx.imageSmoothingEnabled = false;
       ctx.translate(Math.round(x), Math.round(y));
 
-      if (!tintOverride && state !== "ko") {
-        ctx.fillStyle = "rgba(0, 0, 0, 0.52)";
-        ctx.beginPath();
-        ctx.ellipse(0, 2, 46, 10, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
       ctx.scale(facing, 1);
 
       const isHit = state === "hitstun" || state === "knockdown";

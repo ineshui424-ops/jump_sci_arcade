@@ -59,6 +59,16 @@
       this.enforceSubjectPermissions();
     }
 
+    isS2EnglishOnly() {
+      if (!window.SchoolAuth || !window.SchoolAuth.isLoggedIn || !window.SchoolAuth.isLoggedIn()) return false;
+      const u = window.SchoolAuth.user || {};
+      const isTeacherOrDemo = Boolean(u.isDemo || u.noRank || u.role === "teacher");
+      if (isTeacherOrDemo || this.bypassTrial) return false;
+      const allowed = window.SchoolAuth.getAllowedSubjects();
+      const nm = String(u.name || "").trim();
+      return (allowed.length === 1 && allowed[0] === "sci2") || /^2[A-Za-z0-9]/.test(nm);
+    }
+
     enforceSubjectPermissions() {
       if (this.subject === "sci") this.subject = "sci1";
       if (window.SchoolAuth && window.SchoolAuth.isLoggedIn && window.SchoolAuth.isLoggedIn()) {
@@ -67,6 +77,9 @@
           this.subject = allowed[0];
           this.unit = "all";
         }
+      }
+      if (this.isS2EnglishOnly()) {
+        this.lang = "en";
       }
     }
 
@@ -178,7 +191,15 @@
           );
           b.classList.toggle("active", b.dataset.subj === this.subject);
         });
-        langBtns.forEach((b) => b.classList.toggle("active", b.dataset.lang === this.lang));
+        const enOnly = this.isS2EnglishOnly();
+        langBtns.forEach((b) => {
+          const lockedZh = enOnly && b.dataset.lang === "zh";
+          b.disabled = lockedZh;
+          b.style.opacity = lockedZh ? "0.35" : "1";
+          b.style.cursor = lockedZh ? "not-allowed" : "pointer";
+          b.title = lockedZh ? "🔒 中二同學只限英文串字" : "";
+          b.classList.toggle("active", b.dataset.lang === this.lang);
+        });
         refreshUnitDropdown();
         syncAdminBtn();
       };
@@ -202,6 +223,10 @@
       langBtns.forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.lang === this.lang);
         btn.addEventListener("click", () => {
+          if (this.isS2EnglishOnly() && btn.dataset.lang !== "en") {
+            window.Sound && window.Sound.sfxGuard && window.Sound.sfxGuard(false);
+            return;
+          }
           window.Sound && window.Sound.sfxSelect();
           this.lang = btn.dataset.lang;
           langBtns.forEach((b) => b.classList.toggle("active", b.dataset.lang === this.lang));
@@ -364,6 +389,7 @@
     }
 
     _showModal(titleText) {
+      this.enforceSubjectPermissions();
       const modal = document.getElementById("modal-quiz");
       if (!modal || !this.activeChar) return;
       document.getElementById("quiz-char-portrait").src = this.activeChar.portraitSrc;
