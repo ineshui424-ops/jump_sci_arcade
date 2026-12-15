@@ -447,12 +447,13 @@
       ctx.restore();
     }
 
-    // Atmospheric weather / drifting particles
+    // Atmospheric weather / drifting particles (lighter count on mobile for locked 60fps)
+    const activeMotes = window.__MOBILE_FAST_MODE ? motes.slice(0, 20) : motes;
     ctx.save();
     if (stage.ambientType === "rain") {
       ctx.strokeStyle = "rgba(140, 235, 255, 0.28)";
       ctx.lineWidth = 1.4;
-      motes.forEach((m) => {
+      activeMotes.forEach((m) => {
         const rx = ((m.x + time * -6) % (width + 200) + width + 200) % (width + 200) - 100;
         const ry = ((m.y + time * 18) % (height + 100) + height + 100) % (height + 100) - 50;
         ctx.beginPath();
@@ -461,7 +462,7 @@
         ctx.stroke();
       });
     } else if (stage.ambientType === "sakura") {
-      motes.forEach((m) => {
+      activeMotes.forEach((m) => {
         const px = ((m.x + time * m.speedX * 1.8) % (width + 200) + width + 200) % (width + 200) - 100;
         const py = ((m.y + time * m.speedY * 1.4 + Math.sin(time * 0.05 + m.phase) * 18) % height + height) % height;
         ctx.save();
@@ -477,7 +478,7 @@
       // Waterfall spray mist & occasional distant storm rain
       ctx.strokeStyle = "rgba(170, 235, 255, 0.24)";
       ctx.lineWidth = 1.5;
-      motes.forEach((m, i) => {
+      activeMotes.forEach((m, i) => {
         if (i % 2 === 0) {
           const rx = ((m.x + time * -2.2) % (width + 200) + width + 200) % (width + 200) - 100;
           const ry = ((m.y + time * 12) % (height + 100) + height + 100) % (height + 100) - 50;
@@ -492,7 +493,7 @@
     } else if (stage.ambientType === "confetti") {
       // U.A. Sports Festival sunlit golden & hero confetti drifting
       const cols = ["#ffd43b", "#00e5ff", "#ff5252", "#69f0ae", "#ffffff"];
-      motes.forEach((m, i) => {
+      activeMotes.forEach((m, i) => {
         const cx = ((m.x + Math.sin(time * 0.04 + m.phase) * 32) % width + width) % width;
         const cy = ((m.y + time * m.speedY * 1.1) % height + height) % height;
         ctx.save();
@@ -506,7 +507,7 @@
     } else if (stage.ambientType === "stardust") {
       // World of Void floating cosmic stardust & neon void motes
       ctx.globalCompositeOperation = "lighter";
-      motes.forEach((m, i) => {
+      activeMotes.forEach((m, i) => {
         const sx = ((m.x + time * m.speedX * 0.6) % (width + 120) + width + 120) % (width + 120) - 60;
         const sy = ((m.y - time * m.speedY * 0.7 + Math.sin(time * 0.05 + m.phase) * 14) % height + height) % height;
         ctx.globalAlpha = 0.35 + 0.45 * Math.sin(time * 0.07 + m.phase);
@@ -516,7 +517,7 @@
     } else {
       // Glowing embers rising in Wasteland
       ctx.globalCompositeOperation = "lighter";
-      motes.forEach((m) => {
+      activeMotes.forEach((m) => {
         const ex = ((m.x + time * m.speedX * 1.4 + Math.sin(time * 0.04 + m.phase) * 20) % (width + 200) + width + 200) % (width + 200) - 100;
         const ey = ((m.y - time * m.speedY * 1.3) % height + height) % height;
         ctx.globalAlpha = 0.4 + 0.4 * Math.sin(time * 0.08 + m.phase);

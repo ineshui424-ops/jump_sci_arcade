@@ -878,14 +878,17 @@
         state.startsWith("attack") || state === "airAttack" ||
         state === "skill1" || state === "skill2" || state === "ult";
 
+      const mobileFast = !!window.__MOBILE_FAST_MODE;
       if (tintOverride) {
-        ctx.filter = `brightness(1.5) saturate(2.8) drop-shadow(0 0 8px ${tintOverride})`;
+        if (mobileFast) ctx.globalAlpha *= 0.58;
+        else ctx.filter = `brightness(1.5) saturate(2.8) drop-shadow(0 0 8px ${tintOverride})`;
       } else if (isHit && animTick % 4 < 2) {
-        ctx.filter = "brightness(2.5) contrast(1.2)";
-      } else if (awakened) {
+        if (mobileFast) ctx.globalAlpha *= 0.65;
+        else ctx.filter = "brightness(2.5) contrast(1.2)";
+      } else if (awakened && !mobileFast) {
         const cData = window.CHARACTERS && window.CHARACTERS.find((c) => c.id === charId);
         const glow = (cData && cData.awakenedColor) || "#ffe600";
-        ctx.filter = `drop-shadow(0 0 12px ${glow})`;
+        ctx.filter = `drop-shadow(0 0 10px ${glow})`;
       }
 
       if (custom && custom.isCustom && custom.canvas) {

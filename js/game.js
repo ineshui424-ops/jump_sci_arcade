@@ -18,15 +18,17 @@
     const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
     const hasFinePointer = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
     const isDesktop = (hasFinePointer || !isTouch) && vw >= 1000 && vh >= 520;
+    window.__MOBILE_FAST_MODE = !isDesktop;
     const ratio = vw / Math.max(1, vh);
     // Expand virtual width smoothly on ultrawide phones (19.5:9 / 21:9) so ZERO left/right space is wasted!
     const wideW = Math.max(CANVAS_W, Math.min(1680, Math.round(CANVAS_H * ratio)));
     viewW = wideW;
     viewH = CANVAS_H;
 
-    // On mobile/tablet, render canvas backing buffer at 0.78x (~680k px vs 1.2M px) for rock-solid 60fps!
-    // On desktop, keep crisp 1.0x (capped safely for smooth performance).
-    canvasResScale = isDesktop ? 1 : 0.78;
+    // Desktop: unlock native Retina / HiDPI resolution (up to 2x!) so HD character sprites render 100% razor-sharp!
+    // Mobile/Tablet: keep lightweight 0.78x buffer (~680k px) for buttery-smooth locked 60fps!
+    const dpr = window.devicePixelRatio || 1;
+    canvasResScale = isDesktop ? Math.min(2, Math.max(1.25, dpr)) : 0.78;
     const targetCW = Math.round(viewW * canvasResScale);
     const targetCH = Math.round(viewH * canvasResScale);
     if (canvas.width !== targetCW) canvas.width = targetCW;
@@ -1076,18 +1078,41 @@
     }
 
     startLoop() {
-      const tick = () => {
+      // Fixed 60fps frame pacer: prevents 120Hz ProMotion iPhones/iPads & 144Hz monitors from running 2x speed or GPU overload!
+      const STEP_MS = 1000 / 60;
+      let lastTime = performance.now();
+      let acc = 0;
+
+      const tick = (now) => {
         requestAnimationFrame(tick);
+        const dt = Math.min(64, Math.max(0, (now || performance.now()) - lastTime));
+        lastTime = now || performance.now();
+        acc += dt;
+
+        // Skip intermediate 120Hz/144Hz ticks until a full 60Hz frame (16.67ms) is ready!
+        if (acc < STEP_MS - 1.5) return;
+
+        let steps = 0;
+        let stepped = false;
         try {
-          if (this.scene === "battle") {
-            this.updateBattle();
-          } else {
-            this.frameCounter++;
+          while (acc >= STEP_MS - 1.5 && steps < 2) {
+            acc = Math.max(0, acc - STEP_MS);
+            if (this.scene === "battle") {
+              this.updateBattle();
+            } else {
+              this.frameCounter++;
+            }
+            keysJustPressed.clear();
+            steps++;
+            stepped = true;
           }
-          this.render();
+          if (acc > STEP_MS * 2) acc = 0;
+          if (stepped) {
+            if (window.__MOBILE_FAST_MODE) ctx.shadowBlur = 0;
+            this.render();
+          }
         } catch (err) {
           console.error("[AnimeBrawl Loop Error]", err);
-        } finally {
           keysJustPressed.clear();
         }
       };

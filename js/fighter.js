@@ -1447,14 +1447,15 @@
       const topY = this.y - (this.char.targetHeight || 175) - 18;
       ctx.save();
       ctx.fillStyle = this.playerIndex === 0 ? "#00e5ff" : "#ff3d5a";
-      ctx.shadowBlur = 10;
-      ctx.shadowColor = ctx.fillStyle;
+      ctx.strokeStyle = "#06040a";
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(this.x, topY);
       ctx.lineTo(this.x - 9, topY - 13);
       ctx.lineTo(this.x + 9, topY - 13);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
       ctx.restore();
     }
   }

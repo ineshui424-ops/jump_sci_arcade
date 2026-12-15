@@ -3,6 +3,7 @@
 // persistent ground craters & flying rocks, 3D Kurohitsugi monolith, crystalline ice glaciers, Kirin jagged lightning,
 // Amaterasu black flames, Senbonzakura storms, and full-bleed Sakuga Portrait Ultimate Cut-in!
 (function () {
+  const glow = (v) => (window.__MOBILE_FAST_MODE ? 0 : v);
   class EffectsManager {
     constructor() {
       this.particles = [];
@@ -395,6 +396,7 @@
     }
 
     drawWorldEffects(ctx) {
+      if (window.__MOBILE_FAST_MODE) ctx.shadowBlur = 0;
       // 0. Persistent Ground Impact Craters (fissures across the floor!)
       this.craters.forEach((cr) => {
         const a = Math.min(0.82, cr.life / 60);
@@ -450,7 +452,7 @@
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         ctx.globalAlpha = alpha;
-        ctx.shadowBlur = 42;
+        ctx.shadowBlur = glow(42);
         ctx.shadowColor = b.color;
 
         // Undulating sinusoidal outer plasma wave polygon (NOT a stiff rectangle!)
@@ -524,7 +526,7 @@
         }
 
         ctx.globalCompositeOperation = "lighter";
-        ctx.shadowBlur = 30;
+        ctx.shadowBlur = glow(30);
         ctx.shadowColor = p.color;
 
         if (p.style === "coffin") {
@@ -669,7 +671,7 @@
           const isBlack = p.coreColor === "#000000";
           ctx.scale(Math.sign(p.vx || 1), 1);
           // Outer blazing reiatsu aura wave
-          ctx.shadowBlur = isBlack ? 38 : 28;
+          ctx.shadowBlur = glow(isBlack ? 38 : 28);
           ctx.shadowColor = isBlack ? "#ff1744" : p.color;
           ctx.fillStyle = isBlack ? "#ff1744" : p.color;
           ctx.beginPath();
@@ -774,7 +776,7 @@
           ctx.beginPath();
           pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
           ctx.strokeStyle = "#ff1744";
-          ctx.shadowBlur = 22;
+          ctx.shadowBlur = glow(22);
           ctx.shadowColor = "#ff1744";
           ctx.lineWidth = 14 * t;
           ctx.stroke();
@@ -795,7 +797,7 @@
         ctx.scale(s.facing, 1);
         ctx.rotate(s.angleOffset);
         ctx.globalAlpha = t;
-        ctx.shadowBlur = 24;
+        ctx.shadowBlur = glow(24);
         ctx.shadowColor = s.color;
         ctx.strokeStyle = s.color;
         ctx.lineWidth = 20 * t;
@@ -920,7 +922,7 @@
         ctx.translate(s.x, s.y);
         ctx.scale(s.facing || 1, 1);
         ctx.globalCompositeOperation = "lighter";
-        ctx.shadowBlur = 38;
+        ctx.shadowBlur = glow(38);
         ctx.shadowColor = mainCol;
 
         // Rising spectral flame cloak & ribcage torso
@@ -1031,7 +1033,7 @@
         const diveY = -420 + Math.min(1, prog * 2.2) * 430;
         ctx.translate(s.x, s.y + diveY);
         ctx.globalCompositeOperation = "lighter";
-        ctx.shadowBlur = 45;
+        ctx.shadowBlur = glow(45);
         ctx.shadowColor = "#00e5ff";
 
         ctx.strokeStyle = "#00e5ff";
@@ -1108,7 +1110,7 @@
           const ty = by + Math.sin(baseAng - 0.08) * 285 + w2;
           const perpX = -Math.sin(baseAng), perpY = Math.cos(baseAng);
 
-          ctx.shadowBlur = 28;
+          ctx.shadowBlur = glow(28);
           ctx.shadowColor = "#ff5722";
           ctx.fillStyle = k % 2 === 0 ? "rgba(255, 110, 0, 0.72)" : "rgba(255, 175, 0, 0.78)";
           ctx.beginPath();
@@ -1158,7 +1160,7 @@
         ctx.save();
         ctx.translate(15, -255 + roar * 0.4);
         ctx.globalCompositeOperation = "lighter";
-        ctx.shadowBlur = 32;
+        ctx.shadowBlur = glow(32);
         ctx.shadowColor = "#ff6d00";
 
         // Twin long swept-back curved fox ears (left & right with glowing crimson-gold inner fire)
@@ -1235,7 +1237,7 @@
         ctx.beginPath();
         ctx.moveTo(14, -44); ctx.lineTo(74, -26); ctx.lineTo(54, -8); ctx.lineTo(10, -20);
         ctx.closePath(); ctx.fill();
-        ctx.shadowBlur = 22; ctx.shadowColor = "#ff1744";
+        ctx.shadowBlur = glow(22); ctx.shadowColor = "#ff1744";
         ctx.fillStyle = "#ff1744";
         ctx.beginPath();
         ctx.moveTo(20, -40); ctx.lineTo(66, -26); ctx.lineTo(50, -12); ctx.lineTo(16, -22);
@@ -1248,7 +1250,7 @@
         // 5. Charging Swirling Tailed Beast Bomb (尾獸玉) right inside Kurama's roaring jaws!
         const bombR = 26 + Math.sin(s.age * 0.5) * 6 + prog * 28;
         ctx.globalCompositeOperation = "source-over";
-        ctx.shadowBlur = 36; ctx.shadowColor = "#d500f9";
+        ctx.shadowBlur = glow(36); ctx.shadowColor = "#d500f9";
         const bGrad = ctx.createRadialGradient(132, 22 + jawOpen * 0.45, 4, 132, 22 + jawOpen * 0.45, bombR);
         bGrad.addColorStop(0, "#ffffff");
         bGrad.addColorStop(0.28, "#ff1744");
@@ -1725,7 +1727,7 @@
           if (shatter < 0.7) {
             ctx.globalAlpha = alpha * (1 - shatter);
             ctx.fillStyle = "#dce8f5";
-            ctx.shadowBlur = 22;
+            ctx.shadowBlur = glow(22);
             ctx.shadowColor = "#ff80ab";
             ctx.beginPath();
             ctx.moveTo(px - 14, s.y);
