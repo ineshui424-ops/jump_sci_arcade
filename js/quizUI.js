@@ -163,6 +163,67 @@
         });
       }
 
+      const openMaskedTeacherLogin = () => {
+        let overlay = document.getElementById("modal-teacher-pwd");
+        if (!overlay) {
+          overlay = document.createElement("div");
+          overlay.id = "modal-teacher-pwd";
+          overlay.className = "modal";
+          overlay.style.zIndex = "80";
+          overlay.innerHTML = `
+            <div class="modal-card" style="width:min(420px,90%);padding:24px 26px;gap:14px;">
+              <h3 style="font-size:26px !important;margin:0;">🔑 老師管理登入</h3>
+              <div style="font-size:14px;color:#e0d8c8;">請輸入管理密碼（輸入時會自動隱藏）：</div>
+              <input id="teacher-pwd-input" type="password" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="••••"
+                style="width:100%;padding:12px 14px;font-size:24px;letter-spacing:10px;text-align:center;background:#0a0812;color:#fff8e1;border:2px solid #ffd54f;border-radius:6px;outline:none;user-select:text;-webkit-user-select:text;" />
+              <div id="teacher-pwd-err" style="min-height:20px;font-size:14px;font-weight:800;color:#ff8a80;"></div>
+              <div style="display:flex;gap:12px;width:100%;justify-content:center;">
+                <button id="btn-teacher-cancel" type="button" class="btn-glass" style="padding:9px 22px;">取消</button>
+                <button id="btn-teacher-confirm" type="button" class="btn-anime primary" style="padding:8px 28px;"><span class="btn-label" style="font-size:18px !important;">登入</span></button>
+              </div>
+            </div>
+          `;
+          (document.getElementById("app") || document.body).appendChild(overlay);
+
+          const inp = overlay.querySelector("#teacher-pwd-input");
+          const err = overlay.querySelector("#teacher-pwd-err");
+          const closeModal = () => {
+            inp.value = "";
+            err.textContent = "";
+            overlay.classList.add("hidden");
+          };
+          const submitPwd = () => {
+            const val = (inp.value || "").trim();
+            inp.value = "";
+            if (val !== ADMIN_PASS) {
+              window.Sound && window.Sound.sfxGuard && window.Sound.sfxGuard(false);
+              err.textContent = "密碼錯誤，請重試！";
+              inp.focus();
+              return;
+            }
+            closeModal();
+            this.bypassTrial = true;
+            this.saveState();
+            syncAdminBtn();
+            if (this.onStateChange) this.onStateChange();
+            window.Sound && window.Sound.sfxSelect && window.Sound.sfxSelect();
+          };
+          overlay.querySelector("#btn-teacher-cancel").addEventListener("click", closeModal);
+          overlay.querySelector("#btn-teacher-confirm").addEventListener("click", submitPwd);
+          inp.addEventListener("keydown", (ev) => {
+            ev.stopPropagation();
+            if (ev.key === "Enter") { ev.preventDefault(); submitPwd(); }
+            else if (ev.key === "Escape") { ev.preventDefault(); closeModal(); }
+          });
+        }
+        const inp = overlay.querySelector("#teacher-pwd-input");
+        const err = overlay.querySelector("#teacher-pwd-err");
+        inp.value = "";
+        err.textContent = "";
+        overlay.classList.remove("hidden");
+        setTimeout(() => inp.focus(), 40);
+      };
+
       if (adminBtn) {
         adminBtn.addEventListener("click", () => {
           if (this.bypassTrial) {
@@ -170,20 +231,10 @@
             this.saveState();
             syncAdminBtn();
             if (this.onStateChange) this.onStateChange();
-            window.alert("🔒 已登出老師模式，已恢復角色封印與答題試煉！");
+            window.Sound && window.Sound.sfxSelect && window.Sound.sfxSelect();
             return;
           }
-          const pwd = window.prompt("🔑 老師管理登入\n請輸入管理密碼：");
-          if (pwd === null) return;
-          if (pwd.trim() !== ADMIN_PASS) {
-            window.alert("密碼錯誤！");
-            return;
-          }
-          this.bypassTrial = true;
-          this.saveState();
-          syncAdminBtn();
-          if (this.onStateChange) this.onStateChange();
-          window.alert("✅ 已登入老師模式（全角色開放＋免答題直接開戰）！\n按「🔓 老師登出」即恢復原本學生進度與答題模式。");
+          openMaskedTeacherLogin();
         });
       }
 
