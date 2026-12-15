@@ -34,7 +34,7 @@
     ds: {
       key: "ds", label: "鬼滅主題曲",
       // User-selected Demon Slayer track first + auto-failover if blocked
-      videoIds: ["fUdoFOMxQX4", "pmanD_s7G3U", "CwkzK-F0Y00", "tLQLa6lM3Us"],
+      videoIds: ["E2zzrga_n_0", "fUdoFOMxQX4", "pmanD_s7G3U", "CwkzK-F0Y00"],
     },
   };
   const THEME_ORDER = ["db", "naruto", "bleach", "jjk", "mha", "op", "ds"];
