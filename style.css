@@ -28,9 +28,13 @@ html, body {
   font-family: "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   overflow: hidden;
   overscroll-behavior: none;
-  touch-action: none;
+  touch-action: manipulation;
   margin: 0;
   padding: 0;
+}
+
+button, a, label, .roster-card, .stage-btn, .quiz-tile, .online-mini-card {
+  touch-action: manipulation;
 }
 
 #app {
@@ -3223,4 +3227,96 @@ body.touch-mode .speedlines-bg {
   align-items: center;
   gap: 6px;
   cursor: pointer;
+}
+
+/* Prevent iOS Safari auto-zoom on <select> & <input> while still allowing pinch zoom-out! */
+body.touch-mode select,
+body.touch-mode .quiz-unit-select,
+body.touch-mode input[type="text"],
+body.touch-mode input[type="url"],
+body.touch-mode input[type="password"] {
+  font-size: 16px !important;
+}
+
+/* Fullscreen Hide-Toolbar Guide & Share QR Code Modals */
+.guide-modal-card, .qr-modal-card {
+  max-width: 520px !important;
+  width: min(520px, 92vw) !important;
+  text-align: left;
+}
+.guide-step-box {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 213, 79, 0.35);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 10px 0;
+  width: 100%;
+}
+.guide-step-title {
+  font-family: "PingFang HK", "Noto Sans TC", sans-serif;
+  font-weight: 900;
+  font-size: 15px;
+  color: #ffd54f;
+  margin-bottom: 6px;
+}
+.guide-step-desc {
+  font-family: "PingFang HK", "Noto Sans TC", sans-serif;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #f3ede0;
+}
+.guide-badge-kbd {
+  display: inline-block;
+  padding: 1px 7px;
+  margin: 0 2px;
+  border-radius: 5px;
+  background: rgba(0, 229, 255, 0.18);
+  border: 1px solid #00e5ff;
+  color: #b8faff;
+  font-weight: 900;
+  font-size: 12px;
+}
+.qr-canvas-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  width: 100%;
+}
+.qr-paper {
+  background: #ffffff;
+  padding: 14px;
+  border-radius: 14px;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55), 0 0 0 3px #ffd54f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.qr-paper canvas {
+  display: block;
+  width: 224px;
+  height: 224px;
+  image-rendering: pixelated;
+}
+.qr-url-box {
+  width: 100%;
+  background: rgba(8, 6, 14, 0.85);
+  border: 1px solid rgba(255, 213, 79, 0.35);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-family: "PingFang HK", "Noto Sans TC", monospace;
+  font-size: 12px;
+  color: #9ef6ff;
+  text-align: center;
+  word-break: break-all;
+  user-select: all;
+}
+.qr-room-highlight {
+  font-family: "PingFang HK", "Noto Sans TC", sans-serif;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 5px;
+  color: #ffd54f;
+  text-shadow: 0 2px 10px rgba(255, 213, 79, 0.45);
 }

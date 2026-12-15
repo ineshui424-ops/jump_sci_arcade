@@ -2,8 +2,14 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <link rel="manifest" href="manifest.json" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="manifest" href="manifest.json?v=hd58" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=hd58" />
+  <link rel="apple-touch-icon" href="assets/icon-512.png?v=hd58" />
+  <link rel="icon" type="image/png" href="assets/apple-touch-icon.png?v=hd58" />
+  <meta property="og:title" content="動漫熱血大亂鬥 | ANIME ALL-STAR CLASH" />
+  <meta property="og:description" content="七大熱血動漫 21 位戰士即時格鬥・跨裝置線上連機對戰！" />
+  <meta property="og:image" content="https://jumpsciarcade.vercel.app/assets/icon-512.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -13,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&family=Noto+Serif+TC:wght@700;900&family=Yuji+Boku&family=Yuji+Mai&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=hd54" />
+  <link rel="stylesheet" href="style.css?v=hd57" />
 </head>
 <body>
   <div id="app">
@@ -43,7 +49,7 @@
           <span class="logo-top">ANIME ALL-STAR CLASH</span>
           <span class="logo-main">動漫熱血大亂鬥</span>
         </h1>
-        <p class="title-sub">龍珠 × 火影忍者 × 死神 × 咒術迴戰 × 我的英雄學院 × 海賊王</p>
+        <p class="title-sub">龍珠 × 火影忍者 × 死神 × 咒術迴戰 × 我的英雄學院 × 海賊王 × 鬼滅之刃</p>
 
         <div class="mode-buttons">
           <button class="btn-anime primary" data-mode="cpu">
@@ -66,6 +72,7 @@
 
         <div class="title-footer">
           <button id="btn-open-leaderboard-title" class="btn-glass" style="border-color:#ffd54f;color:#ffe082;">🏆 排行榜</button>
+          <button id="btn-share-qr-title" class="btn-glass" style="border-color:#00e5ff;color:#b8faff;">📱 分享 QR</button>
           <button id="btn-fullscreen-title" class="btn-glass">⛶ 全螢幕</button>
           <a href="slicer.html" class="btn-glass" style="text-decoration:none;border-color:#00e5ff;color:#9ef6ff;">✂️ 導入精靈圖</a>
           <button id="btn-open-controls" class="btn-glass">⌨️ 操作說明</button>
@@ -382,7 +389,10 @@
           <div class="online-code-banner">
             <div class="online-code-label">房間號碼 ROOM CODE</div>
             <div id="online-room-code-display" class="online-code-big">4829</div>
-            <button id="btn-online-copy-code" type="button" class="btn-mini">📋 複製房號</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+              <button id="btn-online-copy-code" type="button" class="btn-mini">📋 複製房號</button>
+              <button id="btn-online-room-qr" type="button" class="btn-mini" style="border-color:#00e5ff;color:#b8faff;">📱 掃碼入房</button>
+            </div>
           </div>
 
           <div class="online-matchup-row" style="display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;width:100%;">
@@ -501,6 +511,61 @@
       </div>
     </div>
 
+    <!-- FULLSCREEN HIDE-TOOLBAR GUIDE MODAL (iPhone / iPad Safari) -->
+    <div id="modal-fullscreen-guide" class="modal hidden">
+      <div class="modal-card guide-modal-card">
+        <div class="online-top-row">
+          <div>
+            <div class="school-auth-badge">MOBILE FULLSCREEN · 滿屏對戰指引</div>
+            <h3 class="online-title">📱 手機／iPad 隱藏工具列全螢幕教學</h3>
+          </div>
+          <button id="btn-fs-guide-close" type="button" class="btn-mini quiz-close-x">✕ 關閉</button>
+        </div>
+        <div class="guide-step-box">
+          <div class="guide-step-title">✨ 方法一：1 秒隱藏網址列（Hide Toolbar）</div>
+          <div class="guide-step-desc">
+            1. 先將手機打橫（橫向全屏手感最佳）。<br />
+            2. 點擊 Safari 網址列左側嘅 <span class="guide-badge-kbd">大小 / ❏</span> 圖示。<br />
+            3. 揀選 <span class="guide-badge-kbd">隱藏工具列 (Hide Toolbar)</span>，網址列同分頁列會即刻收起！
+          </div>
+        </div>
+        <div class="guide-step-box">
+          <div class="guide-step-title">🚀 方法二：永久像 App 一樣完全滿屏（推薦）</div>
+          <div class="guide-step-desc">
+            1. 點擊 Safari 工具列嘅 <span class="guide-badge-kbd">分享 ⬆︎</span> 按鈕。<br />
+            2. 往下滑揀選 <span class="guide-badge-kbd">加入主畫面 (Add to Home Screen)</span>。<br />
+            3. 以後由手機桌面圖示打開，即永久 <b>零網址列滿屏</b> 遊玩！
+          </div>
+        </div>
+        <button id="btn-fs-guide-ok" type="button" class="btn-anime primary" style="width:100%;"><span class="btn-label">明白！返去開戰</span></button>
+      </div>
+    </div>
+
+    <!-- SHARE & ROOM INVITE QR CODE MODAL -->
+    <div id="modal-qr" class="modal hidden">
+      <div class="modal-card qr-modal-card">
+        <div class="online-top-row">
+          <div>
+            <div id="qr-modal-badge" class="school-auth-badge">SHARE QR CODE · 一掃即玩</div>
+            <h3 id="qr-modal-title" class="online-title">📱 掃碼進入動漫熱血大亂鬥</h3>
+          </div>
+          <button id="btn-qr-close" type="button" class="btn-mini quiz-close-x">✕ 關閉</button>
+        </div>
+        <div class="qr-canvas-wrap">
+          <div id="qr-room-highlight" class="qr-room-highlight hidden">房號 4829</div>
+          <div class="qr-paper">
+            <canvas id="qr-canvas" width="240" height="240"></canvas>
+          </div>
+          <div id="qr-modal-sub" class="guide-step-desc" style="text-align:center;">用手機／iPad 相機掃描 QR Code 即可直接打開遊戲！</div>
+          <div id="qr-url-text" class="qr-url-box">https://jumpsciarcade.vercel.app/</div>
+          <div style="display:flex;gap:10px;width:100%;justify-content:center;">
+            <button id="btn-qr-copy" type="button" class="btn-anime secondary" style="flex:1;"><span class="btn-label">📋 複製連結</span></button>
+            <button id="btn-qr-done" type="button" class="btn-glass">關閉</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- PAUSE MODAL -->
     <div id="modal-pause" class="modal hidden">
       <div class="modal-card">
@@ -580,9 +645,10 @@
 
   <script src="https://www.youtube.com/iframe_api"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/qrMini.js?v=hd57"></script>
   <script src="js/onlineConfig.js?v=hd47"></script>
   <script src="js/audio.js?v=hd56"></script>
-  <script src="js/effects.js?v=hd54"></script>
+  <script src="js/effects.js?v=hd57"></script>
   <script src="js/stages.js?v=hd54"></script>
   <script src="js/sheetManifest.js?v=hd34"></script>
   <script src="js/spriteEngine.js?v=hd54"></script>
@@ -594,6 +660,6 @@
   <script src="js/cloudStats.js?v=hd52"></script>
   <script src="js/fighter.js?v=hd54"></script>
   <script src="js/ai.js?v=hd22"></script>
-  <script src="js/game.js?v=hd54"></script>
+  <script src="js/game.js?v=hd57"></script>
 </body>
 </html>
