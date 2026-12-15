@@ -744,20 +744,21 @@
       const renderMiniRoster = () => {
         if (!rosterMini) return;
         rosterMini.style.display = "grid";
-        rosterMini.style.gridTemplateColumns = "repeat(9, 1fr)";
+        rosterMini.style.gridTemplateColumns = "repeat(9, minmax(0, 1fr))";
         rosterMini.style.gap = "5px";
         rosterMini.style.width = "100%";
+        rosterMini.style.minWidth = "0";
         rosterMini.innerHTML = "";
         const myIdx = net.role === "guest" ? net.p2CharIdx : net.p1CharIdx;
         window.CHARACTERS.forEach((ch, idx) => {
           const unlocked = !window.QuizUnlock || window.QuizUnlock.isUnlocked(ch.id);
           const card = document.createElement("div");
           card.className = `online-mini-card${unlocked ? "" : " locked"}${idx === myIdx ? " mine" : ""}`;
-          card.style.cssText = "position:relative;height:62px;overflow:hidden;border-radius:4px;cursor:pointer;";
+          card.style.cssText = "position:relative;min-width:0;width:100%;height:62px;max-height:62px;overflow:hidden;border-radius:4px;cursor:pointer;";
           card.innerHTML = `
-            <img src="${ch.portraitSrc}" alt="${ch.name}" style="width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block;" />
-            ${unlocked ? "" : `<div class="online-mini-lock" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;">🔒</div>`}
-            <div class="online-mini-name" style="position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,0.82);font-size:10px;text-align:center;color:#fff;">${ch.name}</div>
+            <img src="${ch.portraitSrc}" alt="${ch.name}" style="position:absolute;inset:0;width:100%;height:100%;max-height:62px;object-fit:cover;object-position:center 20%;display:block;" />
+            ${unlocked ? "" : `<div class="online-mini-lock" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;z-index:2;">🔒</div>`}
+            <div class="online-mini-name" style="position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,0.82);font-size:10px;text-align:center;color:#fff;z-index:3;">${ch.name}</div>
           `;
           card.addEventListener("click", () => {
             window.Sound.sfxSelect();
