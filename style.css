@@ -2302,3 +2302,86 @@ body.desktop-native #screen-select .fight-btn .btn-label {
 body.touch-mode .touch-controls {
   padding: 0 32px 10px !important;
 }
+
+/* =====================================================================
+   MOBILE 60FPS GPU BOOST (Eliminate 10x live backdrop-filter blur over canvas!)
+   + RAZOR-SHARP UI TYPOGRAPHY (Keep Yuji Mai for big titles; crisp Sans for small text!)
+   ===================================================================== */
+.t-btn,
+.btn-glass,
+.touch-dpad-cross {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.t-btn {
+  background: rgba(10, 8, 18, 0.76) !important;
+}
+
+.t-atk {
+  background: rgba(215, 65, 24, 0.72) !important;
+}
+
+.t-skill {
+  background: rgba(20, 76, 180, 0.7) !important;
+}
+
+.t-down {
+  background: rgba(78, 52, 12, 0.76) !important;
+}
+
+/* Small UI labels MUST use crisp clean Sans-Serif instead of rough thin brush strokes! */
+.card-name,
+.card-anime,
+.anime-col-header,
+.stage-picker-title,
+.stage-btn-name,
+.stage-btn-tag,
+.move-row,
+.move-name,
+.step-hint,
+.quiz-subj-btn,
+.quiz-lang-btn,
+.btn-mini,
+.btn-glass {
+  font-family: "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95) !important;
+  letter-spacing: 0.5px !important;
+}
+
+.card-name {
+  font-size: 13px !important;
+  font-weight: 900 !important;
+}
+
+.stage-btn-name {
+  font-size: 13px !important;
+  font-weight: 900 !important;
+}
+
+/* Crisp anti-blurred big calligraphy titles (remove muddy large text-shadow halos) */
+.select-heading,
+.preview-name,
+.hud-name,
+.btn-label {
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.95) !important;
+}
+
+/* Responsive MacBook / compact desktop height support inside desktop-native mode */
+body.desktop-native #screen-select .standee-wrap {
+  height: clamp(165px, 28vh, 300px) !important;
+}
+
+body.desktop-native #screen-select .standee-img.portrait-card-mode {
+  width: clamp(210px, 18.5vw, 310px) !important;
+  height: clamp(155px, 25vh, 270px) !important;
+}
+
+body.desktop-native #screen-select .roster-card {
+  height: clamp(62px, 10.6vh, 112px) !important;
+}
+
+body.desktop-native #screen-select .stage-btn {
+  height: clamp(32px, 5.4vh, 54px) !important;
+}
