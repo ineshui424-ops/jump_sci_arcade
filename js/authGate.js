@@ -147,12 +147,15 @@
         ? this.user.allowedSubjects
         : ["bio", "sci"];
       const isTeacherOrDemo = this.user.isDemo || this.user.noRank || this.user.role === "teacher";
+      const nm = String(this.user.name || "").trim();
+      if (!isTeacherOrDemo && /^4[A-Za-z0-9]/.test(nm)) {
+        return ["bio"];
+      }
       const out = [];
       if (raw.includes("bio")) out.push("bio");
       if (raw.includes("sci1")) out.push("sci1");
       if (raw.includes("sci2")) out.push("sci2");
       if (raw.includes("sci")) {
-        const nm = String(this.user.name || "").trim();
         if (!isTeacherOrDemo && /^1[A-Za-z0-9]/.test(nm)) {
           if (!out.includes("sci1")) out.push("sci1");
         } else if (!isTeacherOrDemo && /^2[A-Za-z0-9]/.test(nm)) {
@@ -237,7 +240,7 @@
       if (!inp || !btn) return;
       const raw = inp.value.trim();
       if (!raw) {
-        this.showMsg("請輸入校內電郵或學號（例如 s261001）");
+        this.showMsg("請輸入校內電郵");
         inp.focus();
         return;
       }

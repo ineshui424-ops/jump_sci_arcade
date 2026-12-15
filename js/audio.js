@@ -28,11 +28,16 @@
     },
     op: {
       key: "op", label: "海賊王主題曲",
-      // Auto-failover: classic embeddable One Piece battle tracks + heroic pirate synth fallback!
-      videoIds: ["daFi4MScfl8", "4J7K3yacig4", "IHhNTt3oxtY"],
+      // User-selected One Piece track first + auto-failover if blocked
+      videoIds: ["y3rc-S8allE", "daFi4MScfl8", "4J7K3yacig4", "IHhNTt3oxtY"],
+    },
+    ds: {
+      key: "ds", label: "鬼滅主題曲",
+      // User-selected Demon Slayer track first + auto-failover if blocked
+      videoIds: ["fUdoFOMxQX4", "pmanD_s7G3U", "CwkzK-F0Y00", "tLQLa6lM3Us"],
     },
   };
-  const THEME_ORDER = ["db", "naruto", "bleach", "jjk", "mha", "op"];
+  const THEME_ORDER = ["db", "naruto", "bleach", "jjk", "mha", "op", "ds"];
 
   const SYNTH_TRACKS = {
     menu: {
@@ -70,6 +75,12 @@
       // Heroic Grand Line brass-march rhythm (Overtaken / We Are! spirit!)
       bass: [146.8, 0, 146.8, 174.6, 196, 0, 174.6, 146.8, 130.8, 0, 130.8, 146.8, 174.6, 196, 220, 196],
       lead: [587.3, 0, 587.3, 659.2, 784, 880, 784, 659.2, 523.2, 587.3, 659.2, 0, 784, 880, 1046.5, 880],
+    },
+    ds: {
+      tempoMs: 98,
+      // High-tempo Japanese Hirajoshi pentatonic Taiko battle theme (Demon Slayer spirit!)
+      bass: [164.8, 0, 164.8, 174.6, 196, 0, 174.6, 164.8, 130.8, 0, 130.8, 146.8, 164.8, 174.6, 196, 164.8],
+      lead: [659.2, 784, 880, 0, 987.8, 880, 784, 659.2, 587.3, 659.2, 784, 880, 1046.5, 987.8, 880, 784],
     },
   };
 

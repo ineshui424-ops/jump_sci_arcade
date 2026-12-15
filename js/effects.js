@@ -325,6 +325,7 @@
                 hitX: (p.x + tx) * 0.5,
                 hitY: (p.y + ty) * 0.5,
                 isUlt: p.isUlt,
+                hitType: p.isUlt ? "ult" : "skill",
               });
               p.hitsLeft--;
               p.hitCooldown = p.multiHitInterval || 8;
@@ -384,6 +385,7 @@
                 hitX: target.x,
                 hitY: b.y,
                 isUlt: b.isUlt,
+                hitType: b.isUlt ? "ult" : "skill",
               });
               // Impact dust explosion behind target getting blasted by beam!
               this.spawnRing(target.x + b.facing * 26, b.y, b.color, b.height * 1.4, 8, 12);
@@ -843,18 +845,21 @@
         ctx.restore();
       });
 
-      // 9. Demon Slayer / JJK Sumi-e Ink Brush Skill Callouts & Floating Damage!
+      // 9. Demon Slayer / JJK Sumi-e Ink Brush Skill Callouts & Crisp Arcade Floating Damage Numbers!
       this.floatingTexts.forEach((ft) => {
         const t = ft.life / ft.maxLife;
         const pop = t > 0.82 ? 1 + (t - 0.82) * 3.2 : 1;
-        const isCallout = ft.text.length >= 2 && !/^\d+$/.test(ft.text);
+        const isDmgNum = /-\d+/.test(ft.text);
+        const isCallout = !isDmgNum && ft.text.length >= 2;
         ctx.save();
         ctx.globalAlpha = Math.min(1, t * 1.7);
         ctx.translate(ft.x, ft.y);
         ctx.scale(pop, pop);
 
         const fontSize = Math.round((isCallout ? 32 : 28) * ft.scale);
-        ctx.font = `900 ${fontSize}px "Yuji Mai", "Yuji Boku", "Kaiti TC", "STKaiti", "Noto Serif TC", serif`;
+        ctx.font = isDmgNum
+          ? `900 ${fontSize}px "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif`
+          : `900 ${fontSize}px "Yuji Mai", "Yuji Boku", "Kaiti TC", "STKaiti", "Noto Serif TC", serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
@@ -1781,6 +1786,68 @@
           pg.addColorStop(0, "#ffffff"); pg.addColorStop(0.35, "#d500f9"); pg.addColorStop(1, "rgba(0,0,0,0)");
           ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(cx, cy, burstR, 0, Math.PI * 2); ctx.fill();
         }
+      } else if (s.type === "tanjiro_sun_dragon") {
+        // === HINOKAMI KAGURA: BLAZING SUN DRAGON COILING ACROSS ARENA! ===
+        const f = s.facing || 1;
+        ctx.globalCompositeOperation = "lighter";
+        for (let seg = 0; seg < 16; seg++) {
+          const t = seg / 15;
+          const sx = s.x + f * (t * 680 - 120) + Math.sin(prog * 9 + seg * 0.7) * 45;
+          const sy = s.y - 125 - Math.sin(t * Math.PI) * 195 + Math.cos(prog * 11 + seg * 0.6) * 32;
+          const r = (1 - t * 0.45) * 68 * (0.75 + Math.sin(s.age * 0.3 + seg) * 0.2);
+          const fg = ctx.createRadialGradient(sx, sy, 4, sx, sy, r);
+          fg.addColorStop(0, "#fff9c4");
+          fg.addColorStop(0.38, "#ff6d00");
+          fg.addColorStop(0.75, "#d50000");
+          fg.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (s.type === "zenitsu_flaming_thunder") {
+        // === SEVENTH FORM: FLAMING THUNDER GOD GOLDEN LIGHTNING DRAGON! ===
+        const f = s.facing || 1;
+        ctx.globalCompositeOperation = "lighter";
+        const headX = s.x + f * (prog * 980);
+        const headY = s.y - 115 + Math.sin(s.age * 0.6) * 28;
+        ctx.strokeStyle = "#ffd600";
+        ctx.lineWidth = 22;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(s.x - f * 80, s.y - 95);
+        for (let k = 1; k <= 10; k++) {
+          const lx = (s.x - f * 80) + (headX - (s.x - f * 80)) * (k / 10);
+          const ly = s.y - 105 + Math.sin(k * 1.9 + s.age * 0.9) * 58;
+          ctx.lineTo(lx, ly);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 8;
+        ctx.stroke();
+        const dg = ctx.createRadialGradient(headX, headY, 8, headX, headY, 115);
+        dg.addColorStop(0, "#ffffff"); dg.addColorStop(0.35, "#ffd600"); dg.addColorStop(0.72, "#00e5ff"); dg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = dg;
+        ctx.beginPath(); ctx.arc(headX, headY, 115, 0, Math.PI * 2); ctx.fill();
+      } else if (s.type === "akaza_compass") {
+        // === DESTRUCTIVE DEATH: 12-POINTED CERULEAN SNOWFLAKE COMPASS NEEDLE! ===
+        const r = Math.min(1, prog * 3.5) * 265;
+        ctx.save();
+        ctx.translate(s.x, s.y - 12);
+        ctx.scale(1, 0.34);
+        ctx.rotate(s.age * 0.045);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.strokeStyle = "#80f3ff";
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2); ctx.stroke();
+        for (let k = 0; k < 12; k++) {
+          const ang = (k / 12) * Math.PI * 2;
+          const len = k % 2 === 0 ? r * 1.15 : r * 0.82;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
       ctx.restore();

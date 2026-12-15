@@ -78,6 +78,17 @@
       floorTint: "rgba(24, 6, 14, 0.38)",
       rimColor: "rgba(255, 90, 50, 0.28)",
     },
+    {
+      id: "infinity_castle",
+      name: "無限城",
+      tag: "鬼滅・萬象迴廊",
+      imageSrc: "assets/stages/infinity_castle.jpg",
+      fallbackThumb: "linear-gradient(135deg, #1b0a05, #6d280b, #ffb300)",
+      ambientType: "embers",
+      ambientColor: "#ffb300",
+      floorTint: "rgba(30, 12, 5, 0.36)",
+      rimColor: "rgba(255, 179, 0, 0.32)",
+    },
   ];
 
   // Preload all 3 stage images
@@ -330,6 +341,68 @@
         oFloor.addColorStop(1, "#090306");
         ctx.fillStyle = oFloor;
         ctx.fillRect(-padX, groundY - 16, width + padX * 2, height - groundY + padY + 26);
+      } else if (stage.id === "infinity_castle") {
+        // Demon Slayer Infinity Castle: Escher-like floating wooden Japanese pavilions, warm shoji screens & lanterns!
+        sky.addColorStop(0, "#120603");
+        sky.addColorStop(0.42, "#2c1107");
+        sky.addColorStop(0.78, "#4b1f0c");
+        sky.addColorStop(1, "#160804");
+        ctx.fillStyle = sky;
+        ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);
+
+        // Distant floating inverted shoji towers & wooden corridors
+        const towers = [
+          { x: -120, y: 40, w: 220, h: 460 },
+          { x: 180, y: 120, w: 190, h: 380 },
+          { x: 520, y: 30, w: 240, h: 480 },
+          { x: 860, y: 95, w: 210, h: 410 },
+          { x: 1140, y: 20, w: 240, h: 490 },
+        ];
+        towers.forEach((tw, idx) => {
+          const drift = Math.sin(time * 0.012 + idx * 1.4) * 8;
+          ctx.fillStyle = idx % 2 === 0 ? "#240e06" : "#1b0a04";
+          ctx.fillRect(tw.x, tw.y + drift, tw.w, tw.h);
+          ctx.strokeStyle = "#8d4e1f";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(tw.x, tw.y + drift, tw.w, tw.h);
+          // Warm glowing shoji lattice panels
+          for (let r = 0; r < 4; r++) {
+            for (let c = 0; c < 3; c++) {
+              const px = tw.x + 18 + c * ((tw.w - 36) / 3);
+              const py = tw.y + drift + 28 + r * 92;
+              const pw = (tw.w - 56) / 3;
+              ctx.fillStyle = (r + c + idx) % 3 === 0 ? "rgba(255, 196, 86, 0.45)" : "rgba(255, 145, 45, 0.22)";
+              ctx.fillRect(px, py, pw, 62);
+              ctx.strokeStyle = "#3e1a09";
+              ctx.lineWidth = 2;
+              ctx.strokeRect(px, py, pw, 62);
+            }
+          }
+        });
+
+        // Glowing warm paper lanterns swaying across the void
+        for (let l = 0; l < 7; l++) {
+          const lx = 110 + l * 180;
+          const ly = 140 + (l % 2) * 85 + Math.sin(time * 0.03 + l) * 6;
+          const lg = ctx.createRadialGradient(lx, ly, 4, lx, ly, 48);
+          lg.addColorStop(0, "rgba(255, 240, 180, 0.95)");
+          lg.addColorStop(0.4, "rgba(255, 145, 0, 0.45)");
+          lg.addColorStop(1, "rgba(255, 90, 0, 0)");
+          ctx.fillStyle = lg;
+          ctx.beginPath(); ctx.arc(lx, ly, 48, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffe082";
+          ctx.fillRect(lx - 8, ly - 12, 16, 24);
+        }
+
+        // Crimson-framed tatami wooden combat bridge floor
+        const cFloor = ctx.createLinearGradient(0, groundY - 14, 0, height + padY);
+        cFloor.addColorStop(0, "#7a441e");
+        cFloor.addColorStop(0.22, "#46220d");
+        cFloor.addColorStop(1, "#140803");
+        ctx.fillStyle = cFloor;
+        ctx.fillRect(-padX, groundY - 14, width + padX * 2, height - groundY + padY + 24);
+        ctx.fillStyle = "#b71c1c";
+        ctx.fillRect(-padX, groundY - 14, width + padX * 2, 7);
       } else {
         ctx.fillStyle = "#10121e";
         ctx.fillRect(-padX, -padY, width + padX * 2, height + padY * 2);

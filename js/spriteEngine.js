@@ -199,6 +199,30 @@
       eye: "#222", eyeAwk: "#ff1744", aura: "#d50000", auraAwk: "#ff1744",
       sword: "katana", hairStyle: "shanks", outfitStyle: "shanks",
     },
+    tanjiro: {
+      hair: "#4a1118", hairSh: "#1f0509", hairHi: "#8c2330",
+      skin: "#fbd4b4", skinSh: "#cf9974", skinHi: "#ffeadd",
+      top: "#00a878", topSh: "#0e1415", topHi: "#4ce0b3", under: "#161820", belt: "#f5f5f5",
+      pants: "#161820", pantsSh: "#090a10", boot: "#f5f5f5", bootTrim: "#00a878",
+      eye: "#7b1fa2", eyeAwk: "#ff1744", aura: "#00e5ff", auraAwk: "#ff3d00",
+      sword: "katana", hairStyle: "tanjiro", outfitStyle: "tanjiro",
+    },
+    zenitsu: {
+      hair: "#ffd600", hairSh: "#ff8f00", hairHi: "#fff9c4",
+      skin: "#fce0c4", skinSh: "#d1a37e", skinHi: "#fff2e5",
+      top: "#ff9800", topSh: "#e65100", topHi: "#ffd600", under: "#161820", belt: "#f5f5f5",
+      pants: "#161820", pantsSh: "#090a10", boot: "#f5f5f5", bootTrim: "#ffd600",
+      eye: "#ff8f00", eyeAwk: "#00e5ff", aura: "#ffd600", auraAwk: "#00e5ff",
+      sword: "katana", hairStyle: "zenitsu", outfitStyle: "zenitsu",
+    },
+    akaza: {
+      hair: "#ff4081", hairSh: "#ad1457", hairHi: "#ff80ab",
+      skin: "#e3ecf5", skinSh: "#a8bed4", skinHi: "#ffffff",
+      top: "#c2185b", topSh: "#7b0d3a", topHi: "#f06292", under: "#3b5998", belt: "#00e5ff",
+      pants: "#f5f7fa", pantsSh: "#b0bec5", boot: "#283593", bootTrim: "#ff4081",
+      eye: "#ffd600", eyeAwk: "#00e5ff", aura: "#40c4ff", auraAwk: "#ff4081",
+      hairStyle: "akaza", outfitStyle: "akaza",
+    },
   };
 
   function px(ctx, x, y, w, h, col) {
@@ -378,8 +402,8 @@
       pxLimb(ctx, tx - 6, hipY + 3, tx - 22, hipY - 2 + (fIdx % 2) * 3, 4, topCol, topSh);
     }
 
-    // 1. Back Leg & Sculpted Boot (Wide flared Hakama for Ichigo/Byakuya/Aizen/Sukuna!)
-    const isHakama = ["ichigo", "byakuya", "aizen", "sukuna"].includes(charId);
+    // 1. Back Leg & Sculpted Boot (Wide flared Hakama for Ichigo/Byakuya/Aizen/Sukuna/Demon Slayer!)
+    const isHakama = ["ichigo", "byakuya", "aizen", "sukuna", "tanjiro", "zenitsu", "akaza"].includes(charId);
     const legW = isHakama ? 9 : charId === "gojo" ? 5 : 6;
     pxLimb(ctx, tx - 4, hipY, (tx - 4 + lFootX) * 0.5 - 2, (hipY + lFootY) * 0.5, legW, pantsSh, "#090a12");
     pxLimb(ctx, (tx - 4 + lFootX) * 0.5 - 2, (hipY + lFootY) * 0.5, lFootX, lFootY - 3, isHakama ? 10 : legW - 1, pantsSh, "#090a12");

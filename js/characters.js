@@ -7,6 +7,7 @@
     { key: "jjk",    name: "咒術迴戰", color: "#2979ff" },
     { key: "mha",    name: "我英",     color: "#00e676" },
     { key: "op",     name: "海賊王",   color: "linear-gradient(90deg, #e53935, #ffb300)" },
+    { key: "ds",     name: "鬼滅之刃", color: "linear-gradient(90deg, #00b894, #ff5722)" },
   ];
 
   const CHARACTERS = [
@@ -273,6 +274,50 @@
         ult: { name: "霸王色極意・神避", cost: 100, desc: "紅黑閃電撕裂蒼穹！毀滅級神避斬波秒殺全場" },
       },
     },
+
+    // ==================== 7. DEMON SLAYER (鬼滅之刃) ====================
+    {
+      id: "tanjiro", animeKey: "ds", name: "竈門炭治郎", enName: "KAMADO TANJIRO", anime: "鬼滅之刃 DEMON SLAYER",
+      style: "水火雙呼吸・連斬反攻",
+      spriteSrc: "assets/portraits/tanjiro.svg", portraitSrc: "assets/portraits/tanjiro.svg", isPortraitStandee: true,
+      targetHeight: 170, themeColor: "#00b894", accentColor: "#ff5722", awakenedColor: "#ff1744",
+      maxHp: 1000, speed: 8.2, jumpPower: 17.3, attackPower: 1.04,
+      ultQuote: "「火之神神樂！！日暈之龍・頭舞——！！」",
+      winQuote: "「只要心入面嘅火未熄，我就永遠唔會放棄！」",
+      moves: {
+        s1: { name: "水之呼吸・生生流轉", cost: 25, desc: "浮世繪水龍盤旋突進斬擊" },
+        s2: { name: "火之神神樂・圓舞一閃", cost: 40, desc: "瞬步逼近揮出熾熱紅蓮火輪" },
+        ult: { name: "火之神神樂・日暈之龍頭舞", cost: 100, desc: "赫刀斑紋覺醒召喚巨型火龍焚盡戰場" },
+      },
+    },
+    {
+      id: "zenitsu", animeKey: "ds", name: "我妻善逸", enName: "AGATSUMA ZENITSU", anime: "鬼滅之刃 DEMON SLAYER",
+      style: "極速居合・雷電瞬殺",
+      spriteSrc: "assets/portraits/zenitsu.svg", portraitSrc: "assets/portraits/zenitsu.svg", isPortraitStandee: true,
+      targetHeight: 168, themeColor: "#ffd600", accentColor: "#00e5ff", awakenedColor: "#ffea00",
+      maxHp: 940, speed: 8.9, jumpPower: 17.5, attackPower: 1.07,
+      ultQuote: "「雷之呼吸・柒之型！！火雷神——！！」",
+      winQuote: "「嗚哇贏咗啦！我真係靠一招打天下㗎！」",
+      moves: {
+        s1: { name: "雷之呼吸・霹靂一閃", cost: 25, desc: "超音速金藍電光貫穿瞬斬" },
+        s2: { name: "霹靂一閃・六連", cost: 40, desc: "六段高速折返雷電亂舞斬擊" },
+        ult: { name: "柒之型・火雷神", cost: 100, desc: "金色巨型雷龍咆哮貫穿全場" },
+      },
+    },
+    {
+      id: "akaza", animeKey: "ds", name: "猗窩座", enName: "AKAZA", anime: "鬼滅之刃 DEMON SLAYER",
+      style: "上弦之參・空壓體術",
+      spriteSrc: "assets/portraits/akaza.svg", portraitSrc: "assets/portraits/akaza.svg", isPortraitStandee: true,
+      targetHeight: 174, themeColor: "#ff4081", accentColor: "#00e5ff", awakenedColor: "#40c4ff",
+      maxHp: 1040, speed: 8.4, jumpPower: 17.4, attackPower: 1.06,
+      ultQuote: "「術式展開・破壞殺！！終式・青銀亂殘光！！」",
+      winQuote: "「你嘅武藝已經接近至高領域，下次再戰過！」",
+      moves: {
+        s1: { name: "破壞殺・空式", cost: 25, desc: "遠程三連發青白衝擊拳壓" },
+        s2: { name: "破壞殺・亂式", cost: 40, desc: "瞬身貼近轟出狂暴連環空壓拳" },
+        ult: { name: "終式・青銀亂殘光", cost: 100, desc: "展開破壞殺羅針全場降下青白衝擊雨" },
+      },
+    },
   ];
 
   // Initialize Pixel Sprite Engine for all 15 characters FIRST so procedural portraits can be generated!
@@ -528,11 +573,12 @@
         ctx.beginPath(); ctx.arc(28 + Math.sin(t) * 8, -86 + Math.cos(t) * 8, 3.5, 0, Math.PI * 2); ctx.fill();
       }
 
-      if (charId === "deku" || charId === "sasuke" || charId === "yuji" || awakened || isCharging) {
+      if (charId === "deku" || charId === "sasuke" || charId === "yuji" || charId === "zenitsu" || awakened || isCharging) {
         const lCol =
           charId === "deku" ? "#00ff9d" :
           charId === "sasuke" ? "#00e5ff" :
           charId === "yuji" ? "#ff1744" :
+          charId === "zenitsu" ? "#ffd600" :
           awakened ? charData.awakenedColor : charData.accentColor;
         if (t % 2 === 0 || awakened) drawPixelLightning(ctx, t, lCol, charData.targetHeight);
       }

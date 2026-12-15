@@ -538,8 +538,8 @@ html, body {
 
 .roster-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 5px;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
 }
 
 .anime-col {
@@ -2134,8 +2134,8 @@ body.touch-mode .quick-keys {
 }
 
 #screen-select .roster-grid {
-  grid-template-columns: repeat(6, 1fr) !important;
-  gap: 4px !important;
+  grid-template-columns: repeat(7, 1fr) !important;
+  gap: 3px !important;
 }
 
 #screen-select .anime-col {

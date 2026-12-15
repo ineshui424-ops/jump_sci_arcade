@@ -281,7 +281,7 @@
     }
 
     isSwordUser() {
-      return ["ichigo", "byakuya", "aizen", "sasuke", "zoro", "shanks"].includes(this.char.id);
+      return ["ichigo", "byakuya", "aizen", "sasuke", "zoro", "shanks", "tanjiro", "zenitsu"].includes(this.char.id);
     }
 
     startNormalAttack() {
@@ -597,6 +597,67 @@
             hitsLeft: 1, hitCooldown: 0, life: 42,
           });
         });
+      } else if (id === "tanjiro") {
+        // Water Breathing Tenth Form: Constant Flux (水之呼吸・生生流轉) — Ukiyo-e surging water dragon slash!
+        this.setState("skill1", 26, null);
+        this.vx = this.facing * 22;
+        window.Sound.sfxSlash();
+        window.Effects.spawnRing(this.x + this.facing * 35, this.y - 86, "#00e5ff", 130, 8, 16);
+        window.Effects.spawnParticles(this.x + this.facing * 45, this.y - 86, "#40e0ff", 18, 11, 5.5, 0.08);
+        this.scheduleStep(5, () => {
+          window.Sound.sfxSlash();
+          window.Effects.spawnSlash(this.x + this.facing * 75, this.y - 88, this.facing, "#00e5ff", 170, 16);
+          window.Effects.spawnProjectile({
+            owner: this, x: this.x + this.facing * 70, y: this.y - 86,
+            vx: this.facing * 20, vy: 0, radius: 52, damage: 112,
+            knockbackX: 15, knockbackY: -6, hitstun: 26, heavy: true,
+            color: "#00b0ff", coreColor: "#e0f7fa", style: "getsuga",
+            hitsLeft: 2, multiHitInterval: 6, hitCooldown: 0, life: 42,
+          });
+        });
+      } else if (id === "zenitsu") {
+        // Thunder Breathing First Form: Thunderclap and Flash (雷之呼吸・霹靂一閃)!
+        this.setState("skill1", 22, null);
+        this.invulnTimer = 12;
+        window.Sound.sfxDash();
+        this.scheduleStep(5, () => {
+          const startX = this.x;
+          const destX = Math.max(STAGE_LEFT + 35, Math.min(STAGE_RIGHT - 35, opponent.x + this.facing * 135));
+          const midX = (startX + destX) * 0.5;
+          window.Effects.spawnAfterimage(this, "#ffd600");
+          this.x = destX;
+          this.facing = opponent.x >= this.x ? 1 : -1;
+          window.Sound.sfxSlash();
+          window.Sound.sfxBeam();
+          game.shake = 14;
+          window.Effects.spawnSlash(midX, this.y - 86, 1, "#ffd600", 240, 14);
+          window.Effects.spawnRing(opponent.x, opponent.y - 86, "#00e5ff", 150, 7, 14);
+          window.Effects.spawnParticles(opponent.x, opponent.y - 86, "#ffd600", 22, 14, 5, 0.06);
+          if (Math.abs(opponent.x - midX) < 360 && opponent.state !== "ko") {
+            game.applyHit(this, opponent, {
+              damage: 118, knockbackX: -this.facing * 14, knockbackY: -6.5,
+              hitstun: 28, heavy: true, color: "#ffd600",
+              hitX: opponent.x, hitY: opponent.y - 86, isUlt: false, hitType: "skill",
+            });
+          }
+        });
+      } else if (id === "akaza") {
+        // Destructive Death: Air Type (破壞殺・空式) — 3 rapid piercing shockwave punches!
+        this.setState("skill1", 26, null);
+        this.vx = 0;
+        [3, 9, 15].forEach((d, i) => {
+          this.scheduleStep(d, () => {
+            window.Sound.sfxHitHeavy();
+            window.Effects.spawnRing(this.x + this.facing * 52, this.y - 88, "#40c4ff", 78, 5, 11);
+            window.Effects.spawnProjectile({
+              owner: this, x: this.x + this.facing * 64, y: this.y - 90 + (i - 1) * 20,
+              vx: this.facing * 23, vy: 0, radius: 34, damage: 44,
+              knockbackX: 9, knockbackY: -3.5, hitstun: 18, heavy: i === 2,
+              color: "#00e5ff", coreColor: "#ffffff", style: "orb",
+              hitsLeft: 1, hitCooldown: 0, life: 48,
+            });
+          });
+        });
       }
     }
 
@@ -890,6 +951,79 @@
             facing: this.facing, length: 130, maxLength: 740, height: 84,
             color: "#d50000", damagePerTick: 45, knockbackX: 20, knockbackY: -8,
             hitCooldown: 0, life: 20, isUlt: false,
+          });
+        });
+      } else if (id === "tanjiro") {
+        // Hinokami Kagura: Waltz Flash (火之神神樂・圓舞一閃) — crimson blazing arc slash!
+        this.setState("skill2", 30, null);
+        this.invulnTimer = 12;
+        window.Sound.sfxDash();
+        this.scheduleStep(6, () => {
+          this.x = Math.max(STAGE_LEFT + 35, Math.min(STAGE_RIGHT - 35, opponent.x - this.facing * 95));
+          this.facing = opponent.x >= this.x ? 1 : -1;
+          window.Sound.sfxSlash();
+          window.Sound.sfxExplosion();
+          game.shake = 18;
+          game.camZoomBoost = 0.16;
+          window.Effects.spawnRing(opponent.x, opponent.y - 88, "#ff5722", 190, 10, 18);
+          window.Effects.spawnSlash(opponent.x, opponent.y - 88, this.facing, "#ff3d00", 230, 18);
+          window.Effects.spawnSlash(opponent.x, opponent.y - 88, -this.facing, "#ffd600", 190, 15);
+          window.Effects.spawnParticles(opponent.x, opponent.y - 88, "#ff6d00", 28, 15, 6, -0.08);
+          if (Math.abs(opponent.x - this.x) < 260 && opponent.state !== "ko") {
+            game.applyHit(this, opponent, {
+              damage: 162, knockbackX: this.facing * 18, knockbackY: -10,
+              hitstun: 34, heavy: true, color: "#ff5722",
+              hitX: opponent.x, hitY: opponent.y - 88, isUlt: false, hitType: "skill",
+            });
+          }
+        });
+      } else if (id === "zenitsu") {
+        // Thunderclap and Flash: Sixfold (霹靂一閃・六連) — 6 zigzag lightning strikes!
+        this.setState("skill2", 38, null);
+        this.invulnTimer = 34;
+        [-1, 1, -1, 1, -1, 1].forEach((side, idx) => {
+          this.scheduleStep(idx * 5, () => {
+            if (opponent.state === "ko") return;
+            window.Effects.spawnAfterimage(this, "#ffd600");
+            this.x = Math.max(STAGE_LEFT + 30, Math.min(STAGE_RIGHT - 30, opponent.x + side * 110));
+            this.facing = -side;
+            window.Sound.sfxSlash();
+            game.shake = idx === 5 ? 18 : 8;
+            window.Effects.spawnSlash(opponent.x, opponent.y - 90, this.facing, idx % 2 === 0 ? "#ffd600" : "#00e5ff", 195, 13);
+            if (idx === 5) window.Effects.spawnRing(opponent.x, opponent.y - 90, "#ffd600", 190, 9, 16);
+            game.applyHit(this, opponent, {
+              damage: idx === 5 ? 52 : 24,
+              knockbackX: idx === 5 ? this.facing * 18 : this.facing * 3,
+              knockbackY: idx === 5 ? -10 : -3,
+              hitstun: 26, heavy: idx === 5, color: "#ffd600",
+              hitX: opponent.x, hitY: opponent.y - 90, isUlt: false, hitType: "skill",
+            });
+          });
+        });
+      } else if (id === "akaza") {
+        // Destructive Death: Disorder (破壞殺・亂式) — teleport close + barrage of cyan shockwave fists!
+        this.setState("skill2", 34, null);
+        this.invulnTimer = 14;
+        window.Sound.sfxDash();
+        this.x = Math.max(STAGE_LEFT + 35, Math.min(STAGE_RIGHT - 35, opponent.x - this.facing * 105));
+        this.facing = opponent.x >= this.x ? 1 : -1;
+        [4, 10, 16, 22].forEach((d, idx) => {
+          this.scheduleStep(d, () => {
+            if (opponent.state === "ko") return;
+            window.Sound.sfxHitHeavy();
+            if (idx === 3) window.Sound.sfxExplosion();
+            game.shake = idx === 3 ? 18 : 9;
+            window.Effects.spawnRing(opponent.x, opponent.y - 88, idx === 3 ? "#ff4081" : "#00e5ff", idx === 3 ? 185 : 115, 8, 14);
+            window.Effects.spawnParticles(opponent.x, opponent.y - 88, "#80f3ff", 16, 13, 5, 0.05);
+            if (Math.abs(opponent.x - this.x) < 250) {
+              game.applyHit(this, opponent, {
+                damage: idx === 3 ? 68 : 34,
+                knockbackX: idx === 3 ? this.facing * 22 : this.facing * 4,
+                knockbackY: idx === 3 ? -11 : -2,
+                hitstun: 26, heavy: idx === 3, color: "#40c4ff",
+                hitX: opponent.x, hitY: opponent.y - 88, isUlt: false, hitType: "skill",
+              });
+            }
           });
         });
       }
@@ -1328,6 +1462,87 @@
             hitCooldown: 0, life: 30, isUlt: true,
           });
         });
+      } else if (id === "tanjiro") {
+        // HINOKAMI KAGURA: DRAGON SUN HALO HEAD DANCE (火之神神樂・日暈之龍頭舞)!
+        this.setState("ult", 70, null);
+        this.invulnTimer = 58;
+        window.Sound.sfxBurst();
+        window.Effects.spawnSummon({ type: "tanjiro_sun_dragon", x: this.x, y: this.groundY, facing: this.facing, life: 68 });
+        [12, 24, 36].forEach((step, idx) => {
+          this.scheduleStep(step, () => {
+            if (opponent.state === "ko") return;
+            window.Effects.spawnAfterimage(this, "#ff3d00");
+            this.x = Math.max(STAGE_LEFT + 35, Math.min(STAGE_RIGHT - 35, opponent.x + (idx % 2 === 0 ? -100 : 100)));
+            this.facing = opponent.x >= this.x ? 1 : -1;
+            window.Sound.sfxSlash();
+            if (idx === 2) { window.Sound.sfxExplosion(); window.Effects.impactFlash = 8; }
+            game.shake = 18 + idx * 9;
+            game.camZoomBoost = 0.24;
+            window.Effects.spawnSlash(opponent.x, opponent.y - 92, this.facing, idx === 2 ? "#ffd600" : "#ff3d00", 290, 20);
+            window.Effects.spawnRing(opponent.x, opponent.y - 90, "#ff5722", 240 + idx * 55, 11, 20);
+            game.applyHit(this, opponent, {
+              damage: idx === 2 ? 175 : 88,
+              knockbackX: idx === 2 ? this.facing * 26 : this.facing * 5,
+              knockbackY: idx === 2 ? -15 : -4,
+              hitstun: 44, heavy: true, color: "#ff3d00",
+              hitX: opponent.x, hitY: opponent.y - 92, isUlt: true, hitType: "ult",
+            });
+          });
+        });
+      } else if (id === "zenitsu") {
+        // THUNDER BREATHING SEVENTH FORM: FLAMING THUNDER GOD (柒之型・火雷神)!
+        this.setState("ult", 66, null);
+        this.invulnTimer = 58;
+        window.Sound.sfxBurst();
+        window.Effects.spawnSummon({ type: "zenitsu_flaming_thunder", x: this.x, y: this.groundY, facing: this.facing, life: 64 });
+        this.scheduleStep(18, () => {
+          const destX = Math.max(STAGE_LEFT + 40, Math.min(STAGE_RIGHT - 40, opponent.x + this.facing * 180));
+          window.Effects.spawnAfterimage(this, "#ffd600");
+          this.x = destX;
+          this.facing = opponent.x >= this.x ? 1 : -1;
+          window.Sound.sfxSlash();
+          window.Sound.sfxBeam();
+          window.Sound.sfxExplosion();
+          game.shake = 42;
+          game.camZoomBoost = 0.28;
+          window.Effects.impactFlash = 9;
+          window.Effects.spawnSlash(opponent.x, opponent.y - 92, 1, "#ffd600", 360, 24);
+          window.Effects.spawnSlash(opponent.x, opponent.y - 92, -1, "#00e5ff", 320, 22);
+          window.Effects.spawnRing(opponent.x, opponent.y - 92, "#ffd600", 380, 14, 24);
+          window.Effects.spawnCrater(opponent.x, this.groundY, 200);
+          game.applyHit(this, opponent, {
+            damage: 345, knockbackX: -this.facing * 28, knockbackY: -16,
+            hitstun: 50, heavy: true, color: "#ffd600",
+            hitX: opponent.x, hitY: opponent.y - 92, isUlt: true, hitType: "ult",
+          });
+        });
+      } else if (id === "akaza") {
+        // DESTRUCTIVE DEATH FINAL FORM: BLUE SILVER CHAOTIC AFTERGLOW (終式・青銀亂殘光)!
+        this.setState("ult", 70, null);
+        this.invulnTimer = 58;
+        game.domainOverlay = { type: "void", timer: 68 };
+        window.Sound.sfxBeam();
+        window.Effects.spawnSummon({ type: "akaza_compass", x: opponent.x, y: this.groundY, facing: this.facing, life: 70 });
+        window.Effects.spawnText(opponent.x, opponent.y - 230, "術式展開・破壞殺羅針！！", "#80f3ff", 1.3);
+        for (let k = 0; k < 6; k++) {
+          this.scheduleStep(12 + k * 7, () => {
+            if (opponent.state === "ko") return;
+            window.Sound.sfxExplosion();
+            if (k === 5) window.Effects.impactFlash = 8;
+            game.shake = k === 5 ? 36 : 14;
+            const ox = opponent.x + (k % 2 === 0 ? -42 : 42);
+            const oy = opponent.y - 88 + ((k % 3) - 1) * 28;
+            window.Effects.spawnRing(ox, oy, k === 5 ? "#ff4081" : "#40c4ff", k === 5 ? 340 : 165, 10, 18);
+            window.Effects.spawnParticles(ox, oy, "#80f3ff", 20, 16, 5.5, 0.04);
+            game.applyHit(this, opponent, {
+              damage: k === 5 ? 115 : 48,
+              knockbackX: k === 5 ? this.facing * 26 : 0,
+              knockbackY: k === 5 ? -14 : -2,
+              hitstun: 34, heavy: true, color: "#40c4ff",
+              hitX: ox, hitY: oy, isUlt: true, hitType: "ult",
+            });
+          });
+        }
       }
     }
 
@@ -1367,6 +1582,7 @@
             damage: m.damage, knockbackX: this.facing * m.knockbackX, knockbackY: m.knockbackY,
             hitstun: m.hitstun, heavy: m.heavy, color: this.char.themeColor,
             hitX: (this.x + opponent.x) * 0.5, hitY: opponent.y - 90, isUlt: !!m.isUlt,
+            hitType: m.isUlt ? "ult" : (this.state === "skill1" || this.state === "skill2") ? "skill" : (m.heavy ? "heavy" : "normal"),
           });
         }
       }
@@ -1376,29 +1592,58 @@
       if (this.invulnTimer > 0 || this.state === "ko") return false;
 
       const attackerDir = attacker.x >= this.x ? 1 : -1;
-      if (this.state === "guard" && this.facing === attackerDir && !hitInfo.isUlt) {
+      const dmgJitterX = Math.round((Math.random() - 0.5) * 64);
+      const dmgJitterY = Math.round((Math.random() - 0.5) * 28);
+      if (this.state === "guard" && this.facing === attackerDir) {
+        if (hitInfo.isUlt) {
+          // Ultimates are guardable: Normal Guard reduces damage by 45% (takes 55%); Perfect Parry reduces by 70% (takes 30%)!
+          const scale = Math.max(0.85, 1 - attacker.hitComboCount * 0.03);
+          const awakenMult = attacker.awakenedTimer > 0 ? 1.2 : 1.0;
+          const isPerfect = this.guardTimer > 0;
+          const ultGuardedDmg = Math.max(12, Math.round(hitInfo.damage * scale * awakenMult * (isPerfect ? 0.30 : 0.55)));
+          window.Sound.sfxGuard(isPerfect);
+          this.hp = Math.max(0, this.hp - ultGuardedDmg);
+          this.addEnergy(isPerfect ? 14 : 8);
+          this.vx = -attackerDir * (Math.abs(hitInfo.knockbackX) * (isPerfect ? 0.35 : 0.55));
+          game.hitStop = isPerfect ? 6 : 4;
+          game.shake = Math.max(game.shake, isPerfect ? 10 : 12);
+          window.Effects.spawnRing(this.x + this.facing * 28, this.y - 90, isPerfect ? "#00e5ff" : "#ffd54f", isPerfect ? 145 : 105, 8, 14);
+          window.Effects.spawnParticles(this.x + this.facing * 26, this.y - 90, isPerfect ? "#00e5ff" : "#ffd54f", 14, 9, 5, 0.12);
+          window.Effects.spawnText(
+            this.x + dmgJitterX,
+            this.y - 205 + dmgJitterY,
+            isPerfect ? `完美禦奧義 -${ultGuardedDmg}` : `防禦奧義 -${ultGuardedDmg}`,
+            isPerfect ? "#00e5ff" : "#ffd54f",
+            isPerfect ? 1.15 : 1.05
+          );
+          if (this.hp <= 0) {
+            this.setState("ko", 0, null);
+            this.vx = hitInfo.knockbackX * 1.15;
+            this.vy = -12;
+            return true;
+          }
+          return false;
+        }
         if (this.guardTimer > 0) {
           window.Sound.sfxGuard(true);
           this.addEnergy(18);
           this.invulnTimer = 14;
           attacker.vx = -attackerDir * 10;
           window.Effects.spawnRing(this.x + this.facing * 32, this.y - 90, "#00e5ff", 125, 8, 15);
-          window.Effects.spawnText(this.x, this.y - 205, "完美彈反!!", "#00e5ff", 1.25);
+          window.Effects.spawnText(this.x + dmgJitterX, this.y - 205, "完美彈反 -0", "#00e5ff", 1.15);
           game.hitStop = 6;
           return false;
         } else {
           window.Sound.sfxGuard(false);
-          const chip = Math.max(4, Math.round(hitInfo.damage * 0.2));
+          const awakenMult = attacker.awakenedTimer > 0 ? 1.2 : 1.0;
+          const chip = Math.max(4, Math.round(hitInfo.damage * awakenMult * 0.2));
           this.hp = Math.max(1, this.hp - chip);
           this.addEnergy(6);
           this.vx = -attackerDir * (Math.abs(hitInfo.knockbackX) * 0.45);
           window.Effects.spawnParticles(this.x + this.facing * 26, this.y - 90, "#00e5ff", 10, 7, 4.5, 0.1);
+          window.Effects.spawnText(this.x + dmgJitterX, this.y - 195 + dmgJitterY, `防禦 -${chip}`, "#7ceeff", 0.9);
           return false;
         }
-      }
-
-      if (this.state === "guard" && hitInfo.isUlt) {
-        window.Effects.spawnText(this.x, this.y - 225, "💥 奧義破防!!", "#ff1744", 1.15);
       }
 
       this.scriptedSteps = [];
@@ -1407,7 +1652,8 @@
       const scale = hitInfo.isUlt
         ? Math.max(0.85, 1 - (attacker.hitComboCount - 1) * 0.03)
         : Math.max(0.55, 1 - (attacker.hitComboCount - 1) * 0.08);
-      const awakenMult = attacker.awakenedTimer > 0 ? 1.2 : 1.0;
+      const isAwakened = attacker.awakenedTimer > 0;
+      const awakenMult = isAwakened ? 1.2 : 1.0;
       const finalDamage = Math.max(12, Math.round(hitInfo.damage * scale * awakenMult));
 
       this.hp = Math.max(0, this.hp - finalDamage);
@@ -1424,8 +1670,29 @@
         game.shake = Math.max(game.shake, 5);
       }
 
+      const resolvedType = hitInfo.isUlt
+        ? "ult"
+        : hitInfo.hitType || ((attacker.state === "skill1" || attacker.state === "skill2") ? "skill" : (hitInfo.heavy ? "heavy" : "normal"));
+      const awkTag = isAwakened ? "⚡" : "";
+      let dmgLabel = `${awkTag}-${finalDamage}`;
+      let dmgColor = "#ffe066";
+      let dmgScale = 0.98;
+      if (resolvedType === "ult") {
+        dmgLabel = `${awkTag}奧義 -${finalDamage}!`;
+        dmgColor = "#ff2a55";
+        dmgScale = 1.38;
+      } else if (resolvedType === "skill") {
+        dmgLabel = `${awkTag}必殺 -${finalDamage}`;
+        dmgColor = "#ff9100";
+        dmgScale = 1.18;
+      } else if (resolvedType === "heavy") {
+        dmgLabel = `${awkTag}重擊 -${finalDamage}`;
+        dmgColor = "#ff5252";
+        dmgScale = 1.12;
+      }
+
       window.Effects.spawnHitSparks(hitInfo.hitX, hitInfo.hitY, hitInfo.color || "#ffd000", hitInfo.heavy || hitInfo.isUlt);
-      window.Effects.spawnText(this.x, this.y - 190, `-${finalDamage}`, hitInfo.heavy ? "#ff3d5a" : "#ffe066", hitInfo.heavy ? 1.2 : 0.95);
+      window.Effects.spawnText(this.x + dmgJitterX, this.y - 190 + dmgJitterY, dmgLabel, dmgColor, dmgScale);
 
       if (this.hp <= 0) {
         this.setState("ko", 0, null);

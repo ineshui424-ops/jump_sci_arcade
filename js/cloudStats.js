@@ -214,7 +214,10 @@
       if (!sb) return { error: "尚未設定 Supabase 連線" };
       let q = sb.from(TABLE).select("*").eq("is_teacher", false);
       if (subject && subject !== "all") q = q.eq("subject_group", subject);
-      if (classCode && classCode !== "all") q = q.eq("class_code", classCode);
+      if (classCode && classCode !== "all") {
+        if (classCode === "S4") q = q.ilike("class_code", "4%");
+        else q = q.eq("class_code", classCode);
+      }
 
       if (tab === "online") {
         q = q.order("online_wins", { ascending: false }).order("quiz_correct", { ascending: false });
@@ -250,6 +253,21 @@
     async teacherRemoteReset(adminPass, scope, target = "", resetScores = false) {
       const sb = this.getClient();
       if (!sb) return { ok: false, error: "尚未設定 Supabase 連線" };
+      if (scope === "class" && target === "S4") {
+        let totalAffected = 0;
+        for (const cls of ["4A", "4B", "4C", "4D"]) {
+          const { data, error } = await sb.rpc("reset_student_characters", {
+            p_admin_code: String(adminPass || "").trim(),
+            p_scope: "class",
+            p_target: cls,
+            p_reset_scores: Boolean(resetScores),
+          });
+          if (error) return { ok: false, error: error.message || "遠端重設失敗" };
+          if (!data || !data.ok) return data || { ok: false, error: "無回應" };
+          totalAffected += Number(data.affected || 0);
+        }
+        return { ok: true, affected: totalAffected };
+      }
       const { data, error } = await sb.rpc("reset_student_characters", {
         p_admin_code: String(adminPass || "").trim(),
         p_scope: scope,
