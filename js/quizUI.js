@@ -34,9 +34,18 @@
       this.loadState();
     }
 
+    getStorageKey() {
+      const userKey = window.SchoolAuth && window.SchoolAuth.getUserKey ? window.SchoolAuth.getUserKey() : "guest";
+      return `${STORAGE_KEY}_${userKey}`;
+    }
+
     loadState() {
+      this.progress = {};
+      this.unlocked = {};
+      this.bypassTrial = false;
+      this.freePassCharId = null;
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(this.getStorageKey());
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed.subject) this.subject = parsed.subject;
@@ -47,6 +56,23 @@
           if (typeof parsed.bypassTrial === "boolean") this.bypassTrial = parsed.bypassTrial;
         }
       } catch (_) {}
+      this.enforceSubjectPermissions();
+    }
+
+    enforceSubjectPermissions() {
+      if (window.SchoolAuth && window.SchoolAuth.isLoggedIn && window.SchoolAuth.isLoggedIn()) {
+        const allowed = window.SchoolAuth.getAllowedSubjects();
+        if (allowed.length && !allowed.includes(this.subject)) {
+          this.subject = allowed[0];
+          this.unit = "all";
+        }
+      }
+    }
+
+    reloadForCurrentUser() {
+      this.loadState();
+      if (typeof this._syncFilterControls === "function") this._syncFilterControls();
+      if (this.onStateChange) this.onStateChange();
     }
 
     resetAllLocks() {
@@ -59,7 +85,7 @@
 
     saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        localStorage.setItem(this.getStorageKey(), JSON.stringify({
           subject: this.subject,
           lang: this.lang,
           unit: this.unit,
@@ -133,9 +159,31 @@
         });
       }
 
+      const syncFilterControls = () => {
+        this.enforceSubjectPermissions();
+        const allowed = window.SchoolAuth && window.SchoolAuth.isLoggedIn()
+          ? window.SchoolAuth.getAllowedSubjects()
+          : ["bio", "sci"];
+        subjBtns.forEach((b) => {
+          const ok = allowed.includes(b.dataset.subj);
+          b.disabled = !ok;
+          b.style.opacity = ok ? "1" : "0.35";
+          b.style.cursor = ok ? "pointer" : "not-allowed";
+          b.title = ok ? "" : (b.dataset.subj === "bio" ? "🔒 僅限修讀生物科同學" : "🔒 僅限科學科授權帳號");
+          b.classList.toggle("active", b.dataset.subj === this.subject);
+        });
+        langBtns.forEach((b) => b.classList.toggle("active", b.dataset.lang === this.lang));
+        refreshUnitDropdown();
+        syncAdminBtn();
+      };
+      this._syncFilterControls = syncFilterControls;
+
       subjBtns.forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.subj === this.subject);
         btn.addEventListener("click", () => {
+          if (window.SchoolAuth && window.SchoolAuth.isLoggedIn() && !window.SchoolAuth.isSubjectAllowed(btn.dataset.subj)) {
+            window.Sound && window.Sound.sfxGuard && window.Sound.sfxGuard(false);
+            return;
+          }
           window.Sound && window.Sound.sfxSelect();
           this.subject = btn.dataset.subj;
           this.unit = "all";
@@ -156,7 +204,7 @@
       });
 
       if (unitSelect) {
-        refreshUnitDropdown();
+        syncFilterControls();
         unitSelect.addEventListener("change", () => {
           this.unit = unitSelect.value;
           this.saveState();

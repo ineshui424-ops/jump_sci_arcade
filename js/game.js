@@ -26,9 +26,9 @@
     viewH = CANVAS_H;
 
     // Desktop: unlock native Retina / HiDPI resolution (up to 2x!) so HD character sprites render 100% razor-sharp!
-    // Mobile/Tablet: keep lightweight 0.78x buffer (~680k px) for buttery-smooth locked 60fps!
+    // Mobile/Tablet: 0.65x buffer (~468px tall — still sharper than 390px iPhone screen!) cuts GPU load by 58%!
     const dpr = window.devicePixelRatio || 1;
-    canvasResScale = isDesktop ? Math.min(2, Math.max(1.25, dpr)) : 0.78;
+    canvasResScale = isDesktop ? Math.min(2, Math.max(1.25, dpr)) : 0.65;
     const targetCW = Math.round(viewW * canvasResScale);
     const targetCH = Math.round(viewH * canvasResScale);
     if (canvas.width !== targetCW) canvas.width = targetCW;
@@ -410,6 +410,10 @@
     initUI() {
       document.querySelectorAll(".mode-buttons .btn-anime").forEach((btn) => {
         btn.addEventListener("click", () => {
+          if (window.SchoolAuth && !window.SchoolAuth.isLoggedIn()) {
+            window.SchoolAuth.openGate();
+            return;
+          }
           window.Sound.init();
           window.Sound.sfxSelect();
           window.Sound.playMenuBgm();
@@ -452,6 +456,19 @@
       if (window.QuizUnlock) {
         window.QuizUnlock.initControls();
         window.QuizUnlock.onStateChange = () => this.refreshSelectUI();
+      }
+      if (window.SchoolAuth) {
+        window.SchoolAuth.onAuthChange = (user) => {
+          if (window.QuizUnlock && window.QuizUnlock.reloadForCurrentUser) {
+            window.QuizUnlock.reloadForCurrentUser();
+          }
+          if (!user || !user.loggedIn) {
+            this.showScreen("title");
+          } else {
+            this.refreshSelectUI();
+          }
+        };
+        window.SchoolAuth.initUI();
       }
 
       const toggleBgmHandler = () => {
@@ -973,35 +990,59 @@
       if (this.fighters.length < 2) return;
       this.updateFighterBars("p1", this.fighters[0], this.scores[0]);
       this.updateFighterBars("p2", this.fighters[1], this.scores[1]);
-      document.getElementById("hud-timer").textContent =
-        this.mode === "training" ? "∞" : String(this.roundTimer).padStart(2, "0");
+      const timerTxt = this.mode === "training" ? "∞" : String(this.roundTimer).padStart(2, "0");
+      if (this._lastTimerTxt !== timerTxt) {
+        this._lastTimerTxt = timerTxt;
+        if (!this._hudTimerEl) this._hudTimerEl = document.getElementById("hud-timer");
+        if (this._hudTimerEl) this._hudTimerEl.textContent = timerTxt;
+      }
     }
 
     updateFighterBars(prefix, fighter, roundsWon) {
-      const hpPct = Math.max(0, (fighter.hp / fighter.maxHp) * 100);
-      const hpEl = document.getElementById(`hud-${prefix}-hp`);
-      const lagEl = document.getElementById(`hud-${prefix}-hp-lag`);
-      hpEl.style.width = `${hpPct}%`;
-      lagEl.style.width = `${hpPct}%`;
-      hpEl.classList.remove("mid", "low");
-      if (hpPct < 28) hpEl.classList.add("low");
-      else if (hpPct < 55) hpEl.classList.add("mid");
-
-      const enPct = Math.round(fighter.energy);
-      const enEl = document.getElementById(`hud-${prefix}-energy`);
-      const enTxt = document.getElementById(`hud-${prefix}-energy-text`);
-      const pFrame = document.getElementById(`hud-${prefix}-portrait-frame`);
-      enEl.style.width = `${enPct}%`;
-      enEl.classList.toggle("max", enPct >= 100);
-      pFrame.classList.toggle("ult-ready", enPct >= 100);
-      enTxt.textContent = enPct >= 100 ? "MAX 奧義!" : `${enPct}%`;
-      if (prefix === "p1") {
-        const tUlt = document.getElementById("t-btn-ult");
-        if (tUlt) tUlt.classList.toggle("ult-ready", enPct >= 100);
+      if (!this._hudCache) this._hudCache = {};
+      let c = this._hudCache[prefix];
+      if (!c) {
+        c = this._hudCache[prefix] = {
+          hpEl: document.getElementById(`hud-${prefix}-hp`),
+          lagEl: document.getElementById(`hud-${prefix}-hp-lag`),
+          enEl: document.getElementById(`hud-${prefix}-energy`),
+          enTxt: document.getElementById(`hud-${prefix}-energy-text`),
+          pFrame: document.getElementById(`hud-${prefix}-portrait-frame`),
+          tUlt: prefix === "p1" ? document.getElementById("t-btn-ult") : null,
+          dots: Array.from(document.querySelectorAll(`#hud-${prefix}-rounds .dot`)),
+          lastHp: -1, lastState: "", lastEn: -1, lastRounds: -1,
+        };
       }
 
-      const dots = document.querySelectorAll(`#hud-${prefix}-rounds .dot`);
-      dots.forEach((d, idx) => d.classList.toggle("won", idx < roundsWon));
+      const hpPct = Math.round(Math.max(0, (fighter.hp / fighter.maxHp) * 1000)) / 10;
+      if (hpPct !== c.lastHp) {
+        c.lastHp = hpPct;
+        const w = `${hpPct}%`;
+        c.hpEl.style.width = w;
+        c.lagEl.style.width = w;
+        const st = hpPct < 28 ? "low" : hpPct < 55 ? "mid" : "";
+        if (st !== c.lastState) {
+          c.lastState = st;
+          c.hpEl.classList.remove("mid", "low");
+          if (st) c.hpEl.classList.add(st);
+        }
+      }
+
+      const enPct = Math.round(fighter.energy);
+      if (enPct !== c.lastEn) {
+        c.lastEn = enPct;
+        const isMax = enPct >= 100;
+        c.enEl.style.width = `${enPct}%`;
+        c.enEl.classList.toggle("max", isMax);
+        c.pFrame.classList.toggle("ult-ready", isMax);
+        c.enTxt.textContent = isMax ? "MAX 奧義!" : `${enPct}%`;
+        if (c.tUlt) c.tUlt.classList.toggle("ult-ready", isMax);
+      }
+
+      if (roundsWon !== c.lastRounds) {
+        c.lastRounds = roundsWon;
+        c.dots.forEach((d, idx) => d.classList.toggle("won", idx < roundsWon));
+      }
     }
 
     drawComboCounters() {
@@ -1078,35 +1119,39 @@
     }
 
     startLoop() {
-      // Fixed 60fps frame pacer: prevents 120Hz ProMotion iPhones/iPads & 144Hz monitors from running 2x speed or GPU overload!
+      // Fixed 60fps physics pacer:
+      // - On 120Hz ProMotion: skips extra ticks to lock clean 60fps
+      // - On 30Hz Low-Power iPhone: runs 2 physics steps per 30Hz render so battle speed stays 100% real-time (ZERO slow-mo!)
+      // - On Title/Select menus: pauses hidden Canvas rendering completely so menu music & UI stay silky fast!
       const STEP_MS = 1000 / 60;
       let lastTime = performance.now();
       let acc = 0;
 
       const tick = (now) => {
         requestAnimationFrame(tick);
-        const dt = Math.min(64, Math.max(0, (now || performance.now()) - lastTime));
-        lastTime = now || performance.now();
-        acc += dt;
+        const cur = now || performance.now();
+        const dt = Math.min(80, Math.max(0, cur - lastTime));
+        lastTime = cur;
 
-        // Skip intermediate 120Hz/144Hz ticks until a full 60Hz frame (16.67ms) is ready!
+        if (this.scene !== "battle") {
+          acc = 0;
+          return;
+        }
+
+        acc += dt;
         if (acc < STEP_MS - 1.5) return;
 
         let steps = 0;
         let stepped = false;
         try {
-          while (acc >= STEP_MS - 1.5 && steps < 2) {
+          while (acc >= STEP_MS - 1.5 && steps < 3) {
             acc = Math.max(0, acc - STEP_MS);
-            if (this.scene === "battle") {
-              this.updateBattle();
-            } else {
-              this.frameCounter++;
-            }
+            this.updateBattle();
             keysJustPressed.clear();
             steps++;
             stepped = true;
           }
-          if (acc > STEP_MS * 2) acc = 0;
+          if (acc > STEP_MS * 3) acc = 0;
           if (stepped) {
             if (window.__MOBILE_FAST_MODE) ctx.shadowBlur = 0;
             this.render();

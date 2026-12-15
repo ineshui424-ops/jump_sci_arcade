@@ -911,7 +911,7 @@
 
           if (custom.isHdSheet || sc < 1.2) {
             ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = "high";
+            ctx.imageSmoothingQuality = mobileFast ? "low" : "high";
             let sx = 1, sy = 1, rot = 0, tx = 0, ty = 0;
             if (state === "idle") {
               const b = Math.sin(animTick * 0.13);

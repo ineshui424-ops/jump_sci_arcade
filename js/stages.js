@@ -103,9 +103,10 @@
     const stage = STAGES.find((s) => s.id === stageId) || STAGES[0];
     const img = stageImages[stage.id];
 
-    // Overscan bounds so widescreen phones (21:9) & camera shake/zoom never show black margins
-    const padX = 360;
-    const padY = 140;
+    // Overscan bounds (lighter on mobile for faster GPU blit)
+    const fast = !!window.__MOBILE_FAST_MODE;
+    const padX = fast ? 180 : 360;
+    const padY = fast ? 90 : 140;
 
     if (img && img.complete && img.naturalWidth > 0) {
       ctx.drawImage(img, -padX, -padY, width + padX * 2, height + padY * 2);
@@ -335,21 +336,28 @@
       }
     }
 
-    // Subtle cinematic vignette & ground contrast gradient so fighters pop crisply!
-    const grad = ctx.createLinearGradient(0, groundY - 220, 0, height + padY);
-    grad.addColorStop(0, "rgba(0,0,0,0)");
-    grad.addColorStop(0.6, stage.floorTint);
-    grad.addColorStop(1, "rgba(0,0,0,0.68)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(-padX, groundY - 220, width + padX * 2, height - groundY + padY + 220);
+    // Subtle cinematic vignette & ground contrast gradient (lightweight flat tint on mobile!)
+    if (fast) {
+      ctx.fillStyle = stage.floorTint;
+      ctx.fillRect(-padX, groundY - 40, width + padX * 2, height - groundY + padY + 40);
+      ctx.fillStyle = stage.rimColor;
+      ctx.fillRect(-padX, groundY - 2, width + padX * 2, 5);
+    } else {
+      const grad = ctx.createLinearGradient(0, groundY - 220, 0, height + padY);
+      grad.addColorStop(0, "rgba(0,0,0,0)");
+      grad.addColorStop(0.6, stage.floorTint);
+      grad.addColorStop(1, "rgba(0,0,0,0.68)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(-padX, groundY - 220, width + padX * 2, height - groundY + padY + 220);
 
-    // Subtle arena horizon energy glint along ground plane
-    const lineGrad = ctx.createLinearGradient(0, groundY - 4, 0, groundY + 12);
-    lineGrad.addColorStop(0, "rgba(255,255,255,0)");
-    lineGrad.addColorStop(0.5, stage.rimColor);
-    lineGrad.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = lineGrad;
-    ctx.fillRect(-padX, groundY - 4, width + padX * 2, 16);
+      // Subtle arena horizon energy glint along ground plane
+      const lineGrad = ctx.createLinearGradient(0, groundY - 4, 0, groundY + 12);
+      lineGrad.addColorStop(0, "rgba(255,255,255,0)");
+      lineGrad.addColorStop(0.5, stage.rimColor);
+      lineGrad.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = lineGrad;
+      ctx.fillRect(-padX, groundY - 4, width + padX * 2, 16);
+    }
 
     // Domain / Genjutsu Backdrop Override! ("void" = Gojo, "shrine" = Sukuna, "tsukuyomi" = Itachi)
     if (domainOverlay && domainOverlay.timer > 0) {
@@ -448,7 +456,7 @@
     }
 
     // Atmospheric weather / drifting particles (lighter count on mobile for locked 60fps)
-    const activeMotes = window.__MOBILE_FAST_MODE ? motes.slice(0, 20) : motes;
+    const activeMotes = fast ? motes.slice(0, 12) : motes;
     ctx.save();
     if (stage.ambientType === "rain") {
       ctx.strokeStyle = "rgba(140, 235, 255, 0.28)";

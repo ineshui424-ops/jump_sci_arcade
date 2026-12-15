@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&family=Noto+Serif+TC:wght@700;900&family=Yuji+Boku&family=Yuji+Mai&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=hd40" />
+  <link rel="stylesheet" href="style.css?v=hd43" />
 </head>
 <body>
   <div id="app">
@@ -31,6 +31,11 @@
       </div>
       <div class="title-vignette"></div>
       <div class="speedlines-bg"></div>
+
+      <div class="title-auth-bar">
+        <span id="auth-user-pill-title" class="auth-user-pill hidden">🎓 未登入</span>
+        <button id="btn-auth-logout-title" class="btn-glass hidden" title="登出並切換學生帳號">🚪 登出</button>
+      </div>
 
       <div class="title-container">
         <div class="title-badge">6 大熱血作品・18 位全明星激戰</div>
@@ -71,6 +76,8 @@
         <div style="display:flex;gap:8px;align-items:center;">
           <button id="btn-back-title" class="btn-glass">← 返回主頁</button>
           <a href="slicer.html" class="btn-glass" style="text-decoration:none;border-color:#00e5ff;color:#9ef6ff;">✂️ 導入 JUS 像素圖表</a>
+          <span id="auth-user-pill-select" class="auth-user-pill hidden">🎓 學生</span>
+          <button id="btn-auth-logout-select" class="btn-mini hidden" title="登出並切換學生帳號">🚪 登出</button>
         </div>
         <div class="select-heading-wrap">
           <span class="select-en">CHARACTER SELECT</span>
@@ -292,6 +299,34 @@
       <button id="btn-dismiss-rotate" class="btn-mini">知道</button>
     </div>
 
+    <!-- SCHOOL STUDENT WHITELIST LOGIN GATE MODAL -->
+    <div id="modal-school-login" class="modal school-login-modal hidden">
+      <div class="modal-card school-login-card">
+        <div class="school-auth-badge">SCHOOL EDITION · 指定學生專屬入口</div>
+        <h3 class="school-auth-title">⚔️ 動漫熱血大亂鬥 · 學生登入</h3>
+        <p class="school-auth-sub">請使用指定校內電郵或學號登入驗證（與科學×生物 NBA Jam 同步名單）</p>
+
+        <div class="school-auth-tabs">
+          <button type="button" class="school-auth-tab active" data-tab="school">🎓 校內電郵登入</button>
+          <button type="button" class="school-auth-tab" data-tab="demo">🎮 Demo 試玩</button>
+        </div>
+
+        <div id="school-pane-email" class="school-auth-pane">
+          <label class="school-auth-label" for="school-email-input">校內電郵或學號（可直接輸入學號，自動補齊 @lstyoungkhl.edu.hk）</label>
+          <input id="school-email-input" class="school-auth-input" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="例如：s261001 或 s261001@lstyoungkhl.edu.hk" />
+          <button id="btn-school-login" type="button" class="btn-anime primary school-auth-submit"><span class="btn-label">🔐 驗證並進入戰場</span></button>
+        </div>
+
+        <div id="school-pane-demo" class="school-auth-pane hidden">
+          <label class="school-auth-label" for="school-demo-input">Demo 試玩密碼（輸入時會自動隱藏）</label>
+          <input id="school-demo-input" class="school-auth-input pwd" type="password" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="••••" />
+          <button id="btn-demo-login" type="button" class="btn-anime secondary school-auth-submit"><span class="btn-label">🎮 進入 Demo 試玩</span></button>
+        </div>
+
+        <div id="school-auth-msg" class="school-auth-msg hidden"></div>
+      </div>
+    </div>
+
     <!-- PAUSE MODAL -->
     <div id="modal-pause" class="modal hidden">
       <div class="modal-card">
@@ -372,14 +407,15 @@
   <script src="https://www.youtube.com/iframe_api"></script>
   <script src="js/audio.js?v=hd32"></script>
   <script src="js/effects.js?v=hd39"></script>
-  <script src="js/stages.js?v=hd39"></script>
+  <script src="js/stages.js?v=hd43"></script>
   <script src="js/sheetManifest.js?v=hd34"></script>
-  <script src="js/spriteEngine.js?v=hd39"></script>
+  <script src="js/spriteEngine.js?v=hd43"></script>
   <script src="js/characters.js?v=hd38"></script>
   <script src="js/quizBank.js?v=hd22"></script>
-  <script src="js/quizUI.js?v=hd41"></script>
+  <script src="js/authGate.js?v=hd42"></script>
+  <script src="js/quizUI.js?v=hd42"></script>
   <script src="js/fighter.js?v=hd39"></script>
   <script src="js/ai.js?v=hd22"></script>
-  <script src="js/game.js?v=hd39"></script>
+  <script src="js/game.js?v=hd43"></script>
 </body>
 </html>
