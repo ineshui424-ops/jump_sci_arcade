@@ -315,79 +315,62 @@
       ctx.stroke();
     }
 
-    // 2) Soft Radial Aura Halo Glow behind fighter
-    const halo = ctx.createRadialGradient(0, -h * 0.48, 12, 0, -h * 0.48, peakH * 0.66);
-    halo.addColorStop(0, coreColor);
-    halo.addColorStop(0.45, color);
-    halo.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.globalAlpha = 0.28 * intensity;
-    ctx.fillStyle = halo;
+    // 2) Fast Layered Blazing Anime Flame Silhouette (ZERO per-frame gradient allocations -> 60fps mobile!)
+    ctx.globalAlpha = 0.16 * intensity;
+    ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.ellipse(0, -h * 0.48, baseW * 1.35, peakH * 0.62, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -h * 0.48, baseW * 1.28, peakH * 0.58, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 3) Multi-Layer Sculpted Blazing Anime Flame Silhouette (Outer -> Mid -> Inner White-Hot Core)
     const layers = [
-      { wScale: 1.18, hScale: 1.04, col: color, alpha: 0.34 * intensity, freq: 0.26, phase: 0 },
-      { wScale: 0.88, hScale: 0.96, col: coreColor, alpha: 0.44 * intensity, freq: 0.38, phase: 2.1 },
-      { wScale: 0.58, hScale: 0.84, col: "#ffffff", alpha: 0.26 * intensity, freq: 0.48, phase: 4.3 },
+      { wScale: 1.15, hScale: 1.03, col: color, alpha: 0.28 * intensity, freq: 0.26, phase: 0 },
+      { wScale: 0.85, hScale: 0.94, col: coreColor, alpha: 0.36 * intensity, freq: 0.38, phase: 2.1 },
+      { wScale: 0.56, hScale: 0.82, col: "#ffffff", alpha: 0.22 * intensity, freq: 0.48, phase: 4.3 },
     ];
     for (let l = 0; l < layers.length; l++) {
       const L = layers[l];
       const lw = baseW * L.wScale;
       const lh = peakH * L.hScale;
-      const grad = ctx.createLinearGradient(0, 4, 0, -lh);
-      grad.addColorStop(0, L.col);
-      grad.addColorStop(0.65, L.col);
-      grad.addColorStop(1, "rgba(255,255,255,0)");
       ctx.globalAlpha = L.alpha;
-      ctx.fillStyle = grad;
+      ctx.fillStyle = L.col;
 
-      const segs = 12;
+      const segs = 8;
       ctx.beginPath();
       ctx.moveTo(-lw * 0.72, 2);
-      // Left ascending flame edge
       for (let i = 1; i <= segs; i++) {
         const p = i / segs;
         const taper = Math.sin(p * Math.PI * 0.88 + 0.22);
-        const lick = Math.sin(t * L.freq - p * 9.5 + L.phase) * (8 + p * 7) +
-                     Math.cos(t * (L.freq * 1.6) - p * 16 + L.phase) * 4;
-        const px = -lw * taper + lick * (0.4 + p * 0.6);
-        const py = -p * lh;
-        ctx.lineTo(px, py);
+        const lick = Math.sin(t * L.freq - p * 9.5 + L.phase) * (8 + p * 6);
+        ctx.lineTo(-lw * taper + lick * (0.4 + p * 0.6), -p * lh);
       }
-      // Blazing jagged crown tip
-      const tipSway = Math.sin(t * (L.freq * 1.4) + L.phase) * 9;
-      ctx.lineTo(tipSway, -lh - 14 - Math.sin(t * 0.5 + L.phase) * 8);
-      // Right descending flame edge
+      ctx.lineTo(Math.sin(t * (L.freq * 1.4) + L.phase) * 8, -lh - 12);
       for (let i = segs; i >= 1; i--) {
         const p = i / segs;
         const taper = Math.sin(p * Math.PI * 0.88 + 0.22);
-        const lick = Math.sin(t * L.freq - p * 9.5 + L.phase + 1.7) * (8 + p * 7) +
-                     Math.cos(t * (L.freq * 1.6) - p * 16 + L.phase + 0.9) * 4;
-        const px = lw * taper + lick * (0.4 + p * 0.6);
-        const py = -p * lh;
-        ctx.lineTo(px, py);
+        const lick = Math.sin(t * L.freq - p * 9.5 + L.phase + 1.7) * (8 + p * 6);
+        ctx.lineTo(lw * taper + lick * (0.4 + p * 0.6), -p * lh);
       }
       ctx.lineTo(lw * 0.72, 2);
       ctx.closePath();
       ctx.fill();
     }
 
-    // 4) Tapered Rising Energy Wisps & Glowing Embers (sleek anime streaks, zero boxy rectangles!)
-    for (let i = 0; i < 10; i++) {
-      const p = ((t * 0.042 + i * 0.13) % 1);
+    // 3) Tapered Rising Energy Wisps (6 crisp streaks, zero GC overhead)
+    for (let i = 0; i < 6; i++) {
+      const p = ((t * 0.045 + i * 0.19) % 1);
       const side = (i % 2 === 0 ? 1 : -1);
-      const sx = side * (16 + ((i * 19) % 44)) + Math.sin(t * 0.22 + i) * 7;
-      const sy = -p * (h + 36);
-      const len = 18 + (1 - p) * 26;
-      const w = 1.6 + (1 - p) * 2.8;
-      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.72 * intensity;
+      const sx = side * (18 + ((i * 23) % 42)) + Math.sin(t * 0.22 + i) * 6;
+      const sy = -p * (h + 32);
+      const len = 18 + (1 - p) * 24;
+      const w = 1.6 + (1 - p) * 2.5;
+      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.65 * intensity;
       ctx.fillStyle = i % 3 === 0 ? "#ffffff" : (i % 2 === 0 ? coreColor : color);
       ctx.beginPath();
       ctx.moveTo(sx, sy - len);
-      ctx.quadraticCurveTo(sx + w, sy - len * 0.35, sx, sy);
-      ctx.quadraticCurveTo(sx - w, sy - len * 0.35, sx, sy - len);
+      ctx.lineTo(sx + w, sy - len * 0.35);
+      ctx.lineTo(sx, sy);
+      ctx.lineTo(sx - w, sy - len * 0.35);
+      ctx.closePath();
       ctx.fill();
     }
 

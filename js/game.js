@@ -8,16 +8,31 @@
   const ctx = canvas.getContext("2d");
   const appEl = document.getElementById("app");
 
+  let viewW = CANVAS_W;
+  let viewH = CANVAS_H;
+  let canvasResScale = 1;
+
   function fitViewport() {
     const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
     const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
     const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+    const hasFinePointer = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+    const isDesktop = (hasFinePointer || !isTouch) && vw >= 1000 && vh >= 520;
     const ratio = vw / Math.max(1, vh);
-    // Expand virtual canvas width dynamically on ultrawide phones (19.5:9 / 21:9) so ZERO left/right space is wasted!
+    // Expand virtual width smoothly on ultrawide phones (19.5:9 / 21:9) so ZERO left/right space is wasted!
     const wideW = Math.max(CANVAS_W, Math.min(1680, Math.round(CANVAS_H * ratio)));
-    if (canvas.width !== wideW) canvas.width = wideW;
+    viewW = wideW;
+    viewH = CANVAS_H;
 
-    if (!isTouch && vw >= 1180 && vh >= 660) {
+    // On mobile/tablet, render canvas backing buffer at 0.78x (~680k px vs 1.2M px) for rock-solid 60fps!
+    // On desktop, keep crisp 1.0x (capped safely for smooth performance).
+    canvasResScale = isDesktop ? 1 : 0.78;
+    const targetCW = Math.round(viewW * canvasResScale);
+    const targetCH = Math.round(viewH * canvasResScale);
+    if (canvas.width !== targetCW) canvas.width = targetCW;
+    if (canvas.height !== targetCH) canvas.height = targetCH;
+
+    if (isDesktop) {
       // Desktop Native HiDPI Mode: NO CSS transform:scale() upscaling -> 100% razor-sharp Retina text!
       document.body.classList.add("desktop-native");
       appEl.style.width = `${vw}px`;
@@ -38,7 +53,7 @@
     window.scrollTo(0, 0);
     const rotEl = document.getElementById("rotate-hint");
     if (rotEl && !rotEl.dataset.dismissed) {
-      const isPortraitPhone = isTouch && vh > vw && vw < 760;
+      const isPortraitPhone = isTouch && !hasFinePointer && vh > vw && vw < 760;
       rotEl.classList.toggle("hidden", !isPortraitPhone);
     }
   }
@@ -988,7 +1003,7 @@
     }
 
     drawComboCounters() {
-      const cw = canvas.width;
+      const cw = viewW;
       this.fighters.forEach((f, idx) => {
         if (f.hitComboCount >= 2 && f.hitComboTimer > 0) {
           const x = idx === 0 ? 185 : cw - 185;
@@ -1030,8 +1045,9 @@
     }
 
     render() {
-      const cw = canvas.width;
-      const ch = canvas.height;
+      const cw = viewW;
+      const ch = viewH;
+      ctx.setTransform(canvasResScale, 0, 0, canvasResScale, 0, 0);
       ctx.clearRect(0, 0, cw, ch);
 
       if (this.scene !== "battle") {
