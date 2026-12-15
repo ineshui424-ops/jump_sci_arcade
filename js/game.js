@@ -25,10 +25,15 @@
     const isNativeHiDpi = vw >= 900 && vh >= 520;
     window.__MOBILE_FAST_MODE = !isNativeHiDpi;
     const ratio = vw / Math.max(1, vh);
-    // Expand virtual width smoothly on ultrawide phones (19.5:9 / 21:9) so ZERO left/right space is wasted!
-    const wideW = Math.max(CANVAS_W, Math.min(1680, Math.round(CANVAS_H * ratio)));
-    viewW = wideW;
-    viewH = CANVAS_H;
+    if (isNativeHiDpi && ratio < CANVAS_W / CANVAS_H) {
+      // iPad / 4:3 tall full-screen: match exact screen aspect ratio by expanding virtual height -> 0% vertical stretch!
+      viewW = CANVAS_W;
+      viewH = Math.min(1040, Math.round(CANVAS_W / Math.max(1.0, ratio)));
+    } else {
+      // Desktop 16:9 & Ultrawide phones: expand virtual width -> 0% horizontal stretch!
+      viewW = Math.max(CANVAS_W, Math.min(1680, Math.round(CANVAS_H * ratio)));
+      viewH = CANVAS_H;
+    }
 
     // Desktop & iPad: unlock native Retina / HiDPI resolution (up to 2x!) so HD character sprites & UI render 100% razor-sharp!
     // Phones: 0.65x buffer keeps smooth 60fps with minimal GPU load!
@@ -40,7 +45,7 @@
     if (canvas.height !== targetCH) canvas.height = targetCH;
 
     if (isNativeHiDpi) {
-      // Desktop & iPad Native HiDPI Mode: NO CSS transform:scale() upscaling -> 100% razor-sharp Retina text & full-screen fit!
+      // Desktop & iPad Native HiDPI Mode: NO CSS transform:scale() upscaling -> 100% razor-sharp Retina text & 1:1 aspect ratio!
       document.body.classList.add("desktop-native");
       appEl.style.width = `${vw}px`;
       appEl.style.height = `${vh}px`;
@@ -50,9 +55,9 @@
     } else {
       // Phone / Compact Window Mode: center cleanly inside full screen with exact aspect fit!
       document.body.classList.remove("desktop-native");
-      const scale = Math.min(vw / wideW, vh / CANVAS_H);
-      appEl.style.width = `${wideW}px`;
-      appEl.style.height = `${CANVAS_H}px`;
+      const scale = Math.min(vw / viewW, vh / viewH);
+      appEl.style.width = `${viewW}px`;
+      appEl.style.height = `${viewH}px`;
       appEl.style.left = `${Math.round(vw * 0.5)}px`;
       appEl.style.top = `${Math.round(vh * 0.5)}px`;
       appEl.style.transform = `translate(-50%, -50%) scale(${scale})`;

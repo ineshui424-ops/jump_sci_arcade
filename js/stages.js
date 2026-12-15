@@ -114,10 +114,10 @@
     const stage = STAGES.find((s) => s.id === stageId) || STAGES[0];
     const img = stageImages[stage.id];
 
-    // Overscan bounds (lighter on mobile for faster GPU blit)
+    // Overscan bounds (extra vertical overscan covers 4:3 iPad native full-screen with ZERO black bars!)
     const fast = !!window.__MOBILE_FAST_MODE;
-    const padX = fast ? 180 : 360;
-    const padY = fast ? 90 : 140;
+    const padX = fast ? 180 : 380;
+    const padY = fast ? 90 : 240;
 
     if (img && img.complete && img.naturalWidth > 0) {
       ctx.drawImage(img, -padX, -padY, width + padX * 2, height + padY * 2);
