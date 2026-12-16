@@ -194,7 +194,7 @@
         charId: fighter.char.id, pose: fighter.state, poseTag: fighter.poseTag,
         stateProgress: fighter.getStateProgress ? fighter.getStateProgress() : 0.5,
         color: color || fighter.char.themeColor,
-        life: 14, maxLife: 14, awakened: fighter.awakenedTimer > 0,
+        life: 14, maxLife: 14, awakened: !!(fighter.awakenedForm || fighter.awakenedTimer > 0),
       });
     }
 

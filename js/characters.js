@@ -515,14 +515,15 @@
     ctx.restore();
   }
 
-  function drawCharacterSprite(ctx, charId, x, y, facing, state, animTick, awakened, tintOverride, poseTag, stateProgress, guardTimer) {
+  function drawCharacterSprite(ctx, charId, x, y, facing, state, animTick, awakened, tintOverride, poseTag, stateProgress, guardTimer, awakenedBuff) {
+    const hasAwakenedBuff = awakenedBuff === undefined ? !!awakened : !!awakenedBuff;
     const charData = CHARACTERS.find((c) => c.id === charId) || CHARACTERS[0];
     const t = animTick || 0;
     const isCharging = state === "charge";
     const isGuarding = state === "guard";
-    const hasAura = !tintOverride && (isCharging || awakened || state === "ult");
+    const hasAura = !tintOverride && (isCharging || hasAwakenedBuff || state === "ult");
     const auraIntensity = state === "ult" ? 1.32 : isCharging ? 1.08 : 0.88;
-    const auraCol = awakened ? charData.awakenedColor : charData.themeColor;
+    const auraCol = (awakened || hasAwakenedBuff) ? charData.awakenedColor : charData.themeColor;
 
     if (hasAura) {
       ctx.save();
@@ -573,14 +574,14 @@
         ctx.beginPath(); ctx.arc(28 + Math.sin(t) * 8, -86 + Math.cos(t) * 8, 3.5, 0, Math.PI * 2); ctx.fill();
       }
 
-      if (charId === "deku" || charId === "sasuke" || charId === "yuji" || charId === "zenitsu" || awakened || isCharging) {
+      if (charId === "deku" || charId === "sasuke" || charId === "yuji" || charId === "zenitsu" || hasAwakenedBuff || isCharging) {
         const lCol =
           charId === "deku" ? "#00ff9d" :
           charId === "sasuke" ? "#00e5ff" :
           charId === "yuji" ? "#ff1744" :
           charId === "zenitsu" ? "#ffd600" :
-          awakened ? charData.awakenedColor : charData.accentColor;
-        if (t % 2 === 0 || awakened) drawPixelLightning(ctx, t, lCol, charData.targetHeight);
+          (awakened || hasAwakenedBuff) ? charData.awakenedColor : charData.accentColor;
+        if (t % 2 === 0 || hasAwakenedBuff) drawPixelLightning(ctx, t, lCol, charData.targetHeight);
       }
 
       if (isGuarding) {

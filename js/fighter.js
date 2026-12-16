@@ -35,6 +35,7 @@
       this.invulnTimer = 0;
       this.dashCooldown = 0;
       this.awakenedTimer = 0;
+      this.awakenedForm = false;
       this.frozenTimer = 0;
 
       this.hitComboCount = 0;
@@ -90,7 +91,12 @@
       this.animTick++;
       if (this.invulnTimer > 0) this.invulnTimer--;
       if (this.dashCooldown > 0) this.dashCooldown--;
-      if (this.awakenedTimer > 0) this.awakenedTimer--;
+      if (this.awakenedTimer > 0) {
+        this.awakenedTimer--;
+        if (this.awakenedTimer === 0 && this.state !== "ko") {
+          window.Effects.spawnText(this.x, this.y - 205, "⚡ 爆發加成結束", "#cfd8dc", 0.85);
+        }
+      }
       if (this.comboWindow > 0) this.comboWindow--;
       else this.comboStep = 0;
 
@@ -1036,7 +1042,8 @@
       this.scriptedSteps = [];
       this.setState("ult", 64, null);
       this.invulnTimer = 58;
-      this.awakenedTimer = 460;
+      this.awakenedForm = true;
+      this.awakenedTimer = 660;
       this.facing = opponent.x >= this.x ? 1 : -1;
       this.vx = 0;
       this.vy = 0;
@@ -1044,7 +1051,7 @@
 
       window.Sound.sfxUltCutin();
       window.Effects.triggerCutin(this);
-      window.Effects.spawnText(this.x, this.y - 215, "⚡ 覺醒！攻擊力 +20%", this.char.awakenedColor || "#ffd600", 1.15);
+      window.Effects.spawnText(this.x, this.y - 215, "⚡ 覺醒變身！10秒攻+20%", this.char.awakenedColor || "#ffd600", 1.15);
       game.ultFreezeTimer = 60;
       game.shake = 16;
     }
@@ -1711,13 +1718,15 @@
 
     draw(ctx) {
       const prog = this.getStateProgress();
+      const isAwakenedVisual = !!(this.awakenedForm || this.awakenedTimer > 0);
+      const isAwakenedBuff = this.awakenedTimer > 0;
       if (this.invulnTimer > 0 && this.invulnTimer % 4 < 2 && this.state !== "ult") {
         ctx.save();
         ctx.globalAlpha = 0.55;
-        window.drawCharacterSprite(ctx, this.char.id, this.x, this.y, this.facing, this.state, this.animTick, this.awakenedTimer > 0, null, this.poseTag, prog, this.guardTimer);
+        window.drawCharacterSprite(ctx, this.char.id, this.x, this.y, this.facing, this.state, this.animTick, isAwakenedVisual, null, this.poseTag, prog, this.guardTimer, isAwakenedBuff);
         ctx.restore();
       } else {
-        window.drawCharacterSprite(ctx, this.char.id, this.x, this.y, this.facing, this.state, this.animTick, this.awakenedTimer > 0, null, this.poseTag, prog, this.guardTimer);
+        window.drawCharacterSprite(ctx, this.char.id, this.x, this.y, this.facing, this.state, this.animTick, isAwakenedVisual, null, this.poseTag, prog, this.guardTimer, isAwakenedBuff);
       }
 
       const topY = this.y - (this.char.targetHeight || 175) - 18;

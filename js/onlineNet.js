@@ -22,6 +22,9 @@
       this.stageId = "shibuya";
       this.hostReady = false;
       this.guestReady = false;
+      this.localQuizPassed = false;
+      this.hostRematchReady = false;
+      this.guestRematchReady = false;
 
       // Pulse-safe Guest Input State (consumed by Host every 60Hz battle step)
       this.guestHeld = { left: false, right: false, guard: false, charge: false };
@@ -54,6 +57,7 @@
       this.onStartMatch = null;
       this.onRematch = null;
       this.onGuestRematchReq = null;
+      this.onHostRematchReady = null;
       this.onReturnLobby = null;
       this.onPeerLeft = null;
       this.onStatus = null;
@@ -134,6 +138,9 @@
       this.peerJoined = false;
       this.hostReady = false;
       this.guestReady = false;
+      this.localQuizPassed = false;
+      this.hostRematchReady = false;
+      this.guestRematchReady = false;
       this.latestSnapshot = null;
       this.fxQueue = [];
       if (this.pingTimer) {
@@ -306,8 +313,16 @@
         });
 
         ch.on("broadcast", { event: "guest_rematch_req" }, ({ payload }) => {
-          if (this.role === "host" && typeof this.onGuestRematchReq === "function") {
-            this.onGuestRematchReq(payload || {});
+          if (this.role === "host") {
+            this.guestRematchReady = true;
+            if (typeof this.onGuestRematchReq === "function") this.onGuestRematchReq(payload || {});
+          }
+        });
+
+        ch.on("broadcast", { event: "host_rematch_ready" }, ({ payload }) => {
+          if (this.role === "guest") {
+            this.hostRematchReady = true;
+            if (typeof this.onHostRematchReady === "function") this.onHostRematchReady(payload || {});
           }
         });
 
@@ -315,6 +330,9 @@
           this.inBattle = false;
           this.hostReady = false;
           this.guestReady = false;
+          this.localQuizPassed = false;
+          this.hostRematchReady = false;
+          this.guestRematchReady = false;
           this.latestSnapshot = null;
           this.fxQueue = [];
           this.emitStatus("🔄 雙方已返回對戰房間，請重新揀角並按準備！", "info");
@@ -463,6 +481,9 @@
     hostRematch() {
       if (this.role !== "host") return;
       this.inBattle = true;
+      this.localQuizPassed = false;
+      this.hostRematchReady = false;
+      this.guestRematchReady = false;
       this.latestSnapshot = null;
       this.resetGuestInput();
       this.fxQueue = [];
@@ -478,6 +499,9 @@
       this.inBattle = false;
       this.hostReady = false;
       this.guestReady = false;
+      this.localQuizPassed = false;
+      this.hostRematchReady = false;
+      this.guestRematchReady = false;
       this.latestSnapshot = null;
       this.fxQueue = [];
       this.send("return_lobby", { role: this.role, t: Date.now() });
@@ -642,6 +666,7 @@
         hp: Math.round(f.hp),
         en: Math.round(f.energy),
         aw: f.awakenedTimer,
+        af: f.awakenedForm ? 1 : 0,
         gt: f.guardTimer,
         inv: f.invulnTimer,
         pt: f.poseTag || "",
@@ -689,6 +714,7 @@
         f.hp = sf.hp;
         f.energy = sf.en;
         f.awakenedTimer = sf.aw;
+        f.awakenedForm = typeof sf.af !== "undefined" ? !!sf.af : sf.aw > 0;
         f.guardTimer = sf.gt;
         f.invulnTimer = sf.inv;
         f.poseTag = sf.pt || null;
