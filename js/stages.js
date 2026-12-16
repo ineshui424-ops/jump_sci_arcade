@@ -432,14 +432,19 @@
       ctx.fillRect(-padX, groundY - 4, width + padX * 2, 16);
     }
 
-    // Domain / Genjutsu Backdrop Override! ("void" = Gojo, "shrine" = Sukuna, "tsukuyomi" = Itachi)
+    // Domain / Genjutsu Backdrop Override! ("void" = Gojo, "shrine" = Sukuna, "tsukuyomi" = Itachi, "haki_sky" = Shanks)
     if (domainOverlay && domainOverlay.timer > 0) {
       const alpha = Math.min(0.92, domainOverlay.timer / 18);
       const dtype = domainOverlay.type || "void";
       ctx.save();
       ctx.globalAlpha = alpha;
       const domGrad = ctx.createRadialGradient(width * 0.5, height * 0.45, 20, width * 0.5, height * 0.45, 760);
-      if (dtype === "shrine" || dtype === "tsukuyomi") {
+      if (dtype === "haki_sky") {
+        domGrad.addColorStop(0, "#7a081e");
+        domGrad.addColorStop(0.28, "#290616");
+        domGrad.addColorStop(0.68, "#0c0412");
+        domGrad.addColorStop(1, "#030106");
+      } else if (dtype === "shrine" || dtype === "tsukuyomi") {
         domGrad.addColorStop(0, dtype === "tsukuyomi" ? "#ff5252" : "#ff1744");
         domGrad.addColorStop(0.28, "#6a0014");
         domGrad.addColorStop(0.7, "#1a0006");
@@ -511,15 +516,87 @@
           ctx.lineTo(sx + Math.cos(ang) * 140, sy + Math.sin(ang) * 140);
           ctx.stroke();
         }
+      } else if (dtype === "haki_sky") {
+        // SHANKS: CONQUEROR'S HAKI SKY SPLIT (霸王色裂天 — Parting Storm Clouds + Red-Black Haki Lightning!)
+        const splitY = height * 0.27;
+        const spread = 24 + Math.sin(time * 0.25) * 6;
+
+        // Upper & lower parted dark New World storm cloud banks
+        ctx.fillStyle = "rgba(10, 4, 16, 0.88)";
+        for (let c = 0; c < 11; c++) {
+          const cx = -60 + c * 145 + Math.sin(time * 0.04 + c) * 18;
+          const r = 95 + (c % 3) * 28;
+          ctx.beginPath();
+          ctx.arc(cx, splitY - spread - 52, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(cx + 42, splitY + spread + 68, r * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Blazing horizontal sky-splitting rift tearing the heavens in two
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const riftGrad = ctx.createLinearGradient(0, splitY - 55, 0, splitY + 55);
+        riftGrad.addColorStop(0, "rgba(255, 23, 68, 0)");
+        riftGrad.addColorStop(0.35, "rgba(255, 23, 68, 0.55)");
+        riftGrad.addColorStop(0.5, "rgba(255, 235, 240, 0.92)");
+        riftGrad.addColorStop(0.65, "rgba(255, 23, 68, 0.55)");
+        riftGrad.addColorStop(1, "rgba(255, 23, 68, 0)");
+        ctx.fillStyle = riftGrad;
+        ctx.beginPath();
+        ctx.moveTo(-padX, splitY - 8);
+        ctx.quadraticCurveTo(width * 0.5, splitY - 46, width + padX, splitY - 6);
+        ctx.lineTo(width + padX, splitY + 6);
+        ctx.quadraticCurveTo(width * 0.5, splitY + 46, -padX, splitY + 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Bold jagged crimson-and-black Conqueror's Haki lightning bolts crackling across the entire sky!
+        const seed = Math.floor(time / 3);
+        for (let b = 0; b < 9; b++) {
+          const bx = ((b * 157 + seed * 43) % (width + 80)) - 40;
+          const by0 = splitY + ((b % 2 === 0) ? -14 : 14);
+          const pts = [[bx, by0]];
+          let lx = bx, ly = by0;
+          for (let seg = 1; seg <= 6; seg++) {
+            lx += Math.sin(seed * 1.7 + b * 3.1 + seg * 2.4) * 58;
+            ly += (groundY - by0) / 6.2;
+            pts.push([lx, ly]);
+          }
+          // Thick pitch-black Conqueror's Haki outline
+          ctx.globalCompositeOperation = "source-over";
+          ctx.strokeStyle = "rgba(8, 2, 10, 0.94)";
+          ctx.lineWidth = 10;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          pts.forEach(([px, py], idx) => (idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+          ctx.stroke();
+
+          // Blazing crimson core
+          ctx.globalCompositeOperation = "lighter";
+          ctx.strokeStyle = "#ff1744";
+          ctx.lineWidth = 4.6;
+          ctx.stroke();
+
+          // White-hot center spine
+          ctx.strokeStyle = "#ffe5ec";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
       }
 
       ctx.globalCompositeOperation = "lighter";
       for (let r = 1; r <= 7; r++) {
         const rad = ((r * 105 + time * 6) % 700) + 30;
         ctx.strokeStyle =
-          dtype === "shrine" || dtype === "tsukuyomi"
-            ? "rgba(255, 40, 70, 0.55)"
-            : r % 2 === 0 ? "rgba(0, 229, 255, 0.55)" : "rgba(180, 90, 255, 0.45)";
+          dtype === "haki_sky"
+            ? (r % 2 === 0 ? "rgba(255, 23, 68, 0.42)" : "rgba(180, 10, 45, 0.35)")
+            : dtype === "shrine" || dtype === "tsukuyomi"
+              ? "rgba(255, 40, 70, 0.55)"
+              : r % 2 === 0 ? "rgba(0, 229, 255, 0.55)" : "rgba(180, 90, 255, 0.45)";
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.ellipse(width * 0.5, height * 0.45, rad * 1.2, rad * 0.72, Math.sin(time * 0.02 + r) * 0.25, 0, Math.PI * 2);

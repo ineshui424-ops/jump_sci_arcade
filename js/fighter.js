@@ -1454,10 +1454,12 @@
           });
         });
       } else if (id === "shanks") {
-        // DIVINE DEPARTURE (霸王色極意・神避 KAMUSARI): Full-Screen Crimson-Black Conqueror's Haki Annihilation!
+        // DIVINE DEPARTURE (霸王色極意・神避 KAMUSARI): Full-Screen Crimson-Black Conqueror's Haki Sky-Split Annihilation!
         this.setState("ult", 72, null);
-        game.domainOverlay = { type: "shrine", timer: 55 };
+        this.invulnTimer = 58;
+        game.domainOverlay = { type: "haki_sky", timer: 62 };
         window.Sound.sfxBurst();
+        window.Effects.spawnText(this.x, this.y - 225, "霸王色極意・神避！！", "#ff1744", 1.32);
         window.Effects.spawnSummon({ type: "shanks_kamusari", x: this.x, y: this.groundY, facing: this.facing, life: 68 });
         this.scheduleStep(16, () => {
           window.Sound.sfxSlash();
