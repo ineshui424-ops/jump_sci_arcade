@@ -223,6 +223,22 @@
       eye: "#ffd600", eyeAwk: "#00e5ff", aura: "#40c4ff", auraAwk: "#ff4081",
       hairStyle: "akaza", outfitStyle: "akaza",
     },
+    giyu: {
+      hair: "#121626", hairSh: "#070912", hairHi: "#283558",
+      skin: "#fce0c4", skinSh: "#d1a37e", skinHi: "#fff2e5",
+      top: "#6d222c", topSh: "#0288d1", topHi: "#80e5ff", under: "#161820", belt: "#f5f5f5",
+      pants: "#161820", pantsSh: "#090a10", boot: "#f5f5f5", bootTrim: "#0288d1",
+      eye: "#0277bd", eyeAwk: "#00e5ff", aura: "#0091ea", auraAwk: "#00e5ff",
+      sword: "katana", hairStyle: "giyu", outfitStyle: "giyu",
+    },
+    shinobu: {
+      hair: "#1c132b", hairSh: "#0c0714", hairHi: "#9c27b0",
+      skin: "#fce6d4", skinSh: "#d6b094", skinHi: "#fff7f0",
+      top: "#f3e5f5", topSh: "#ce93d8", topHi: "#80deea", under: "#1d1a26", belt: "#f5f5f5",
+      pants: "#1d1a26", pantsSh: "#0d0b14", boot: "#f3e5f5", bootTrim: "#b388ff",
+      eye: "#9c27b0", eyeAwk: "#d500f9", aura: "#b388ff", auraAwk: "#d500f9",
+      sword: "katana", hairStyle: "shinobu", outfitStyle: "shinobu",
+    },
   };
 
   function px(ctx, x, y, w, h, col) {
@@ -403,7 +419,7 @@
     }
 
     // 1. Back Leg & Sculpted Boot (Wide flared Hakama for Ichigo/Byakuya/Aizen/Sukuna/Demon Slayer!)
-    const isHakama = ["ichigo", "byakuya", "aizen", "sukuna", "tanjiro", "zenitsu", "akaza"].includes(charId);
+    const isHakama = ["ichigo", "byakuya", "aizen", "sukuna", "tanjiro", "zenitsu", "akaza", "giyu", "shinobu"].includes(charId);
     const legW = isHakama ? 9 : charId === "gojo" ? 5 : 6;
     pxLimb(ctx, tx - 4, hipY, (tx - 4 + lFootX) * 0.5 - 2, (hipY + lFootY) * 0.5, legW, pantsSh, "#090a12");
     pxLimb(ctx, (tx - 4 + lFootX) * 0.5 - 2, (hipY + lFootY) * 0.5, lFootX, lFootY - 3, isHakama ? 10 : legW - 1, pantsSh, "#090a12");
@@ -783,7 +799,7 @@
       const applyConfig = (cfg, source) => {
         if (!cfg || !cfg.animations) return;
         const baseSrc = cfg.imageDataUrl || cfg.image || `assets/sheets/${sheetKey}.png`;
-        const cacheSrc = baseSrc.startsWith("data:") ? baseSrc : `${baseSrc}?v=hd74`;
+        const cacheSrc = baseSrc.startsWith("data:") ? baseSrc : `${baseSrc}?v=hd76`;
         let retries = 0;
         const loadImg = () => {
           const img = new Image();
@@ -804,7 +820,7 @@
               setTimeout(loadImg, 250 * retries);
             }
           };
-          img.src = retries > 0 ? `${baseSrc}?v=hd74&r=${retries}` : cacheSrc;
+          img.src = retries > 0 ? `${baseSrc}?v=hd76&r=${retries}` : cacheSrc;
         };
         loadImg();
       };

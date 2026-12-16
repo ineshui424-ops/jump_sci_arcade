@@ -2065,6 +2065,69 @@
           ctx.stroke();
         }
         ctx.restore();
+      } else if (s.type === "giyu_nagi_dragon") {
+        // === GIYU TOMIOKA: CONSTANT FLUX WATER DRAGON + DEAD CALM MIRROR RIPPLES ===
+        const f = s.facing || 1;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        // Calm concentric mirror ripples on water surface
+        for (let r = 0; r < 4; r++) {
+          const rp = ((s.age * 0.055 + r * 0.25) % 1);
+          const rx = 50 + rp * 340;
+          const ry = 10 + rp * 48;
+          ctx.globalAlpha = (1 - rp) * 0.68 * alpha;
+          ctx.strokeStyle = r % 2 === 0 ? "#80e5ff" : "#0288d1";
+          ctx.lineWidth = 3.4 - rp * 2;
+          ctx.beginPath();
+          ctx.ellipse(s.x, s.y - 6, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        // Surging azure-and-foam ukiyo-e Water Dragon coils
+        for (let seg = 0; seg < 16; seg++) {
+          const t = seg / 15;
+          const wx = s.x + f * (t * 720 - 110) + Math.sin(prog * 8 + seg * 0.65) * 42;
+          const wy = s.y - 120 - Math.sin(t * Math.PI) * 185 + Math.cos(prog * 10 + seg * 0.55) * 28;
+          const r = (1 - t * 0.42) * 62 * (0.78 + Math.sin(s.age * 0.3 + seg) * 0.18);
+          const wg = ctx.createRadialGradient(wx, wy, 4, wx, wy, r);
+          wg.addColorStop(0, "#e0f7fa");
+          wg.addColorStop(0.38, "#00b0ff");
+          wg.addColorStop(0.76, "#01579b");
+          wg.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.globalAlpha = 0.88 * alpha;
+          ctx.fillStyle = wg;
+          ctx.beginPath();
+          ctx.arc(wx, wy, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (s.type === "shinobu_butterflies") {
+        // === SHINOBU KOCHO: WISTERIA POISON BUTTERFLY SWARM ===
+        const cx = s.x;
+        const cy = s.y - 95;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (let b = 0; b < 14; b++) {
+          const seed = b * 1.37;
+          const ang = seed + s.age * (0.09 + (b % 3) * 0.03);
+          const rad = 36 + (b * 19) % 165 + Math.sin(s.age * 0.25 + b) * 18;
+          const bx = cx + Math.cos(ang) * rad * 1.25;
+          const by = cy + Math.sin(ang) * rad * 0.72 - prog * 36;
+          const flap = 0.45 + Math.abs(Math.sin(s.age * 0.55 + b * 0.9)) * 0.55;
+          const size = (10 + (b % 4) * 3.5) * (0.7 + alpha * 0.3);
+
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(ang + Math.PI * 0.5);
+          ctx.globalAlpha = 0.82 * alpha;
+          ctx.fillStyle = b % 3 === 0 ? "#00e5ff" : (b % 2 === 0 ? "#d500f9" : "#e1bee7");
+          // Left & right flapping butterfly wings
+          ctx.beginPath();
+          ctx.ellipse(-size * 0.48 * flap, -size * 0.15, size * 0.55 * flap, size * 0.42, -0.35, 0, Math.PI * 2);
+          ctx.ellipse(size * 0.48 * flap, -size * 0.15, size * 0.55 * flap, size * 0.42, 0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
       }
 
       ctx.restore();

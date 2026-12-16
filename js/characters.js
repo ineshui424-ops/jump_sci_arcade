@@ -291,7 +291,7 @@
       },
     },
     {
-      id: "zenitsu", animeKey: "ds", name: "我妻善逸", enName: "AGATSUMA ZENITSU", anime: "鬼滅之刃 DEMON SLAYER",
+      id: "zenitsu", animeKey: "ds", bgmKey: "zenitsu", name: "我妻善逸", enName: "AGATSUMA ZENITSU", anime: "鬼滅之刃 DEMON SLAYER",
       style: "極速居合・雷電瞬殺",
       spriteSrc: "assets/portraits/zenitsu.jpg?v=hd72", portraitSrc: "assets/portraits/zenitsu.jpg?v=hd72", isPortraitStandee: true,
       targetHeight: 168, themeColor: "#ffd600", accentColor: "#00e5ff", awakenedColor: "#ffea00",
@@ -316,6 +316,34 @@
         s1: { name: "破壞殺・空式", cost: 25, desc: "遠程三連發青白衝擊拳壓" },
         s2: { name: "破壞殺・亂式", cost: 40, desc: "瞬身貼近轟出狂暴連環空壓拳" },
         ult: { name: "終式・青銀亂殘光", cost: 100, desc: "展開破壞殺羅針全場降下青白衝擊雨" },
+      },
+    },
+    {
+      id: "giyu", animeKey: "ds", name: "富岡義勇", enName: "TOMIOKA GIYU", anime: "鬼滅之刃 DEMON SLAYER",
+      style: "水柱攻守兼備・拾壹之型凪",
+      spriteSrc: "assets/portraits/giyu.jpg?v=hd76", portraitSrc: "assets/portraits/giyu.jpg?v=hd76", isPortraitStandee: true,
+      targetHeight: 175, themeColor: "#0288d1", accentColor: "#80e5ff", auraColor: "#0091ea", auraCore: "#80e5ff", awakenedColor: "#00e5ff", awakenedCore: "#e0f7fa",
+      maxHp: 1015, speed: 8.4, jumpPower: 17.4, attackPower: 1.05,
+      ultQuote: "「水之呼吸・拾壹之型……『凪』。」",
+      winQuote: "「生殺予奪嘅權利，千祈唔好交俾其他人。」",
+      moves: {
+        s1: { name: "參之型・流流舞", cost: 25, desc: "高速流水殘影 S 型突進連斬" },
+        s2: { name: "拾壹之型・凪", cost: 40, desc: "展開靜水結界無敵化解並全周高速反斬" },
+        ult: { name: "生生流轉 × 凪・絕海連斬", cost: 100, desc: "蒼藍怒濤水龍席捲後以靜水領域萬連斬終結" },
+      },
+    },
+    {
+      id: "shinobu", animeKey: "ds", name: "蝴蝶忍", enName: "KOCHO SHINOBU", anime: "鬼滅之刃 DEMON SLAYER",
+      style: "極速刺擊・紫藤毒蝶連舞",
+      spriteSrc: "assets/portraits/shinobu.jpg?v=hd76", portraitSrc: "assets/portraits/shinobu.jpg?v=hd76", isPortraitStandee: true,
+      targetHeight: 164, themeColor: "#b388ff", accentColor: "#e040fb", auraColor: "#b388ff", auraCore: "#f3e5f5", awakenedColor: "#d500f9", awakenedCore: "#00e5ff",
+      maxHp: 930, speed: 9.1, jumpPower: 18.2, attackPower: 1.04,
+      ultQuote: "「蟲之呼吸・蜈蚣之舞……百足蛇腹！！」",
+      winQuote: "「哎呀，咁快就撐唔住啦？不如我哋好好相處吖～」",
+      moves: {
+        s1: { name: "蝶之舞・戲弄", cost: 25, desc: "幻影輕身突進三連細劍突刺＋紫蝶毒霧" },
+        s2: { name: "蜂牙之舞・真靡", cost: 40, desc: "極速閃電直線貫穿刺擊爆開紫藤毒環" },
+        ult: { name: "蜈蚣之舞・百足蛇腹", cost: 100, desc: "紫藤蝶幕領域高速四向折返連刺毒爆" },
       },
     },
   ];

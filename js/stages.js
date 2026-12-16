@@ -432,14 +432,24 @@
       ctx.fillRect(-padX, groundY - 4, width + padX * 2, 16);
     }
 
-    // Domain / Genjutsu Backdrop Override! ("void" = Gojo, "shrine" = Sukuna, "tsukuyomi" = Itachi, "haki_sky" = Shanks, "gearshift" = Deku 120%)
+    // Domain / Genjutsu Backdrop Override! ("void" = Gojo, "shrine" = Sukuna, "tsukuyomi" = Itachi, "haki_sky" = Shanks, "gearshift" = Deku 120%, "nagi" = Giyu, "wisteria" = Shinobu)
     if (domainOverlay && domainOverlay.timer > 0) {
       const alpha = Math.min(0.92, domainOverlay.timer / 18);
       const dtype = domainOverlay.type || "void";
       ctx.save();
       ctx.globalAlpha = alpha;
       const domGrad = ctx.createRadialGradient(width * 0.5, height * 0.45, 20, width * 0.5, height * 0.45, 760);
-      if (dtype === "gearshift") {
+      if (dtype === "nagi") {
+        domGrad.addColorStop(0, "#00b0ff");
+        domGrad.addColorStop(0.26, "#023e6b");
+        domGrad.addColorStop(0.65, "#01162e");
+        domGrad.addColorStop(1, "#000712");
+      } else if (dtype === "wisteria") {
+        domGrad.addColorStop(0, "#d500f9");
+        domGrad.addColorStop(0.28, "#4a086b");
+        domGrad.addColorStop(0.68, "#160326");
+        domGrad.addColorStop(1, "#05010a");
+      } else if (dtype === "gearshift") {
         domGrad.addColorStop(0, "#00e5ff");
         domGrad.addColorStop(0.24, "#063b52");
         domGrad.addColorStop(0.62, "#071020");
@@ -607,13 +617,44 @@
           ctx.stroke();
         }
         ctx.restore();
+      } else if (dtype === "nagi") {
+        // GIYU TOMIOKA: ELEVENTH FORM DEAD CALM (凪) — Serene Mirror-Water Reflections
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (let w = 0; w < 10; w++) {
+          const ry = groundY - 22 + w * 14;
+          ctx.strokeStyle = w % 2 === 0 ? "rgba(128, 229, 255, 0.55)" : "rgba(2, 136, 209, 0.45)";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(-padX, ry);
+          ctx.quadraticCurveTo(width * 0.5, ry + Math.sin(time * 0.08 + w) * 6, width + padX, ry);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (dtype === "wisteria") {
+        // SHINOBU KOCHO: WISTERIA NIGHT CANOPY — Hanging Glowing Purple Wisteria Clusters & Petals
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (let b = 0; b < 18; b++) {
+          const bx = ((b * 139 + time * 1.4) % (width + 80)) - 40;
+          const by = ((b * 87 + time * 3.2) % (groundY - 20));
+          ctx.fillStyle = b % 3 === 0 ? "rgba(0, 229, 255, 0.55)" : "rgba(213, 0, 249, 0.6)";
+          ctx.beginPath();
+          ctx.ellipse(bx, by, 6, 3.2, time * 0.05 + b, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
 
       ctx.globalCompositeOperation = "lighter";
       for (let r = 1; r <= 7; r++) {
         const rad = ((r * 105 + time * 6) % 700) + 30;
         ctx.strokeStyle =
-          dtype === "gearshift"
+          dtype === "nagi"
+            ? (r % 2 === 0 ? "rgba(128, 229, 255, 0.48)" : "rgba(0, 176, 255, 0.40)")
+            : dtype === "wisteria"
+            ? (r % 2 === 0 ? "rgba(213, 0, 249, 0.48)" : "rgba(0, 229, 255, 0.38)")
+            : dtype === "gearshift"
             ? (r % 2 === 0 ? "rgba(0, 229, 255, 0.55)" : "rgba(255, 42, 133, 0.48)")
             : dtype === "haki_sky"
             ? (r % 2 === 0 ? "rgba(255, 23, 68, 0.42)" : "rgba(180, 10, 45, 0.35)")

@@ -602,17 +602,21 @@
         });
       });
 
-      // Build 6-Anime Grouped 18-Fighter Roster Grid (6 Columns x 3 Fighters)
+      // Build 7-Anime Grouped Fighter Roster Grid (Demon Slayer automatically spans 2 sub-columns)
       const rosterGrid = document.getElementById("roster-grid");
-      rosterGrid.style.gridTemplateColumns = "repeat(6, 1fr)";
+      rosterGrid.style.gridTemplateColumns = "repeat(6, minmax(0, 1fr)) minmax(0, 1.85fr)";
       rosterGrid.style.gap = "4px";
       window.ANIME_GROUPS.forEach((group) => {
+        const groupChars = window.CHARACTERS
+          .map((char, idx) => ({ char, idx }))
+          .filter((item) => item.char.animeKey === group.key);
         const col = document.createElement("div");
-        col.className = "anime-col";
-        col.innerHTML = `<div class="anime-col-header" style="background:${group.color};">${group.name}</div>`;
+        col.className = "anime-col" + (groupChars.length > 3 ? " anime-col-wide" : "");
+        col.dataset.anime = group.key;
+        col.innerHTML = `<div class="anime-col-header" style="background:${group.color};">${group.name}</div><div class="anime-col-cards"></div>`;
+        const colCards = col.querySelector(".anime-col-cards");
 
-        window.CHARACTERS.forEach((char, idx) => {
-          if (char.animeKey !== group.key) return;
+        groupChars.forEach(({ char, idx }) => {
           const card = document.createElement("div");
           card.className = "roster-card";
           card.dataset.idx = idx;
@@ -657,7 +661,7 @@
             }
             this.refreshSelectUI();
           });
-          col.appendChild(card);
+          colCards.appendChild(card);
         });
         rosterGrid.appendChild(col);
       });
@@ -1531,8 +1535,8 @@
       document.getElementById("hud-p1-portrait").src = c1.portraitSrc;
       document.getElementById("hud-p2-portrait").src = c2.portraitSrc;
 
-      // Start P1's anime theme YouTube BGM ONLY when entering battle!
-      window.Sound.playBattleTheme(c1.animeKey);
+      // Start P1's anime (or character-specific) theme YouTube BGM ONLY when entering battle!
+      window.Sound.playBattleTheme(c1.bgmKey || c1.animeKey);
 
       this.showScreen("battle");
       this.startRound();

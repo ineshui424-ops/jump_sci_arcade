@@ -294,7 +294,7 @@
     }
 
     isSwordUser() {
-      return ["ichigo", "byakuya", "aizen", "sasuke", "zoro", "shanks", "tanjiro", "zenitsu"].includes(this.char.id);
+      return ["ichigo", "byakuya", "aizen", "sasuke", "zoro", "shanks", "tanjiro", "zenitsu", "giyu", "shinobu"].includes(this.char.id);
     }
 
     startNormalAttack() {
@@ -701,6 +701,57 @@
             });
           });
         });
+      } else if (id === "giyu") {
+        // Water Breathing Third Form: Flowing Dance (參之型・流流舞) — high-speed azure water S-step twin slashes!
+        this.setState("skill1", 26, null);
+        this.invulnTimer = 10;
+        this.vx = this.facing * 26;
+        window.Sound.sfxDash();
+        [4, 11].forEach((step, idx) => {
+          this.scheduleStep(step, () => {
+            if (opponent.state === "ko") return;
+            window.Effects.spawnAfterimage(this, "#00b0ff");
+            this.vx = this.facing * (idx === 0 ? 18 : 14);
+            window.Sound.sfxSlash();
+            window.Effects.spawnSlash(this.x + this.facing * 58, this.y - 88, idx === 0 ? this.facing : -this.facing, "#00b0ff", 165, 15);
+            window.Effects.spawnRing(this.x + this.facing * 58, this.y - 88, "#80e5ff", 115, 6, 13);
+            if (Math.abs(opponent.x - this.x) < 195 && Math.abs(opponent.y - this.y) < 130) {
+              game.applyHit(this, opponent, {
+                damage: idx === 1 ? 62 : 58,
+                knockbackX: this.facing * (idx === 1 ? 15 : 5),
+                knockbackY: idx === 1 ? -7 : -3,
+                hitstun: 24, heavy: idx === 1, color: "#00b0ff",
+                hitX: opponent.x, hitY: opponent.y - 88, isUlt: false, hitType: "skill",
+              });
+            }
+          });
+        });
+      } else if (id === "shinobu") {
+        // Insect Breathing Butterfly Dance: Caprice (蝶之舞・戲弄) — agile 3-hit rapid stinger blitz + violet butterflies!
+        this.setState("skill1", 26, null);
+        this.invulnTimer = 12;
+        this.vx = this.facing * 28;
+        this.vy = -4.2;
+        window.Sound.sfxDash();
+        window.Effects.spawnSummon({ type: "shinobu_butterflies", x: this.x + this.facing * 90, y: this.y, facing: this.facing, life: 24 });
+        [4, 8, 12].forEach((step, idx) => {
+          this.scheduleStep(step, () => {
+            if (opponent.state === "ko") return;
+            window.Effects.spawnAfterimage(this, "#d500f9");
+            this.facing = opponent.x >= this.x ? 1 : -1;
+            window.Sound.sfxSlash();
+            window.Effects.spawnSlash(opponent.x, opponent.y - 88, this.facing, idx === 2 ? "#00e5ff" : "#d500f9", 155, 12);
+            if (Math.abs(opponent.x - this.x) < 205 && Math.abs(opponent.y - this.y) < 140) {
+              game.applyHit(this, opponent, {
+                damage: idx === 2 ? 44 : 36,
+                knockbackX: this.facing * (idx === 2 ? 14 : 4),
+                knockbackY: idx === 2 ? -6.5 : -2.5,
+                hitstun: 22, heavy: idx === 2, color: "#d500f9",
+                hitX: opponent.x, hitY: opponent.y - 88, isUlt: false, hitType: "skill",
+              });
+            }
+          });
+        });
       }
     }
 
@@ -1085,6 +1136,54 @@
               });
             }
           });
+        });
+      } else if (id === "giyu") {
+        // Water Breathing Eleventh Form: Dead Calm (拾壹之型・凪) — calm water mirror invuln + wide omni-directional water counter slashes!
+        this.setState("skill2", 32, null);
+        this.vx = 0;
+        this.invulnTimer = 26;
+        window.Sound.sfxGuard(true);
+        window.Effects.spawnRing(this.x, this.y - 12, "#00e5ff", 240, 8, 18);
+        window.Effects.spawnText(this.x, this.y - 210, "拾壹之型・凪", "#80e5ff", 1.15);
+        [8, 15].forEach((step, idx) => {
+          this.scheduleStep(step, () => {
+            if (opponent.state === "ko") return;
+            window.Sound.sfxSlash();
+            if (idx === 1) window.Sound.sfxExplosion();
+            game.shake = idx === 1 ? 16 : 9;
+            window.Effects.spawnSlash(this.x, this.y - 88, idx === 0 ? 1 : -1, "#80e5ff", 250, 16);
+            window.Effects.spawnRing(this.x, this.y - 86, "#0288d1", 250, 9, 16);
+            if (Math.abs(opponent.x - this.x) <= 265 && Math.abs(opponent.y - this.y) < 160) {
+              const outDir = opponent.x >= this.x ? 1 : -1;
+              game.applyHit(this, opponent, {
+                damage: idx === 1 ? 86 : 78,
+                knockbackX: outDir * (idx === 1 ? 21 : 6),
+                knockbackY: idx === 1 ? -10 : -3,
+                hitstun: 30, heavy: true, color: "#00e5ff",
+                hitX: opponent.x, hitY: opponent.y - 88, isUlt: false, hitType: "skill",
+              });
+            }
+          });
+        });
+      } else if (id === "shinobu") {
+        // Insect Breathing Dance of the Bee Sting: True Flutter (蜂牙之舞・真靡) — lightning linear pierce + wisteria venom burst!
+        this.setState("skill2", 30, null);
+        this.vx = 0;
+        this.invulnTimer = 14;
+        window.Sound.sfxChargeTick();
+        window.Effects.spawnRing(this.x, this.y - 86, "#d500f9", 110, 7, 13);
+        this.scheduleStep(6, () => {
+          window.Sound.sfxDash();
+          window.Sound.sfxSlash();
+          window.Effects.spawnAfterimage(this, "#00e5ff");
+          this.vx = this.facing * 34;
+          game.shake = 15;
+          window.Effects.spawnSlash(this.x + this.facing * 80, this.y - 88, this.facing, "#00e5ff", 215, 16);
+          window.Effects.spawnSummon({ type: "shinobu_butterflies", x: opponent.x, y: opponent.y, facing: this.facing, life: 28 });
+          this.currentMoveData = {
+            activeStart: 22, activeEnd: 5, range: 175,
+            damage: 162, knockbackX: 22, knockbackY: -9.5, hitstun: 32, heavy: true,
+          };
         });
       }
     }
@@ -1649,6 +1748,69 @@
             });
           });
         }
+      } else if (id === "giyu") {
+        // WATER BREATHING FINALE: CONSTANT FLUX × DEAD CALM (生生流轉 × 凪・絕海連斬)!
+        this.setState("ult", 72, null);
+        this.invulnTimer = 58;
+        game.domainOverlay = { type: "nagi", timer: 68 };
+        window.Sound.sfxBeam();
+        window.Effects.spawnSummon({ type: "giyu_nagi_dragon", x: this.x, y: this.groundY, facing: this.facing, life: 66 });
+        window.Effects.spawnText(opponent.x, opponent.y - 225, "拾壹之型・凪！！", "#80e5ff", 1.3);
+        [12, 22, 32, 42].forEach((step, idx) => {
+          this.scheduleStep(step, () => {
+            if (opponent.state === "ko") return;
+            window.Effects.spawnAfterimage(this, "#00e5ff");
+            this.x = Math.max(STAGE_LEFT + 35, Math.min(STAGE_RIGHT - 35, opponent.x + (idx % 2 === 0 ? -96 : 96)));
+            this.facing = opponent.x >= this.x ? 1 : -1;
+            window.Sound.sfxSlash();
+            if (idx === 3) { window.Sound.sfxExplosion(); window.Effects.impactFlash = 8; }
+            game.shake = idx === 3 ? 34 : 15;
+            game.camZoomBoost = 0.24;
+            window.Effects.spawnSlash(opponent.x, opponent.y - 90, this.facing, idx === 3 ? "#e0f7fa" : "#00b0ff", idx === 3 ? 320 : 250, 18);
+            window.Effects.spawnRing(opponent.x, opponent.y - 90, "#80e5ff", 220 + idx * 40, 10, 18);
+            if (idx === 3) window.Effects.spawnCrater(opponent.x, this.groundY, 170);
+            game.applyHit(this, opponent, {
+              damage: idx === 3 ? 182 : (idx === 2 ? 82 : 74),
+              knockbackX: idx === 3 ? this.facing * 26 : this.facing * 5,
+              knockbackY: idx === 3 ? -15 : -3,
+              hitstun: 42, heavy: true, color: "#00b0ff",
+              hitX: opponent.x, hitY: opponent.y - 90, isUlt: true, hitType: "ult",
+            });
+          });
+        });
+      } else if (id === "shinobu") {
+        // INSECT BREATHING FINAL FORM: DANCE OF THE CENTIPEDE HUNDRED-LEGGED BELLY (蜈蚣之舞・百足蛇腹)!
+        this.setState("ult", 70, null);
+        this.invulnTimer = 58;
+        game.domainOverlay = { type: "wisteria", timer: 68 };
+        window.Sound.sfxBurst();
+        window.Effects.spawnSummon({ type: "shinobu_butterflies", x: opponent.x, y: opponent.y, facing: this.facing, life: 66 });
+        window.Effects.spawnText(opponent.x, opponent.y - 225, "蜈蚣之舞・百足蛇腹！！", "#d500f9", 1.28);
+        [8, 15, 22, 29, 38].forEach((step, idx) => {
+          this.scheduleStep(step, () => {
+            if (opponent.state === "ko") return;
+            window.Effects.spawnAfterimage(this, idx % 2 === 0 ? "#d500f9" : "#00e5ff");
+            this.x = Math.max(STAGE_LEFT + 35, Math.min(STAGE_RIGHT - 35, opponent.x + (idx % 2 === 0 ? -92 : 92)));
+            this.facing = opponent.x >= this.x ? 1 : -1;
+            window.Sound.sfxSlash();
+            if (idx === 4) { window.Sound.sfxExplosion(); window.Effects.impactFlash = 8; }
+            game.shake = idx === 4 ? 32 : 14;
+            game.camZoomBoost = 0.24;
+            window.Effects.spawnSlash(opponent.x, opponent.y - 90, this.facing, idx === 4 ? "#00e5ff" : "#d500f9", idx === 4 ? 310 : 230, 17);
+            window.Effects.spawnRing(opponent.x, opponent.y - 90, idx === 4 ? "#d500f9" : "#e1bee7", 175 + idx * 38, 9, 17);
+            if (idx === 4) {
+              window.Effects.spawnSummon({ type: "shinobu_butterflies", x: opponent.x, y: opponent.y, facing: this.facing, life: 36 });
+              window.Effects.spawnCrater(opponent.x, this.groundY, 160);
+            }
+            game.applyHit(this, opponent, {
+              damage: idx === 4 ? 178 : (56 + idx * 3),
+              knockbackX: idx === 4 ? this.facing * 26 : this.facing * 4,
+              knockbackY: idx === 4 ? -15 : -3,
+              hitstun: 42, heavy: true, color: "#d500f9",
+              hitX: opponent.x, hitY: opponent.y - 90, isUlt: true, hitType: "ult",
+            });
+          });
+        });
       }
     }
 

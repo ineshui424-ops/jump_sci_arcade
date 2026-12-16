@@ -33,11 +33,15 @@
     },
     ds: {
       key: "ds", label: "鬼滅主題曲",
-      // User-selected Demon Slayer track first + auto-failover if blocked
-      videoIds: ["E2zzrga_n_0", "fUdoFOMxQX4", "pmanD_s7G3U", "CwkzK-F0Y00"],
+      videoIds: ["2NihzptRjto", "fUdoFOMxQX4", "pmanD_s7G3U", "CwkzK-F0Y00"],
+      startTimes: { "2NihzptRjto": 134 },
+    },
+    zenitsu: {
+      key: "zenitsu", label: "善逸專屬主題曲",
+      videoIds: ["E2zzrga_n_0", "fUdoFOMxQX4", "pmanD_s7G3U"],
     },
   };
-  const THEME_ORDER = ["db", "naruto", "bleach", "jjk", "mha", "op", "ds"];
+  const THEME_ORDER = ["db", "naruto", "bleach", "jjk", "mha", "op", "ds", "zenitsu"];
 
   const SYNTH_TRACKS = {
     menu: {
@@ -82,6 +86,12 @@
       bass: [164.8, 0, 164.8, 174.6, 196, 0, 174.6, 164.8, 130.8, 0, 130.8, 146.8, 164.8, 174.6, 196, 164.8],
       lead: [659.2, 784, 880, 0, 987.8, 880, 784, 659.2, 587.3, 659.2, 784, 880, 1046.5, 987.8, 880, 784],
     },
+    zenitsu: {
+      tempoMs: 92,
+      // Lightning-fast Hirajoshi arpeggio for Zenitsu's solo theme fallback
+      bass: [196, 0, 196, 220, 246.9, 0, 220, 196, 164.8, 0, 164.8, 196, 220, 246.9, 293.7, 246.9],
+      lead: [784, 987.8, 1174.7, 0, 1318.5, 1174.7, 987.8, 784, 659.2, 784, 987.8, 1174.7, 1318.5, 1174.7, 987.8, 880],
+    },
   };
 
   class SoundEngine {
@@ -101,6 +111,7 @@
       this.ytWatchdog = null;
       this.currentThemeKey = "db";
       this.activeVideoId = null;
+      this.activeStartSeconds = 0;
       this.onThemeChange = null;
       this.localAudio = null;
     }
@@ -198,7 +209,7 @@
                 setTimeout(() => this._ensureSfxRunning(), 450);
               } else if (ev.data === window.YT.PlayerState.ENDED && this.bgmEnabled && this.bgmMode === "battle") {
                 try {
-                  this.ytPlayer.seekTo(0);
+                  this.ytPlayer.seekTo(this.activeStartSeconds || 0);
                   this.ytPlayer.playVideo();
                 } catch (_) {}
               }
@@ -258,12 +269,14 @@
         return false;
       }
 
+      const startSec = (theme.startTimes && theme.startTimes[nextId]) || 0;
       this.activeVideoId = nextId;
+      this.activeStartSeconds = startSec;
       try {
         this.stopSynthBgm();
         this.ytPlayer.unMute && this.ytPlayer.unMute();
         this.ytPlayer.setVolume(48);
-        this.ytPlayer.loadVideoById({ videoId: nextId, startSeconds: 0 });
+        this.ytPlayer.loadVideoById({ videoId: nextId, startSeconds: startSec });
         this.ytPlayer.playVideo();
 
         // 2.6s watchdog: if still not PLAYING, mark blocked and try next candidate!
