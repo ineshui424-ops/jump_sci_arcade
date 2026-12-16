@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&family=Noto+Serif+TC:wght@700;900&family=Yuji+Boku&family=Yuji+Mai&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=hd62" />
+  <link rel="stylesheet" href="style.css?v=hd75" />
 </head>
 <body>
   <div id="app">
@@ -233,14 +233,17 @@
       <!-- Mobile / Tablet Multi-Touch Arcade Virtual Gamepad (hidden on desktop even without CSS cache) -->
       <div id="touch-controls" class="touch-controls" style="display:none" aria-label="觸控手掣">
         <div class="touch-left">
-          <div class="touch-dpad-cross" id="touch-dpad-cross" style="display:grid;grid-template-columns:76px 76px 76px;grid-template-rows:70px 70px 70px;gap:6px;width:254px;height:236px;padding:6px;touch-action:none;user-select:none;-webkit-user-select:none;">
-            <button type="button" class="t-btn t-cross t-up" data-key="KeyW" style="grid-column:2;grid-row:1;width:74px;height:68px;border-radius:16px;" aria-label="上 / 跳躍"><span style="pointer-events:none">▲</span><small style="pointer-events:none">跳躍</small></button>
-            <button type="button" class="t-btn t-cross t-left-btn" data-key="KeyA" style="grid-column:1;grid-row:2;width:74px;height:68px;border-radius:16px;" aria-label="左移"><span style="pointer-events:none">◀</span></button>
-            <div class="t-cross-hub" style="grid-column:2;grid-row:2;pointer-events:none;"></div>
-            <button type="button" class="t-btn t-cross t-right-btn" data-key="KeyD" style="grid-column:3;grid-row:2;width:74px;height:68px;border-radius:16px;" aria-label="右移"><span style="pointer-events:none">▶</span></button>
-            <button type="button" class="t-btn t-cross t-down" data-key="KeyS" style="grid-column:2;grid-row:3;width:74px;height:68px;border-radius:16px;" aria-label="下 / 防禦彈反"><span style="pointer-events:none">▼</span><small style="pointer-events:none">防禦</small></button>
+          <div class="touch-joystick" id="touch-joystick" aria-label="虛擬搖桿">
+            <div class="joy-ring"></div>
+            <div class="joy-dir joy-up" data-dir="KeyW"><span>▲</span><small>跳</small></div>
+            <div class="joy-dir joy-left" data-dir="KeyA"><span>◀</span></div>
+            <div class="joy-dir joy-right" data-dir="KeyD"><span>▶</span></div>
+            <div class="joy-dir joy-down" data-dir="KeyS"><span>▼</span><small>防</small></div>
+            <div class="joy-knob" id="touch-joystick-knob">
+              <div class="joy-knob-core"></div>
+            </div>
           </div>
-          <div class="touch-guard-guide">🛡 按住 <b>▼</b> 防禦 · 受擊瞬間按 <b>▼</b> 完美彈反！</div>
+          <div class="touch-guard-guide">🕹 拖拉搖桿移動／跳躍 · 向下拉實 <b>▼</b> 防禦 · 瞬間下拉 <b>完美彈反</b>！</div>
         </div>
         <div class="touch-right">
           <div class="touch-skills-row">
@@ -649,6 +652,6 @@
   <script src="js/cloudStats.js?v=hd52"></script>
   <script src="js/fighter.js?v=hd71"></script>
   <script src="js/ai.js?v=hd22"></script>
-  <script src="js/game.js?v=hd63"></script>
+  <script src="js/game.js?v=hd75"></script>
 </body>
 </html>
