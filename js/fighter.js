@@ -519,37 +519,47 @@
           }
         });
       } else if (id === "deku") {
-        // FINAL SEASON: BLACKWHIP (黑鞭・黑鎖) — Multi-Tendril Mid-Long Range Bind & Pull!
+        // FINAL SEASON: BLACKWHIP (黑鞭・黑鎖) — Balanced Anti-Air & Aerial Slanted Bind & Pull!
         this.setState("skill1", 26, "deku_blackwhip");
         this.vx = 0;
+        if (!this.isGrounded()) this.vy *= 0.25;
         window.Sound.sfxDash();
-        const reachDist = Math.min(390, Math.max(150, Math.abs(opponent.x - this.x)));
+        const rawDx = Math.abs(opponent.x - this.x);
+        const rawDy = opponent.y - this.y;
+        const clampedDy = Math.max(-260, Math.min(260, rawDy));
+        const reachDist = Math.min(390, Math.max(150, rawDx));
         const whipTargetX = Math.max(STAGE_LEFT + 20, Math.min(STAGE_RIGHT - 20, this.x + this.facing * reachDist));
+        const whipTargetY = Math.min(this.groundY, this.y + clampedDy);
         window.Effects.spawnSummon({
           type: "deku_blackwhip", x: this.x, y: this.y,
-          tx: whipTargetX, ty: opponent.y, facing: this.facing, life: 24,
+          tx: whipTargetX, ty: whipTargetY, facing: this.facing, life: 24,
         });
         window.Effects.spawnParticles(this.x + this.facing * 26, this.y - 86, "#00ff9d", 14, 9, 4.5, 0);
-        this.scheduleStep(7, () => {
-          if (opponent.state === "ko") return;
-          const dx = (opponent.x - this.x) * this.facing;
-          const dy = Math.abs(opponent.y - this.y);
-          if (dx >= -20 && dx <= 410 && dy < 145) {
-            window.Sound.sfxSlash();
-            window.Effects.spawnRing(opponent.x, opponent.y - 86, "#00ff9d", 130, 8, 16);
-            window.Effects.spawnParticles(opponent.x, opponent.y - 86, "#08140f", 18, 10, 5.5, 0.08);
-            const landed = game.applyHit(this, opponent, {
-              damage: 112, knockbackX: -this.facing * 8, knockbackY: -5.5,
-              hitstun: 28, heavy: true, color: "#00ff9d",
-              hitX: opponent.x, hitY: opponent.y - 86, isUlt: false, hitType: "skill",
-            });
-            // Yank unguarded opponent into close combo range!
-            if (landed && opponent.state !== "ko") {
-              const pullX = Math.max(STAGE_LEFT + 30, Math.min(STAGE_RIGHT - 30, this.x + this.facing * 92));
-              opponent.x = opponent.x + (pullX - opponent.x) * 0.72;
-              window.Effects.spawnText(opponent.x, opponent.y - 210, "黑鞭拉近！", "#00ff9d", 0.95);
+        let whipHit = false;
+        [6, 8, 10].forEach((step) => {
+          this.scheduleStep(step, () => {
+            if (whipHit || opponent.state === "ko") return;
+            const dx = (opponent.x - this.x) * this.facing;
+            const dy = Math.abs(opponent.y - this.y);
+            if (dx >= -20 && dy <= 260 && Math.hypot(Math.max(0, dx), dy) <= 390) {
+              whipHit = true;
+              window.Sound.sfxSlash();
+              window.Effects.spawnRing(opponent.x, opponent.y - 86, "#00ff9d", 130, 8, 16);
+              window.Effects.spawnParticles(opponent.x, opponent.y - 86, "#08140f", 18, 10, 5.5, 0.08);
+              const landed = game.applyHit(this, opponent, {
+                damage: 90, knockbackX: -this.facing * 7, knockbackY: -5.0,
+                hitstun: 28, heavy: true, color: "#00ff9d",
+                hitX: opponent.x, hitY: opponent.y - 86, isUlt: false, hitType: "skill",
+              });
+              // Yank unguarded opponent into close combo range!
+              if (landed && opponent.state !== "ko") {
+                const pullX = Math.max(STAGE_LEFT + 30, Math.min(STAGE_RIGHT - 30, this.x + this.facing * 98));
+                opponent.x = opponent.x + (pullX - opponent.x) * 0.68;
+                opponent.y = Math.min(this.groundY, opponent.y + (this.y - opponent.y) * 0.45);
+                window.Effects.spawnText(opponent.x, opponent.y - 210, "黑鞭拉近！", "#00ff9d", 0.95);
+              }
             }
-          }
+          });
         });
       } else if (id === "bakugo") {
         // Explosive Jet-Boost Dash & Point-Blank Blast!
