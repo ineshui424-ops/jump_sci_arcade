@@ -279,7 +279,7 @@
     {
       id: "tanjiro", animeKey: "ds", name: "竈門炭治郎", enName: "KAMADO TANJIRO", anime: "鬼滅之刃 DEMON SLAYER",
       style: "水火雙呼吸・連斬反攻",
-      spriteSrc: "assets/portraits/tanjiro.svg", portraitSrc: "assets/portraits/tanjiro.svg", isPortraitStandee: true,
+      spriteSrc: "assets/portraits/tanjiro.jpg?v=hd72", portraitSrc: "assets/portraits/tanjiro.jpg?v=hd72", isPortraitStandee: true,
       targetHeight: 170, themeColor: "#00b894", accentColor: "#ff5722", auraColor: "#00b0ff", auraCore: "#80e5ff", awakenedColor: "#ff2a00", awakenedCore: "#ffd600",
       maxHp: 1000, speed: 8.2, jumpPower: 17.3, attackPower: 1.04,
       ultQuote: "「火之神神樂！！日暈之龍・頭舞——！！」",
@@ -293,7 +293,7 @@
     {
       id: "zenitsu", animeKey: "ds", name: "我妻善逸", enName: "AGATSUMA ZENITSU", anime: "鬼滅之刃 DEMON SLAYER",
       style: "極速居合・雷電瞬殺",
-      spriteSrc: "assets/portraits/zenitsu.svg", portraitSrc: "assets/portraits/zenitsu.svg", isPortraitStandee: true,
+      spriteSrc: "assets/portraits/zenitsu.jpg?v=hd72", portraitSrc: "assets/portraits/zenitsu.jpg?v=hd72", isPortraitStandee: true,
       targetHeight: 168, themeColor: "#ffd600", accentColor: "#00e5ff", awakenedColor: "#ffea00",
       maxHp: 940, speed: 8.9, jumpPower: 17.5, attackPower: 1.07,
       ultQuote: "「雷之呼吸・柒之型！！火雷神——！！」",
@@ -307,7 +307,7 @@
     {
       id: "akaza", animeKey: "ds", name: "猗窩座", enName: "AKAZA", anime: "鬼滅之刃 DEMON SLAYER",
       style: "上弦之參・空壓體術",
-      spriteSrc: "assets/portraits/akaza.svg", portraitSrc: "assets/portraits/akaza.svg", isPortraitStandee: true,
+      spriteSrc: "assets/portraits/akaza.jpg?v=hd72", portraitSrc: "assets/portraits/akaza.jpg?v=hd72", isPortraitStandee: true,
       targetHeight: 174, themeColor: "#ff4081", accentColor: "#00e5ff", awakenedColor: "#40c4ff",
       maxHp: 1040, speed: 8.4, jumpPower: 17.4, attackPower: 1.06,
       ultQuote: "「術式展開・破壞殺！！終式・青銀亂殘光！！」",
