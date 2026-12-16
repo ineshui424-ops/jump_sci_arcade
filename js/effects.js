@@ -2030,24 +2030,40 @@
         ctx.closePath();
         ctx.clip();
 
-        if (portrait && portrait.complete && portrait.naturalWidth > 0) {
-          const zoom = 1.06 + progress * 0.08;
-          const drawW = width * zoom;
-          const drawH = (drawW * portrait.naturalHeight) / portrait.naturalWidth;
-          const panX = (c.side === 0 ? -1 : 1) * (1 - slideIn) * 260;
-          ctx.drawImage(portrait, (width - drawW) * 0.5 + panX, bandY + (bandH - drawH) * 0.45, drawW, drawH);
+        // Rich dark themed backdrop across entire cut-in band
+        const bgGrad = ctx.createLinearGradient(0, bandY, width, bandY + bandH);
+        bgGrad.addColorStop(0, "#0b0612");
+        bgGrad.addColorStop(0.5, c.color || "#c62828");
+        bgGrad.addColorStop(1, "#07040d");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, bandY - 60, width, bandH + 120);
 
+        const alignRight = c.side === 0;
+        if (portrait && portrait.complete && portrait.naturalWidth > 0) {
+          // Height-fit portrait on the Face Side (P1 left / P2 right) with upper-face framing so faces are NEVER cropped or covered!
+          const aspect = portrait.naturalWidth / Math.max(1, portrait.naturalHeight);
+          const zoom = 1.0 + progress * 0.06;
+          const drawH = (bandH + 125) * zoom;
+          const drawW = Math.max(width * 0.54, drawH * aspect);
+          const finalH = drawW / aspect;
+          const panX = (alignRight ? -1 : 1) * (1 - slideIn) * 200;
+          const faceX = alignRight
+            ? Math.min(0, (width * 0.56 - drawW) * 0.5) + panX
+            : width - drawW + Math.max(0, (drawW - width * 0.56) * 0.5) + panX;
+          // Anchor near upper 18% of image where anime faces/eyes sit!
+          const faceY = bandY - 12 + (bandH - finalH) * 0.18;
+          ctx.drawImage(portrait, faceX, faceY, drawW, finalH);
+
+          // Softly fade ONLY the calligraphy half into dark obsidian, keeping the character's face 100% clear!
           const textGrad = ctx.createLinearGradient(
-            c.side === 0 ? width : 0, 0,
-            c.side === 0 ? width * 0.25 : width * 0.75, 0
+            alignRight ? width : 0, 0,
+            alignRight ? width * 0.36 : width * 0.64, 0
           );
-          textGrad.addColorStop(0, "rgba(0,0,0,0.88)");
-          textGrad.addColorStop(0.55, "rgba(0,0,0,0.42)");
-          textGrad.addColorStop(1, "rgba(0,0,0,0)");
+          textGrad.addColorStop(0, "rgba(6, 4, 12, 0.96)");
+          textGrad.addColorStop(0.58, "rgba(6, 4, 12, 0.80)");
+          textGrad.addColorStop(0.84, "rgba(6, 4, 12, 0.25)");
+          textGrad.addColorStop(1, "rgba(6, 4, 12, 0)");
           ctx.fillStyle = textGrad;
-          ctx.fillRect(0, bandY - 50, width, bandH + 100);
-        } else {
-          ctx.fillStyle = c.color;
           ctx.fillRect(0, bandY - 50, width, bandH + 100);
         }
 
@@ -2064,19 +2080,19 @@
         }
         ctx.globalCompositeOperation = "source-over";
 
-        const alignRight = c.side === 0;
-        const tx = alignRight ? width - 68 : 68;
+        const tx = alignRight ? width - 58 : 58;
         ctx.textAlign = alignRight ? "right" : "left";
 
-        // Sweeping Sumi-e Ink Brush Backdrop behind Ultimate Calligraphy!
-        ctx.fillStyle = "rgba(6, 4, 10, 0.72)";
+        // Compact Sumi-e Ink Brush Backdrop strictly on the opposite half (NEVER overlaps the face!)
+        const textPanelW = Math.min(620, width * 0.49);
+        ctx.fillStyle = "rgba(6, 4, 10, 0.76)";
         ctx.beginPath();
         if (alignRight) {
-          ctx.moveTo(width, bandY + 54); ctx.lineTo(width - 690, bandY + 76);
-          ctx.lineTo(width - 640, bandY + 252); ctx.lineTo(width, bandY + 236);
+          ctx.moveTo(width, bandY + 54); ctx.lineTo(width - textPanelW, bandY + 76);
+          ctx.lineTo(width - textPanelW + 46, bandY + 252); ctx.lineTo(width, bandY + 236);
         } else {
-          ctx.moveTo(0, bandY + 54); ctx.lineTo(690, bandY + 76);
-          ctx.lineTo(640, bandY + 252); ctx.lineTo(0, bandY + 236);
+          ctx.moveTo(0, bandY + 54); ctx.lineTo(textPanelW, bandY + 76);
+          ctx.lineTo(textPanelW - 46, bandY + 252); ctx.lineTo(0, bandY + 236);
         }
         ctx.closePath();
         ctx.fill();
