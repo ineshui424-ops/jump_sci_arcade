@@ -207,13 +207,14 @@
     const pad = document.getElementById("touch-controls");
     if (!pad) return;
 
-    // 1) BULLETPROOF CROSS D-PAD (Center-vector getBoundingClientRect — 100% immune to CSS scale() & iOS quirks!)
-    const dpadEl = document.getElementById("touch-dpad-cross");
-    const dpadBtnMap = {
-      KeyW: pad.querySelector(".t-up"),
-      KeyS: pad.querySelector(".t-down"),
-      KeyA: pad.querySelector(".t-left-btn"),
-      KeyD: pad.querySelector(".t-right-btn"),
+    // 1) FIXED-CENTER ARCADE VIRTUAL THUMBSTICK JOYSTICK (Draggable Center Knob + GPU translate3d)
+    const joyEl = document.getElementById("touch-joystick");
+    const knobEl = document.getElementById("touch-joystick-knob");
+    const dirMap = {
+      KeyW: pad.querySelector(".joy-up"),
+      KeyS: pad.querySelector(".joy-down"),
+      KeyA: pad.querySelector(".joy-left"),
+      KeyD: pad.querySelector(".joy-right"),
     };
 
     const applyDpadState = (nextKeys) => {
@@ -223,7 +224,7 @@
         if (!nextSet.has(code)) {
           activeDpadKeys.delete(code);
           syncVirtualKeyRelease(code);
-          if (dpadBtnMap[code]) dpadBtnMap[code].classList.remove("pressed");
+          if (dirMap[code]) dirMap[code].classList.remove("pressed");
         }
       });
       // Press newly activated keys
@@ -231,97 +232,119 @@
         if (!activeDpadKeys.has(code)) {
           activeDpadKeys.add(code);
           pressVirtualKey(code);
-          if (dpadBtnMap[code]) dpadBtnMap[code].classList.add("pressed");
+          if (dirMap[code]) dirMap[code].classList.add("pressed");
         }
       });
     };
 
-    const computeDpadKeysFromPoint = (clientX, clientY) => {
-      if (!dpadEl) return [];
-      const rect = dpadEl.getBoundingClientRect();
-      if (!rect.width || !rect.height) return [];
+    const updateJoystickFromPoint = (clientX, clientY) => {
+      if (!joyEl) return;
+      const rect = joyEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
       const cx = rect.left + rect.width * 0.5;
       const cy = rect.top + rect.height * 0.5;
-      const nx = (clientX - cx) / (rect.width * 0.5);  // -1 .. +1
-      const ny = (clientY - cy) / (rect.height * 0.5); // -1 .. +1
-      const dist = Math.hypot(nx, ny);
-      if (dist < 0.14) return []; // tiny center hub deadzone
+      const maxRadius = rect.width * 0.34;
+      const dx = clientX - cx;
+      const dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+
+      const scale = dist > maxRadius ? maxRadius / dist : 1;
+      const kx = dx * scale;
+      const ky = dy * scale;
+      if (knobEl) {
+        knobEl.style.transform = `translate3d(${kx.toFixed(1)}px, ${ky.toFixed(1)}px, 0)`;
+      }
+
+      if (dist / maxRadius < 0.20) {
+        applyDpadState([]);
+        return;
+      }
 
       const result = [];
-      const angle = Math.atan2(ny, nx); // -PI .. PI (0 = right, -PI/2 = up, PI/2 = down)
-      const deg = (angle * 180) / Math.PI;
-
-      // 8-way smart mapping: Up-Left / Up-Right allow Jump + Move simultaneously; Down prioritizes Guard!
-      if (deg >= -120 && deg <= -60) {
+      const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      if (deg >= -118 && deg <= -62) {
         result.push("KeyW"); // Pure Up (Jump)
-      } else if (deg > -60 && deg < -25) {
+      } else if (deg > -62 && deg < -30) {
         result.push("KeyD", "KeyW"); // Up-Right (Jump forward)
-      } else if (deg > -155 && deg < -120) {
+      } else if (deg > -150 && deg < -118) {
         result.push("KeyA", "KeyW"); // Up-Left (Jump backward)
-      } else if (deg >= -25 && deg <= 38) {
+      } else if (deg >= -30 && deg <= 38) {
         result.push("KeyD"); // Right
-      } else if (deg >= 142 || deg <= -155) {
+      } else if (deg >= 142 || deg <= -150) {
         result.push("KeyA"); // Left
       } else if (deg > 38 && deg < 142) {
         result.push("KeyS"); // Down (Guard / Perfect Parry)
       }
-      return result;
+      applyDpadState(result);
     };
 
-    if (dpadEl) {
-      let dpadTouchId = null;
-      let dpadMouseDown = false;
+    const resetJoystick = () => {
+      applyDpadState([]);
+      if (joyEl) joyEl.classList.remove("active");
+      if (knobEl) knobEl.style.transform = "translate3d(0px, 0px, 0)";
+    };
 
-      dpadEl.addEventListener("touchstart", (e) => {
+    if (joyEl) {
+      let joyTouchId = null;
+      let joyMouseDown = false;
+
+      joyEl.addEventListener("touchstart", (e) => {
         e.preventDefault();
         window.Sound && window.Sound.init();
-        if (dpadTouchId === null && e.changedTouches.length > 0) {
+        if (joyTouchId === null && e.changedTouches.length > 0) {
           const t = e.changedTouches[0];
-          dpadTouchId = t.identifier;
-          applyDpadState(computeDpadKeysFromPoint(t.clientX, t.clientY));
+          joyTouchId = t.identifier;
+          joyEl.classList.add("active");
+          updateJoystickFromPoint(t.clientX, t.clientY);
         }
       }, { passive: false });
 
-      dpadEl.addEventListener("touchmove", (e) => {
+      joyEl.addEventListener("touchmove", (e) => {
         e.preventDefault();
-        if (dpadTouchId === null) return;
+        if (joyTouchId === null) return;
         for (let i = 0; i < e.touches.length; i++) {
-          if (e.touches[i].identifier === dpadTouchId) {
-            applyDpadState(computeDpadKeysFromPoint(e.touches[i].clientX, e.touches[i].clientY));
+          if (e.touches[i].identifier === joyTouchId) {
+            updateJoystickFromPoint(e.touches[i].clientX, e.touches[i].clientY);
             break;
           }
         }
       }, { passive: false });
 
-      const endDpadTouch = (e) => {
-        if (dpadTouchId === null) return;
+      const endJoyTouch = (e) => {
+        if (joyTouchId === null) return;
         for (let i = 0; i < e.changedTouches.length; i++) {
-          if (e.changedTouches[i].identifier === dpadTouchId) {
+          if (e.changedTouches[i].identifier === joyTouchId) {
             e.preventDefault();
-            dpadTouchId = null;
-            applyDpadState([]);
+            joyTouchId = null;
+            resetJoystick();
             break;
           }
         }
       };
-      dpadEl.addEventListener("touchend", endDpadTouch, { passive: false });
-      dpadEl.addEventListener("touchcancel", endDpadTouch, { passive: false });
+      joyEl.addEventListener("touchend", endJoyTouch, { passive: false });
+      joyEl.addEventListener("touchcancel", endJoyTouch, { passive: false });
 
       // Desktop mouse fallback (when user clicks "📱 手掣：開" on PC/Mac)
-      dpadEl.addEventListener("mousedown", (e) => {
+      joyEl.addEventListener("mousedown", (e) => {
         e.preventDefault();
         window.Sound && window.Sound.init();
-        dpadMouseDown = true;
-        applyDpadState(computeDpadKeysFromPoint(e.clientX, e.clientY));
+        joyMouseDown = true;
+        joyEl.classList.add("active");
+        updateJoystickFromPoint(e.clientX, e.clientY);
       });
       window.addEventListener("mousemove", (e) => {
-        if (!dpadMouseDown) return;
-        applyDpadState(computeDpadKeysFromPoint(e.clientX, e.clientY));
+        if (!joyMouseDown) return;
+        updateJoystickFromPoint(e.clientX, e.clientY);
       });
       window.addEventListener("mouseup", () => {
-        if (!dpadMouseDown) return;
-        dpadMouseDown = false;
-        applyDpadState([]);
+        if (!joyMouseDown) return;
+        joyMouseDown = false;
+        resetJoystick();
+      });
+      window.addEventListener("blur", () => {
+        joyTouchId = null;
+        joyMouseDown = false;
+        resetJoystick();
       });
     }
 
