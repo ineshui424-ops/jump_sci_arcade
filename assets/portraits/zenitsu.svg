@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <pattern id="uroko" width="60" height="52" patternUnits="userSpaceOnUse">
+      <rect width="60" height="52" fill="#f57c00"/>
+      <polygon points="30,4 56,48 4,48" fill="#ffd600"/>
+      <polygon points="30,14 46,44 14,44" fill="#fff9c4" opacity="0.85"/>
+    </pattern>
+    <radialGradient id="boltGlow" cx="50%" cy="46%" r="58%">
+      <stop offset="0%" stop-color="#fff59d" stop-opacity="0.88"/>
+      <stop offset="48%" stop-color="#ff8f00" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#070812" stop-opacity="0.93"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#uroko)"/>
+  <rect width="600" height="600" fill="url(#boltGlow)"/>
+  <polyline points="60,460 220,300 185,280 390,150 350,210 530,90" fill="none" stroke="#00e5ff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+  <polyline points="60,460 220,300 185,280 390,150 350,210 530,90" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="300" y="255" text-anchor="middle" fill="#fffde7" stroke="#070812" stroke-width="14" paint-order="stroke" font-size="96" font-weight="900" font-family="serif">我妻善逸</text>
+  <text x="300" y="330" text-anchor="middle" fill="#ffd600" stroke="#070812" stroke-width="8" paint-order="stroke" font-size="34" font-weight="900" font-family="sans-serif">雷之呼吸 · 霹靂一閃</text>
+  <text x="300" y="555" text-anchor="middle" fill="#ffe082" font-size="22" font-weight="700" font-family="sans-serif">AGATSUMA ZENITSU</text>
+</svg>

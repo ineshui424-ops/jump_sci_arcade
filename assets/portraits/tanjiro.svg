@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <pattern id="ichimatsu" width="60" height="60" patternUnits="userSpaceOnUse">
+      <rect width="60" height="60" fill="#0d1112"/>
+      <rect width="30" height="30" fill="#00a878"/>
+      <rect x="30" y="30" width="30" height="30" fill="#00a878"/>
+    </pattern>
+    <radialGradient id="sunGlow" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#ff6d00" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#d50000" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#08060c" stop-opacity="0.92"/>
+    </radialGradient>
+    <linearGradient id="blade" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#111"/>
+      <stop offset="55%" stop-color="#ff1744"/>
+      <stop offset="100%" stop-color="#ffd54f"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#ichimatsu)"/>
+  <rect width="600" height="600" fill="url(#sunGlow)"/>
+  <circle cx="300" cy="265" r="165" fill="none" stroke="#ff5722" stroke-width="10" stroke-dasharray="28 14" opacity="0.85"/>
+  <path d="M90 480 Q240 310 510 110 L530 132 Q270 340 120 510 Z" fill="url(#blade)" opacity="0.95"/>
+  <path d="M120 180 Q300 60 490 220 Q340 155 120 180 Z" fill="#00e5ff" opacity="0.55"/>
+  <text x="300" y="255" text-anchor="middle" fill="#fff8e1" stroke="#08060c" stroke-width="14" paint-order="stroke" font-size="96" font-weight="900" font-family="serif">炭治郎</text>
+  <text x="300" y="330" text-anchor="middle" fill="#ffd54f" stroke="#08060c" stroke-width="8" paint-order="stroke" font-size="34" font-weight="900" font-family="sans-serif">水之呼吸 · 火之神神樂</text>
+  <text x="300" y="555" text-anchor="middle" fill="#80cbc4" font-size="22" font-weight="700" font-family="sans-serif">KAMADO TANJIRO</text>
+</svg>
