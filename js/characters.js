@@ -27,7 +27,7 @@
       },
     },
     {
-      id: "vegeta", animeKey: "db", name: "貝吉達", enName: "VEGETA", anime: "龍珠 DRAGON BALL",
+      id: "vegeta", animeKey: "db", name: "比達", enName: "VEGETA", anime: "龍珠 DRAGON BALL",
       style: "狂暴壓制・極限氣彈",
       spriteSrc: "assets/portraits/vegeta.jpg", portraitSrc: "assets/portraits/vegeta.jpg", isPortraitStandee: true,
       targetHeight: 172, themeColor: "#2979ff", accentColor: "#ffd600", awakenedColor: "#00e5ff",
@@ -261,7 +261,7 @@
       },
     },
     {
-      id: "shanks", animeKey: "op", name: "紅髮傑克", enName: "RED-HAIRED SHANKS", anime: "海賊王 ONE PIECE",
+      id: "shanks", animeKey: "op", name: "香克斯", enName: "SHANKS", anime: "海賊王 ONE PIECE",
       style: "四皇霸王色・極限神避一擊",
       spriteSrc: "assets/portraits/shanks.jpg?v=hd34", portraitSrc: "assets/portraits/shanks.jpg?v=hd34", isPortraitStandee: true,
       targetHeight: 176, themeColor: "#d50000", accentColor: "#ff5252", awakenedColor: "#ff1744",
