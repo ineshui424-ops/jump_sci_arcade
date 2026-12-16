@@ -1325,8 +1325,8 @@ body.touch-mode .quick-keys {
 
 .touch-joystick {
   position: relative;
-  width: 196px;
-  height: 196px;
+  width: 224px;
+  height: 224px;
   border-radius: 50%;
   background: radial-gradient(circle at center, rgba(16, 14, 28, 0.56) 0%, rgba(10, 8, 20, 0.78) 68%, rgba(255, 213, 79, 0.14) 100%);
   border: 2.5px solid rgba(255, 213, 79, 0.45);
@@ -1410,10 +1410,10 @@ body.touch-mode .quick-keys {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 78px;
-  height: 78px;
-  margin-left: -39px;
-  margin-top: -39px;
+  width: 86px;
+  height: 86px;
+  margin-left: -43px;
+  margin-top: -43px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fff3b0 0%, #ffd54f 34%, #d48806 78%, #6b3d00 100%);
   border: 3px solid rgba(255, 255, 255, 0.85);
@@ -1440,14 +1440,14 @@ body.touch-mode .quick-keys {
 
 @media (max-height: 460px) {
   .touch-joystick {
-    width: 172px;
-    height: 172px;
+    width: 192px;
+    height: 192px;
   }
   .joy-knob {
-    width: 68px;
-    height: 68px;
-    margin-left: -34px;
-    margin-top: -34px;
+    width: 74px;
+    height: 74px;
+    margin-left: -37px;
+    margin-top: -37px;
   }
 }
 
@@ -2220,9 +2220,21 @@ body.touch-mode .quick-keys {
 }
 
 #screen-select .roster-grid {
-  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.85fr) !important;
   gap: 3px !important;
   min-width: 0 !important;
+}
+
+#screen-select .anime-col-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+#screen-select .anime-col-wide .anime-col-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
 }
 
 #screen-select .anime-col {
@@ -3064,7 +3076,7 @@ body.touch-mode .speedlines-bg {
 
 .online-roster-mini {
   display: grid !important;
-  grid-template-columns: repeat(9, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
   gap: 5px !important;
   width: 100% !important;
   max-width: 100% !important;
