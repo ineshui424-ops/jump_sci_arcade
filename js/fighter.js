@@ -519,17 +519,37 @@
           }
         });
       } else if (id === "deku") {
-        this.setState("skill1", 20, "deku_airforce");
-        this.vx = -this.facing * 4.5;
+        // FINAL SEASON: BLACKWHIP (黑鞭・黑鎖) — Multi-Tendril Mid-Long Range Bind & Pull!
+        this.setState("skill1", 26, "deku_blackwhip");
+        this.vx = 0;
         window.Sound.sfxDash();
-        this.scheduleStep(5, () => {
-          window.Sound.sfxBurst();
-          window.Effects.spawnProjectile({
-            owner: this, x: this.x + this.facing * 68, y: this.y - 82,
-            vx: this.facing * 22, vy: 0, radius: 40, damage: 102,
-            knockbackX: 14, knockbackY: -4.5, hitstun: 22, heavy: true,
-            color: "#00e676", style: "airforce", hitsLeft: 1, hitCooldown: 0, life: 44,
-          });
+        const reachDist = Math.min(390, Math.max(150, Math.abs(opponent.x - this.x)));
+        const whipTargetX = Math.max(STAGE_LEFT + 20, Math.min(STAGE_RIGHT - 20, this.x + this.facing * reachDist));
+        window.Effects.spawnSummon({
+          type: "deku_blackwhip", x: this.x, y: this.y,
+          tx: whipTargetX, ty: opponent.y, facing: this.facing, life: 24,
+        });
+        window.Effects.spawnParticles(this.x + this.facing * 26, this.y - 86, "#00ff9d", 14, 9, 4.5, 0);
+        this.scheduleStep(7, () => {
+          if (opponent.state === "ko") return;
+          const dx = (opponent.x - this.x) * this.facing;
+          const dy = Math.abs(opponent.y - this.y);
+          if (dx >= -20 && dx <= 410 && dy < 145) {
+            window.Sound.sfxSlash();
+            window.Effects.spawnRing(opponent.x, opponent.y - 86, "#00ff9d", 130, 8, 16);
+            window.Effects.spawnParticles(opponent.x, opponent.y - 86, "#08140f", 18, 10, 5.5, 0.08);
+            const landed = game.applyHit(this, opponent, {
+              damage: 112, knockbackX: -this.facing * 8, knockbackY: -5.5,
+              hitstun: 28, heavy: true, color: "#00ff9d",
+              hitX: opponent.x, hitY: opponent.y - 86, isUlt: false, hitType: "skill",
+            });
+            // Yank unguarded opponent into close combo range!
+            if (landed && opponent.state !== "ko") {
+              const pullX = Math.max(STAGE_LEFT + 30, Math.min(STAGE_RIGHT - 30, this.x + this.facing * 92));
+              opponent.x = opponent.x + (pullX - opponent.x) * 0.72;
+              window.Effects.spawnText(opponent.x, opponent.y - 210, "黑鞭拉近！", "#00ff9d", 0.95);
+            }
+          }
         });
       } else if (id === "bakugo") {
         // Explosive Jet-Boost Dash & Point-Blank Blast!
@@ -868,14 +888,31 @@
           };
         });
       } else if (id === "deku") {
-        this.setState("skill2", 34, "deku_manchester");
-        window.Sound.sfxBurst();
-        this.vx = this.facing * 13.5;
-        this.vy = -17.5;
-        this.currentMoveData = {
-          activeStart: 18, activeEnd: 4, range: 142,
-          damage: 162, knockbackX: 17, knockbackY: -10.5, hitstun: 32, heavy: true,
-        };
+        // FINAL SEASON: FA JIN PSEUDO 100% (發勁・擬似 100%) — Magenta Kinetic Burst & Supersonic Rocket Pierce!
+        this.setState("skill2", 32, "deku_fajin");
+        this.vx = 0;
+        this.invulnTimer = 16;
+        window.Sound.sfxChargeTick();
+        window.Effects.spawnRing(this.x, this.y - 86, "#ff2a85", 135, 9, 15);
+        window.Effects.spawnRing(this.x, this.y - 86, "#00ff9d", 95, 6, 13);
+        window.Effects.spawnParticles(this.x, this.y - 84, "#ff2a85", 18, 10, 5, -0.05);
+        this.scheduleStep(8, () => {
+          window.Sound.sfxBurst();
+          window.Sound.sfxExplosion();
+          window.Effects.spawnAfterimage(this, "#ff2a85");
+          this.vx = this.facing * 32;
+          this.vy = -3.5;
+          game.shake = 16;
+          window.Effects.spawnRing(this.x, this.y - 84, "#ff2a85", 175, 10, 18);
+          window.Effects.spawnSlash(this.x + this.facing * 60, this.y - 86, this.facing, "#ff2a85", 175, 14);
+          this.currentMoveData = {
+            activeStart: 24, activeEnd: 5, range: 160,
+            damage: 164, knockbackX: 23, knockbackY: -10.5, hitstun: 34, heavy: true,
+          };
+        });
+        this.scheduleStep(13, () => {
+          window.Effects.spawnAfterimage(this, "#00ff9d");
+        });
       } else if (id === "bakugo") {
         // AP Shot Concentrated Piercing Blast!
         this.setState("skill2", 26, null);
@@ -1318,26 +1355,69 @@
           });
         });
       } else if (id === "deku") {
-        this.setState("ult", 46, "deku_smash_windup");
-        this.invulnTimer = 42;
-        window.Sound.sfxTeleport();
-        window.Effects.spawnAfterimage(this, "#00ff9d");
-        this.x = Math.max(STAGE_LEFT + 30, Math.min(STAGE_RIGHT - 30, opponent.x - this.facing * 105));
-        this.y = opponent.y;
-        this.facing = opponent.x >= this.x ? 1 : -1;
-        this.vx = 0;
-        window.Effects.spawnRing(this.x, this.y - 88, "#00ffaa", 160, 8, 16);
-        this.scheduleStep(16, () => {
-          this.poseTag = "deku_smash_punch";
-          this.vx = this.facing * 22;
-          window.Sound.sfxBurst(); window.Sound.sfxExplosion();
-          game.shake = 32; game.camZoomBoost = 0.26; window.Effects.impactFlash = 6;
-          window.Effects.spawnExplosionBlast(this.x + this.facing * 75, this.y - 88, "#00ffaa", 190);
-          window.Effects.spawnCrater(opponent.x, this.groundY, 180);
-          this.currentMoveData = {
-            activeStart: 30, activeEnd: 5, range: 175,
-            damage: 340, knockbackX: 30, knockbackY: -15, hitstun: 48, heavy: true, isUlt: true,
-          };
+        // FINAL SEASON: GEARSHIFT OVERDRIVE 120% (變速・超頻 120% — 五連底特律爆裂拳 DETROIT SMASH QUINTUPLE!)
+        this.setState("ult", 64, "deku_smash_windup");
+        this.invulnTimer = 58;
+        game.domainOverlay = { type: "gearshift", timer: 64 };
+        window.Sound.sfxBurst();
+        window.Effects.spawnSummon({
+          type: "deku_blackwhip", x: this.x, y: this.y,
+          tx: opponent.x, ty: opponent.y, facing: this.facing, life: 22,
+        });
+        window.Effects.spawnSummon({
+          type: "deku_gearshift_overdrive", x: opponent.x, y: opponent.y, facing: this.facing, life: 56,
+        });
+
+        const gears = [
+          { step: 8,  side: -92, dmg: 58,  col: "#00e5ff", label: "變速・一檔 LOW!",      kbX: 4,  kbY: -3,  heavy: false },
+          { step: 15, side: 92,  dmg: 60,  col: "#00ff9d", label: "變速・二檔 SECOND!",   kbX: 4,  kbY: -4,  heavy: false },
+          { step: 22, side: -86, dmg: 64,  col: "#ff2a85", label: "變速・三檔＋發勁!",    kbX: 5,  kbY: -5,  heavy: true  },
+          { step: 29, side: 86,  dmg: 68,  col: "#18ffff", label: "超頻 TOP GEAR!!",      kbX: 6,  kbY: -8,  heavy: true  },
+          { step: 38, side: -95, dmg: 178, col: "#ff2a85", label: "120% 底特律爆裂拳！！", kbX: 32, kbY: -16, heavy: true  },
+        ];
+
+        gears.forEach((g, idx) => {
+          this.scheduleStep(g.step, () => {
+            if (opponent.state === "ko") return;
+            window.Effects.spawnAfterimage(this, g.col);
+            this.x = Math.max(STAGE_LEFT + 30, Math.min(STAGE_RIGHT - 30, opponent.x + g.side));
+            this.y = opponent.y;
+            this.facing = opponent.x >= this.x ? 1 : -1;
+            this.poseTag = idx === 4 ? "deku_smash_punch" : "deku_smash_windup";
+            this.vx = idx === 4 ? this.facing * 24 : 0;
+
+            if (idx === 4) {
+              window.Sound.sfxExplosion();
+              window.Sound.sfxKO();
+              game.shake = 38;
+              game.camZoomBoost = 0.28;
+              window.Effects.impactFlash = 8;
+              window.Effects.spawnExplosionBlast(opponent.x, opponent.y - 90, "#00e5ff", 240);
+              window.Effects.spawnRing(opponent.x, opponent.y - 90, "#ff2a85", 340, 14, 24);
+              window.Effects.spawnRing(opponent.x, opponent.y - 90, "#00ff9d", 260, 10, 20);
+              window.Effects.spawnCrater(opponent.x, this.groundY, 205);
+            } else {
+              window.Sound.sfxTeleport();
+              window.Sound.sfxHitHeavy();
+              game.shake = 14 + idx * 3;
+              game.camZoomBoost = 0.16 + idx * 0.02;
+              window.Effects.spawnRing(opponent.x, opponent.y - 88, g.col, 140 + idx * 24, 8, 15);
+            }
+
+            window.Effects.spawnText(opponent.x, opponent.y - 215, g.label, g.col, idx === 4 ? 1.32 : 1.05);
+            game.applyHit(this, opponent, {
+              damage: g.dmg,
+              knockbackX: this.facing * g.kbX,
+              knockbackY: g.kbY,
+              hitstun: idx === 4 ? 48 : 30,
+              heavy: g.heavy,
+              color: g.col,
+              hitX: opponent.x,
+              hitY: opponent.y - 88,
+              isUlt: true,
+              hitType: "ult",
+            });
+          });
         });
       } else if (id === "bakugo") {
         // HOWITZER IMPACT: Aerial Fiery Cyclone Tornado -> Divebomb Nuclear Fireball & Shockwave Dome!
@@ -1610,7 +1690,9 @@
       const attackerDir = attacker.x >= this.x ? 1 : -1;
       const dmgJitterX = Math.round((Math.random() - 0.5) * 64);
       const dmgJitterY = Math.round((Math.random() - 0.5) * 28);
-      if (this.state === "guard" && this.facing === attackerDir) {
+      if (this.state === "guard") {
+        // Omnidirectional Guard (Option A): auto-turn toward behind-the-back / teleport strikes so guard & perfect parry work cleanly from both sides!
+        this.facing = attackerDir;
         if (hitInfo.isUlt) {
           // Ultimates are guardable: Normal Guard reduces damage by 45% (takes 55%); Perfect Parry reduces by 70% (takes 30%)!
           const scale = Math.max(0.85, 1 - attacker.hitComboCount * 0.03);

@@ -432,14 +432,19 @@
       ctx.fillRect(-padX, groundY - 4, width + padX * 2, 16);
     }
 
-    // Domain / Genjutsu Backdrop Override! ("void" = Gojo, "shrine" = Sukuna, "tsukuyomi" = Itachi, "haki_sky" = Shanks)
+    // Domain / Genjutsu Backdrop Override! ("void" = Gojo, "shrine" = Sukuna, "tsukuyomi" = Itachi, "haki_sky" = Shanks, "gearshift" = Deku 120%)
     if (domainOverlay && domainOverlay.timer > 0) {
       const alpha = Math.min(0.92, domainOverlay.timer / 18);
       const dtype = domainOverlay.type || "void";
       ctx.save();
       ctx.globalAlpha = alpha;
       const domGrad = ctx.createRadialGradient(width * 0.5, height * 0.45, 20, width * 0.5, height * 0.45, 760);
-      if (dtype === "haki_sky") {
+      if (dtype === "gearshift") {
+        domGrad.addColorStop(0, "#00e5ff");
+        domGrad.addColorStop(0.24, "#063b52");
+        domGrad.addColorStop(0.62, "#071020");
+        domGrad.addColorStop(1, "#02050c");
+      } else if (dtype === "haki_sky") {
         domGrad.addColorStop(0, "#7a081e");
         domGrad.addColorStop(0.28, "#290616");
         domGrad.addColorStop(0.68, "#0c0412");
@@ -586,13 +591,31 @@
           ctx.lineWidth = 1.6;
           ctx.stroke();
         }
+      } else if (dtype === "gearshift") {
+        // DEKU 120% GEARSHIFT OVERDRIVE: Supersonic Cyan-Blue & Top-Gear Crimson Mach Speed Lines!
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = 0; i < 24; i++) {
+          const ly = ((i * 39 + time * 5) % (groundY + 40)) - 20;
+          const lx = ((i * 211 + time * 42) % (width + 420)) - 210;
+          const len = 180 + (i % 4) * 85;
+          ctx.strokeStyle = i % 3 === 0 ? "rgba(255, 42, 133, 0.62)" : (i % 2 === 0 ? "rgba(0, 229, 255, 0.68)" : "rgba(0, 255, 157, 0.52)");
+          ctx.lineWidth = i % 3 === 0 ? 4 : 2.6;
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(lx + len, ly);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
       ctx.globalCompositeOperation = "lighter";
       for (let r = 1; r <= 7; r++) {
         const rad = ((r * 105 + time * 6) % 700) + 30;
         ctx.strokeStyle =
-          dtype === "haki_sky"
+          dtype === "gearshift"
+            ? (r % 2 === 0 ? "rgba(0, 229, 255, 0.55)" : "rgba(255, 42, 133, 0.48)")
+            : dtype === "haki_sky"
             ? (r % 2 === 0 ? "rgba(255, 23, 68, 0.42)" : "rgba(180, 10, 45, 0.35)")
             : dtype === "shrine" || dtype === "tsukuyomi"
               ? "rgba(255, 40, 70, 0.55)"

@@ -190,16 +190,16 @@
     // ==================== 5. MY HERO ACADEMIA ====================
     {
       id: "deku", animeKey: "mha", name: "綠谷出久", enName: "IZUKU MIDORIYA", anime: "我的英雄學院 MHA",
-      style: "雷電機動・近身爆裂重擊",
+      style: "終章多個性・黑鞭發勁變速",
       spriteSrc: "assets/portraits/deku.jpg?v=hd33", portraitSrc: "assets/portraits/deku.jpg?v=hd33", isPortraitStandee: true,
       targetHeight: 170, themeColor: "#00e676", accentColor: "#00e5ff", awakenedColor: "#18ffff",
       maxHp: 1010, speed: 8.6, jumpPower: 18.0, attackPower: 1.04,
-      ultQuote: "「更向彼方——PLUS ULTRA!! ONE FOR ALL 100%！！」",
-      winQuote: "「因為我係要成為令大家露出笑容嘅英雄！」",
+      ultQuote: "「變速・超頻！！ONE FOR ALL 120%——五連底特律爆裂拳！！」",
+      winQuote: "「大家託付俾我嘅力量，我一定會守護到底！」",
       moves: {
-        s1: { name: "空氣砲 Air Force", cost: 25, desc: "彈指發射高壓風壓衝擊波" },
-        s2: { name: "射門式・曼徹斯特爆踢", cost: 40, desc: "躍空雷電斧踢震碎地面" },
-        ult: { name: "OFA 100%・爆裂重拳", cost: 100, desc: "閃電貼臉轟出碎屏神拳" },
+        s1: { name: "黑鞭・黑鎖", cost: 25, desc: "射出多條黑綠觸手纏繞拉近重創" },
+        s2: { name: "發勁・擬似 100%", cost: 40, desc: "爆發洋紅動能超音速貫穿突襲" },
+        ult: { name: "變速・超頻 120%", cost: 100, desc: "黑鞭束縛＋五連音速變速爆裂重拳" },
       },
     },
     {

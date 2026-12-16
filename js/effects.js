@@ -1984,6 +1984,87 @@
           ctx.stroke();
         }
         ctx.restore();
+      } else if (s.type === "deku_blackwhip") {
+        // === FINAL SEASON DEKU: BLACKWHIP (黑鞭・黑鎖) WRITHING DARK-EMERALD TENDRILS ===
+        const sx = s.x + (s.facing || 1) * 24;
+        const sy = s.y - 88;
+        const tx = typeof s.tx === "number" ? s.tx : s.x + (s.facing || 1) * 340;
+        const ty = (typeof s.ty === "number" ? s.ty : s.y) - 88;
+        const extend = prog < 0.35 ? prog / 0.35 : (prog > 0.72 ? Math.max(0.25, 1 - (prog - 0.72) / 0.28) : 1);
+        const curTx = sx + (tx - sx) * extend;
+        const curTy = sy + (ty - sy) * extend;
+
+        ctx.save();
+        ctx.lineCap = "round";
+        for (let w = 0; w < 5; w++) {
+          const offset = (w - 2) * 18;
+          const wave = Math.sin(s.age * 0.55 + w * 1.3) * 24;
+          const midX = (sx + curTx) * 0.5;
+          const midY = (sy + curTy) * 0.5 + offset + wave;
+
+          // Bright emerald-cyan energy aura rim
+          ctx.globalCompositeOperation = "lighter";
+          ctx.strokeStyle = w % 2 === 0 ? "#00ff9d" : "#18ffff";
+          ctx.lineWidth = 10 - Math.abs(w - 2) * 1.4;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy + (w - 2) * 5);
+          ctx.quadraticCurveTo(midX, midY, curTx, curTy + (w - 2) * 10);
+          ctx.stroke();
+
+          // Pitch-black shadow core (unmistakable Blackwhip!)
+          ctx.globalCompositeOperation = "source-over";
+          ctx.strokeStyle = "#06110c";
+          ctx.lineWidth = 5.4 - Math.abs(w - 2) * 0.8;
+          ctx.stroke();
+        }
+        // Coiling restraint rings at whip tip
+        if (extend > 0.75) {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.strokeStyle = "#00ff9d";
+          ctx.lineWidth = 4;
+          for (let r = 0; r < 2; r++) {
+            ctx.beginPath();
+            ctx.ellipse(curTx, curTy + (r === 0 ? -16 : 16), 34, 12, (r === 0 ? 0.22 : -0.22), 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.globalCompositeOperation = "source-over";
+          ctx.strokeStyle = "#050d09";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.ellipse(curTx, curTy, 30, 11, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (s.type === "deku_gearshift_overdrive") {
+        // === FINAL SEASON DEKU: GEARSHIFT OVERDRIVE 120% SUPERSONIC MACH RINGS + BLACKWHIP CAGE ===
+        const cx = s.x;
+        const cy = s.y - 95;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (let r = 0; r < 4; r++) {
+          const phase = ((s.age * 0.08 + r * 0.25) % 1);
+          const rad = 36 + phase * 230;
+          ctx.globalAlpha = (1 - phase) * 0.82 * alpha;
+          ctx.strokeStyle = r % 2 === 0 ? "#00e5ff" : "#ff2a85";
+          ctx.lineWidth = 6 - phase * 4;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rad * 1.15, rad * 0.62, Math.sin(s.age * 0.14 + r) * 0.45, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        // Supersonic starburst velocity streaks
+        for (let k = 0; k < 10; k++) {
+          const ang = (k / 10) * Math.PI * 2 + s.age * 0.12;
+          const inner = 26 + Math.sin(s.age * 0.4 + k) * 14;
+          const outer = 165 + (k % 3) * 45;
+          ctx.globalAlpha = 0.65 * alpha;
+          ctx.strokeStyle = k % 3 === 0 ? "#00ff9d" : (k % 2 === 0 ? "#00e5ff" : "#ff2a85");
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * inner, cy + Math.sin(ang) * inner);
+          ctx.lineTo(cx + Math.cos(ang) * outer, cy + Math.sin(ang) * outer);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
       ctx.restore();
