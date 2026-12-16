@@ -104,7 +104,7 @@
       id: "ichigo", animeKey: "bleach", name: "黑崎一護", enName: "KUROSAKI ICHIGO", anime: "死神 BLEACH",
       style: "大劍斬擊・超長距離爆發",
       spriteSrc: "assets/portraits/ichigo.jpg", portraitSrc: "assets/portraits/ichigo.jpg", isPortraitStandee: true,
-      targetHeight: 178, themeColor: "#ff1744", accentColor: "#00b0ff", awakenedColor: "#ff1744",
+      targetHeight: 178, themeColor: "#ff1744", accentColor: "#00b0ff", auraColor: "#00b0ff", auraCore: "#7ceeff", awakenedColor: "#ff1744", awakenedCore: "#09030b", awakenedDark: true,
       maxHp: 1020, speed: 7.9, jumpPower: 16.8, attackPower: 1.08,
       ultQuote: "「卍解——天鎖斬月！黑月牙亂舞！！」",
       winQuote: "「想保護嘅嘢，我會用呢把斬月守到底。」",
@@ -280,7 +280,7 @@
       id: "tanjiro", animeKey: "ds", name: "竈門炭治郎", enName: "KAMADO TANJIRO", anime: "鬼滅之刃 DEMON SLAYER",
       style: "水火雙呼吸・連斬反攻",
       spriteSrc: "assets/portraits/tanjiro.svg", portraitSrc: "assets/portraits/tanjiro.svg", isPortraitStandee: true,
-      targetHeight: 170, themeColor: "#00b894", accentColor: "#ff5722", awakenedColor: "#ff1744",
+      targetHeight: 170, themeColor: "#00b894", accentColor: "#ff5722", auraColor: "#00b0ff", auraCore: "#80e5ff", awakenedColor: "#ff2a00", awakenedCore: "#ffd600",
       maxHp: 1000, speed: 8.2, jumpPower: 17.3, attackPower: 1.04,
       ultQuote: "「火之神神樂！！日暈之龍・頭舞——！！」",
       winQuote: "「只要心入面嘅火未熄，我就永遠唔會放棄！」",
@@ -339,13 +339,110 @@
     const p = new Image(); p.src = c.portraitSrc; PORTRAITS[c.id] = p;
   });
 
-  function drawAnimeAura(ctx, t, color, coreColor, height, intensity = 1) {
+  function drawAnimeAura(ctx, t, color, coreColor, height, intensity = 1, darkCore = false) {
     ctx.save();
-    ctx.globalCompositeOperation = "lighter";
     const h = height || 175;
     const pulse = 1 + Math.sin(t * 0.34) * 0.065;
     const baseW = 54 * pulse * (0.92 + intensity * 0.14);
     const peakH = (h + 28) * (0.94 + intensity * 0.1);
+
+    const drawFlamePath = (lw, lh, freq, phase) => {
+      const segs = 8;
+      ctx.beginPath();
+      ctx.moveTo(-lw * 0.72, 2);
+      for (let i = 1; i <= segs; i++) {
+        const p = i / segs;
+        const taper = Math.sin(p * Math.PI * 0.88 + 0.22);
+        const lick = Math.sin(t * freq - p * 9.5 + phase) * (8 + p * 6);
+        ctx.lineTo(-lw * taper + lick * (0.4 + p * 0.6), -p * lh);
+      }
+      ctx.lineTo(Math.sin(t * (freq * 1.4) + phase) * 8, -lh - 12);
+      for (let i = segs; i >= 1; i--) {
+        const p = i / segs;
+        const taper = Math.sin(p * Math.PI * 0.88 + 0.22);
+        const lick = Math.sin(t * freq - p * 9.5 + phase + 1.7) * (8 + p * 6);
+        ctx.lineTo(lw * taper + lick * (0.4 + p * 0.6), -p * lh);
+      }
+      ctx.lineTo(lw * 0.72, 2);
+      ctx.closePath();
+    };
+
+    if (darkCore) {
+      // Red-Black Bankai / Hollow Reiatsu: bold dark-black inner flame silhouette (source-over) wrapped by blazing crimson outer edge!
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 0.38 * intensity;
+      ctx.fillStyle = "#16030a";
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.48, baseW * 1.22, peakH * 0.56, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Blazing crimson outer silhouette
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 0.42 * intensity;
+      ctx.fillStyle = color;
+      drawFlamePath(baseW * 1.18, peakH * 1.05, 0.26, 0);
+      ctx.fill();
+
+      // Pitch-black surging inner flames (clearly visible on both bright and dark stages!)
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 0.76 * Math.min(1.15, intensity);
+      ctx.fillStyle = coreColor || "#09030b";
+      drawFlamePath(baseW * 0.90, peakH * 0.96, 0.36, 2.0);
+      ctx.fill();
+
+      // Glowing crimson rim line around the dark core
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 0.78 * intensity;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3.2;
+      drawFlamePath(baseW * 0.92, peakH * 0.96, 0.36, 2.0);
+      ctx.stroke();
+
+      // Inner dark-crimson hot flare
+      ctx.globalAlpha = 0.28 * intensity;
+      ctx.fillStyle = color;
+      drawFlamePath(baseW * 0.54, peakH * 0.78, 0.48, 4.1);
+      ctx.fill();
+
+      // Ground shockwave rings (alternating black shadow & crimson glow)
+      for (let r = 0; r < 2; r++) {
+        const phase = ((t * 0.045 + r * 0.5) % 1);
+        const rx = 28 + phase * (58 * intensity);
+        const ry = 8 + phase * (16 * intensity);
+        ctx.globalCompositeOperation = r === 0 ? "lighter" : "source-over";
+        ctx.globalAlpha = (1 - phase) * (r === 0 ? 0.65 : 0.78) * intensity;
+        ctx.strokeStyle = r === 0 ? color : (coreColor || "#09030b");
+        ctx.lineWidth = (r === 0 ? 3.4 : 4.2) - phase * 2.0;
+        ctx.beginPath();
+        ctx.ellipse(0, -3, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Alternating crimson & jet-black rising energy wisps
+      for (let i = 0; i < 6; i++) {
+        const p = ((t * 0.045 + i * 0.19) % 1);
+        const side = (i % 2 === 0 ? 1 : -1);
+        const sx = side * (18 + ((i * 23) % 42)) + Math.sin(t * 0.22 + i) * 6;
+        const sy = -p * (h + 32);
+        const len = 18 + (1 - p) * 24;
+        const w = 1.9 + (1 - p) * 2.8;
+        const isBlackWisp = i % 2 === 1;
+        ctx.globalCompositeOperation = isBlackWisp ? "source-over" : "lighter";
+        ctx.globalAlpha = Math.sin(p * Math.PI) * (isBlackWisp ? 0.85 : 0.75) * intensity;
+        ctx.fillStyle = isBlackWisp ? (coreColor || "#09030b") : color;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - len);
+        ctx.lineTo(sx + w, sy - len * 0.35);
+        ctx.lineTo(sx, sy);
+        ctx.lineTo(sx - w, sy - len * 0.35);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    ctx.globalCompositeOperation = "lighter";
 
     // 1) Ground Ki Shockwave Rings (expanding pulsing ellipses beneath feet)
     for (let r = 0; r < 2; r++) {
@@ -374,29 +471,9 @@
     ];
     for (let l = 0; l < layers.length; l++) {
       const L = layers[l];
-      const lw = baseW * L.wScale;
-      const lh = peakH * L.hScale;
       ctx.globalAlpha = L.alpha;
       ctx.fillStyle = L.col;
-
-      const segs = 8;
-      ctx.beginPath();
-      ctx.moveTo(-lw * 0.72, 2);
-      for (let i = 1; i <= segs; i++) {
-        const p = i / segs;
-        const taper = Math.sin(p * Math.PI * 0.88 + 0.22);
-        const lick = Math.sin(t * L.freq - p * 9.5 + L.phase) * (8 + p * 6);
-        ctx.lineTo(-lw * taper + lick * (0.4 + p * 0.6), -p * lh);
-      }
-      ctx.lineTo(Math.sin(t * (L.freq * 1.4) + L.phase) * 8, -lh - 12);
-      for (let i = segs; i >= 1; i--) {
-        const p = i / segs;
-        const taper = Math.sin(p * Math.PI * 0.88 + 0.22);
-        const lick = Math.sin(t * L.freq - p * 9.5 + L.phase + 1.7) * (8 + p * 6);
-        ctx.lineTo(lw * taper + lick * (0.4 + p * 0.6), -p * lh);
-      }
-      ctx.lineTo(lw * 0.72, 2);
-      ctx.closePath();
+      drawFlamePath(baseW * L.wScale, peakH * L.hScale, L.freq, L.phase);
       ctx.fill();
     }
 
@@ -422,21 +499,28 @@
     ctx.restore();
   }
 
-  function drawFrontAuraStreams(ctx, t, color, coreColor, height, intensity = 1) {
+  function drawFrontAuraStreams(ctx, t, color, coreColor, height, intensity = 1, darkCore = false) {
     ctx.save();
-    ctx.globalCompositeOperation = "lighter";
     const h = height || 175;
     for (let i = 0; i < 4; i++) {
       const p = ((t * 0.052 + i * 0.27) % 1);
       const sx = Math.sin(i * 2.3 + t * 0.08) * 34;
       const sy = -10 - p * (h * 0.85);
       const len = 20 + (1 - p) * 22;
-      ctx.globalAlpha = Math.sin(p * Math.PI) * 0.42 * intensity;
-      ctx.fillStyle = i % 2 === 0 ? "#ffffff" : coreColor;
+      if (darkCore) {
+        const isBlack = i % 2 === 0;
+        ctx.globalCompositeOperation = isBlack ? "source-over" : "lighter";
+        ctx.globalAlpha = Math.sin(p * Math.PI) * (isBlack ? 0.78 : 0.62) * intensity;
+        ctx.fillStyle = isBlack ? (coreColor || "#09030b") : color;
+      } else {
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = Math.sin(p * Math.PI) * 0.42 * intensity;
+        ctx.fillStyle = i % 2 === 0 ? "#ffffff" : coreColor;
+      }
       ctx.beginPath();
       ctx.moveTo(sx, sy - len);
-      ctx.quadraticCurveTo(sx + 3.2, sy - len * 0.4, sx, sy);
-      ctx.quadraticCurveTo(sx - 3.2, sy - len * 0.4, sx, sy - len);
+      ctx.quadraticCurveTo(sx + 3.4, sy - len * 0.4, sx, sy);
+      ctx.quadraticCurveTo(sx - 3.4, sy - len * 0.4, sx, sy - len);
       ctx.fill();
     }
     ctx.restore();
@@ -496,22 +580,26 @@
     ctx.restore();
   }
 
-  function drawPixelLightning(ctx, t, color, height) {
+  function drawPixelLightning(ctx, t, color, height, darkAccent = false) {
     ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2.6;
     ctx.lineCap = "round";
     const seed = Math.floor(t / 3) * 17;
-    for (let b = 0; b < 3; b++) {
-      const bx = Math.round(Math.sin(seed + b * 2.1) * 42);
-      const by = -20 - ((seed * 3 + b * 41) % Math.round(height * 0.7));
-      ctx.beginPath();
-      ctx.moveTo(bx, by);
-      ctx.lineTo(bx + (b % 2 ? 14 : -14), by - 14);
-      ctx.lineTo(bx + (b % 2 ? -6 : 6), by - 30);
-      ctx.stroke();
-    }
+    const strokeBolts = (col, width, comp) => {
+      ctx.globalCompositeOperation = comp;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = width;
+      for (let b = 0; b < 3; b++) {
+        const bx = Math.round(Math.sin(seed + b * 2.1) * 42);
+        const by = -20 - ((seed * 3 + b * 41) % Math.round(height * 0.7));
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + (b % 2 ? 14 : -14), by - 14);
+        ctx.lineTo(bx + (b % 2 ? -6 : 6), by - 30);
+        ctx.stroke();
+      }
+    };
+    if (darkAccent) strokeBolts("#08030a", 5.2, "source-over");
+    strokeBolts(color, 2.6, "lighter");
     ctx.restore();
   }
 
@@ -523,12 +611,15 @@
     const isGuarding = state === "guard";
     const hasAura = !tintOverride && (isCharging || hasAwakenedBuff || state === "ult");
     const auraIntensity = state === "ult" ? 1.32 : isCharging ? 1.08 : 0.88;
-    const auraCol = (awakened || hasAwakenedBuff) ? charData.awakenedColor : charData.themeColor;
+    const isAwkAura = !!(awakened || hasAwakenedBuff);
+    const auraCol = isAwkAura ? (charData.awakenedColor || charData.themeColor) : (charData.auraColor || charData.themeColor);
+    const auraCore = isAwkAura ? (charData.awakenedCore || charData.accentColor) : (charData.auraCore || charData.accentColor);
+    const auraDark = isAwkAura && !!charData.awakenedDark;
 
     if (hasAura) {
       ctx.save();
       ctx.translate(Math.round(x), Math.round(y));
-      drawAnimeAura(ctx, t, auraCol, charData.accentColor, charData.targetHeight, auraIntensity);
+      drawAnimeAura(ctx, t, auraCol, auraCore, charData.targetHeight, auraIntensity, auraDark);
       ctx.restore();
     }
 
@@ -542,7 +633,7 @@
       ctx.scale(facing, 1);
 
       if (hasAura) {
-        drawFrontAuraStreams(ctx, t, auraCol, charData.accentColor, charData.targetHeight, auraIntensity);
+        drawFrontAuraStreams(ctx, t, auraCol, auraCore, charData.targetHeight, auraIntensity, auraDark);
       }
 
       if (poseTag === "gojo_domain" && stateProgress > 0.32 && stateProgress < 0.7) {
@@ -580,8 +671,9 @@
           charId === "sasuke" ? "#00e5ff" :
           charId === "yuji" ? "#ff1744" :
           charId === "zenitsu" ? "#ffd600" :
-          (awakened || hasAwakenedBuff) ? charData.awakenedColor : charData.accentColor;
-        if (t % 2 === 0 || hasAwakenedBuff) drawPixelLightning(ctx, t, lCol, charData.targetHeight);
+          charId === "tanjiro" && isAwkAura ? (t % 4 < 2 ? "#ffd600" : "#ff2a00") :
+          isAwkAura ? auraCol : auraCore;
+        if (t % 2 === 0 || hasAwakenedBuff) drawPixelLightning(ctx, t, lCol, charData.targetHeight, auraDark);
       }
 
       if (isGuarding) {

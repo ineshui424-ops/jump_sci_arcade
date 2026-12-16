@@ -223,7 +223,14 @@
         this.addEnergy(0.95);
         if (this.animTick % 5 === 0) {
           window.Sound.sfxChargeTick();
-          window.Effects.spawnParticles(this.x + (Math.random() - 0.5) * 60, this.y - 12, this.char.themeColor, 3, 5, 4.5, -0.38);
+          const isAwk = !!(this.awakenedForm || this.awakenedTimer > 0);
+          const chargeCol = isAwk
+            ? (this.char.awakenedColor || this.char.themeColor)
+            : (this.char.auraColor || this.char.themeColor);
+          window.Effects.spawnParticles(this.x + (Math.random() - 0.5) * 60, this.y - 12, chargeCol, 3, 5, 4.5, -0.38);
+          if (isAwk && this.char.awakenedCore) {
+            window.Effects.spawnParticles(this.x + (Math.random() - 0.5) * 52, this.y - 14, this.char.awakenedCore, 2, 4.5, 4.2, -0.34);
+          }
         }
         this.applyPhysics();
         return;
