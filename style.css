@@ -1323,72 +1323,132 @@ body.touch-mode .quick-keys {
   box-shadow: 0 0 22px rgba(0, 229, 255, 0.85);
 }
 
-.touch-dpad-cross {
-  display: grid;
-  grid-template-columns: 74px 74px 74px;
-  grid-template-rows: 70px 70px 70px;
-  gap: 6px;
-  align-items: center;
-  justify-items: center;
-  padding: 6px;
-  background: rgba(8, 6, 14, 0.36);
-  border-radius: 26px;
-  border: 1.5px solid rgba(255, 213, 79, 0.25);
-  touch-action: none;
-}
-
-.t-cross {
-  width: 72px;
-  height: 68px;
-  border-radius: 16px;
-  font-size: 26px;
-  line-height: 1;
-}
-
-.t-cross small {
-  font-size: 11px;
-  margin-top: 2px;
-}
-
-.t-up {
-  grid-column: 2;
-  grid-row: 1;
-  border-color: rgba(128, 243, 255, 0.65);
-}
-
-.t-left-btn {
-  grid-column: 1;
-  grid-row: 2;
-  border-color: rgba(0, 229, 255, 0.6);
-}
-
-.t-cross-hub {
-  grid-column: 2;
-  grid-row: 2;
-  width: 34px;
-  height: 34px;
+.touch-joystick {
+  position: relative;
+  width: 196px;
+  height: 196px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 213, 79, 0.35), rgba(10, 8, 18, 0.7));
-  border: 1.5px solid rgba(255, 213, 79, 0.45);
+  background: radial-gradient(circle at center, rgba(16, 14, 28, 0.56) 0%, rgba(10, 8, 20, 0.78) 68%, rgba(255, 213, 79, 0.14) 100%);
+  border: 2.5px solid rgba(255, 213, 79, 0.45);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(0, 0, 0, 0.55);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+  transition: border-color 0.1s ease, box-shadow 0.1s ease;
+}
+
+.touch-joystick.active {
+  border-color: rgba(0, 229, 255, 0.85);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6), 0 0 22px rgba(0, 229, 255, 0.35), inset 0 0 20px rgba(0, 229, 255, 0.14);
+}
+
+.joy-ring {
+  position: absolute;
+  inset: 24px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(255, 255, 255, 0.18);
   pointer-events: none;
 }
 
-.t-right-btn {
-  grid-column: 3;
-  grid-row: 2;
-  border-color: rgba(0, 229, 255, 0.6);
+.joy-dir {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 18px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.52);
+  pointer-events: none;
+  transition: color 0.06s ease, text-shadow 0.06s ease;
 }
 
-.t-down {
-  grid-column: 2;
-  grid-row: 3;
-  border-color: rgba(255, 212, 59, 0.78);
-  background: rgba(65, 42, 10, 0.64);
+.joy-dir small {
+  font-size: 10px;
+  margin-top: 1px;
+  letter-spacing: 0.5px;
 }
 
-.t-down.pressed {
-  background: rgba(255, 196, 0, 0.62);
-  box-shadow: 0 0 22px rgba(255, 212, 59, 0.9);
+.joy-up {
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.joy-down {
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(255, 213, 79, 0.72);
+}
+
+.joy-left {
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.joy-right {
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.joy-dir.pressed {
+  color: #00e5ff;
+  text-shadow: 0 0 12px rgba(0, 229, 255, 0.95);
+}
+
+.joy-down.pressed {
+  color: #ffd54f;
+  text-shadow: 0 0 14px rgba(255, 213, 79, 1);
+}
+
+.joy-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 78px;
+  height: 78px;
+  margin-left: -39px;
+  margin-top: -39px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3b0 0%, #ffd54f 34%, #d48806 78%, #6b3d00 100%);
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.65), 0 0 16px rgba(255, 213, 79, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+  will-change: transform;
+  transition: transform 0.12s cubic-bezier(0.22, 1.25, 0.36, 1), box-shadow 0.08s ease;
+}
+
+.touch-joystick.active .joy-knob {
+  transition: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.7), 0 0 24px rgba(0, 229, 255, 0.85);
+  border-color: #ffffff;
+}
+
+.joy-knob-core {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.42);
+  background: radial-gradient(circle at 40% 35%, rgba(255, 255, 255, 0.45), rgba(255, 196, 0, 0.15));
+  pointer-events: none;
+}
+
+@media (max-height: 460px) {
+  .touch-joystick {
+    width: 172px;
+    height: 172px;
+  }
+  .joy-knob {
+    width: 68px;
+    height: 68px;
+    margin-left: -34px;
+    margin-top: -34px;
+  }
 }
 
 .touch-guard-guide {
@@ -2238,11 +2298,11 @@ body.touch-mode .quick-keys {
   letter-spacing: 2px !important;
 }
 
-/* Bulletproof iOS/iPadOS Touch Cross D-Pad & Action Buttons */
+/* Bulletproof iOS/iPadOS Touch Virtual Joystick & Action Buttons */
 .touch-controls,
 .touch-left,
 .touch-right,
-.touch-dpad-cross,
+.touch-joystick,
 .t-btn {
   user-select: none !important;
   -webkit-user-select: none !important;
@@ -2253,24 +2313,6 @@ body.touch-mode .quick-keys {
 
 .t-btn > * {
   pointer-events: none !important;
-}
-
-.touch-dpad-cross {
-  display: grid !important;
-  grid-template-columns: 76px 76px 76px !important;
-  grid-template-rows: 70px 70px 70px !important;
-  gap: 6px !important;
-  width: 254px !important;
-  height: 236px !important;
-  padding: 6px !important;
-  align-items: center !important;
-  justify-items: center !important;
-}
-
-.t-cross {
-  width: 74px !important;
-  height: 68px !important;
-  border-radius: 16px !important;
 }
 
 /* =====================================================================
@@ -2338,7 +2380,7 @@ body.touch-mode .touch-controls {
    ===================================================================== */
 .t-btn,
 .btn-glass,
-.touch-dpad-cross {
+.touch-joystick {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -2418,6 +2460,10 @@ body.desktop-native #screen-select .stage-btn {
 /* =====================================================================
    LARGE HIGH-READABILITY QUIZ MODAL (Desktop, iPad & Mobile Touch!)
    ===================================================================== */
+#modal-quiz {
+  z-index: 95 !important;
+}
+
 #modal-quiz .quiz-modal-card {
   width: min(1080px, 95%) !important;
   max-width: 95% !important;
@@ -2524,7 +2570,11 @@ body.desktop-native #screen-select .stage-btn {
 }
 
 /* Mobile / Tablet Touch Mode: Maximize Quiz Modal across full screen for effortless tapping! */
-body.touch-mode #modal-quiz .quiz-modal-card {
+body.touch-mode #modal-quiz {
+  z-index: 95 !important;
+}
+
+#modal-quiz .quiz-modal-card {
   width: 96% !important;
   max-width: 1320px !important;
   padding: 18px 28px !important;
