@@ -727,11 +727,34 @@
     isYshui, unlocked: mhaUnlocked,
     tryUnlock() {
       if (!readIsYshui()) return false;
-      const code = window.prompt("請輸入隱藏內容密碼：");
-      if (code === null) return false;
-      if (code.trim() === "2048") { localStorage.setItem(MHA_UNLOCK_KEY, "2048"); location.reload(); return true; }
-      window.alert("密碼錯誤");
-      return false;
+      const old = document.getElementById("mha-gate-modal");
+      if (old) old.remove();
+      const wrap = document.createElement("div");
+      wrap.id = "mha-gate-modal";
+      wrap.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.7);";
+      wrap.innerHTML = `
+        <form style="background:#14161f;border:2px solid #ffd43b;border-radius:12px;padding:20px 22px;min-width:260px;color:#fff;font-family:inherit;display:flex;flex-direction:column;gap:12px;">
+          <div style="font-weight:900;font-size:16px;color:#ffd43b;">🔐 輸入隱藏內容密碼</div>
+          <input type="password" inputmode="numeric" autocomplete="off" style="font-size:20px;padding:8px 10px;border-radius:8px;border:1px solid #555;background:#0b0c12;color:#fff;letter-spacing:4px;" />
+          <div class="mha-err" style="color:#ff5252;font-size:13px;min-height:16px;"></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button type="button" class="mha-cancel" style="padding:6px 14px;border-radius:8px;border:1px solid #777;background:#222;color:#fff;">取消</button>
+            <button type="submit" style="padding:6px 14px;border-radius:8px;border:none;background:#ffd43b;color:#000;font-weight:900;">確定</button>
+          </div>
+        </form>`;
+      document.body.appendChild(wrap);
+      const form = wrap.querySelector("form");
+      const inp = wrap.querySelector("input");
+      const err = wrap.querySelector(".mha-err");
+      wrap.querySelector(".mha-cancel").addEventListener("click", () => wrap.remove());
+      wrap.addEventListener("click", (e) => { if (e.target === wrap) wrap.remove(); });
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (inp.value.trim() === "2048") { localStorage.setItem(MHA_UNLOCK_KEY, "2048"); location.reload(); }
+        else { err.textContent = "密碼錯誤"; inp.value = ""; inp.focus(); }
+      });
+      setTimeout(() => inp.focus(), 50);
+      return true;
     },
     lock() { localStorage.removeItem(MHA_UNLOCK_KEY); location.reload(); },
   };
