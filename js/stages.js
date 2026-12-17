@@ -752,6 +752,6 @@
     ctx.restore();
   }
 
-  window.STAGES = STAGES;
+  window.STAGES = STAGES.filter((s) => s.id !== "ua_arena" || (() => { try { const u = JSON.parse(localStorage.getItem("anime_brawl_school_user_v1") || "null"); return !!(u && u.loggedIn && String(u.email || "").toLowerCase().split("@")[0] === "yshui") && localStorage.getItem("anime_brawl_mha_unlock_v1") === "2048"; } catch (e) { return false; } })()); // 雄英競技場：yshui + 2048 先見到
   window.drawStage = drawStage;
 })();

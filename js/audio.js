@@ -41,7 +41,7 @@
       videoIds: ["E2zzrga_n_0", "fUdoFOMxQX4", "pmanD_s7G3U"],
     },
   };
-  const THEME_ORDER = ["db", "naruto", "bleach", "jjk", "mha", "op", "ds", "zenitsu"];
+  const getThemeOrder = () => ["db", "naruto", "bleach", "jjk", ...((window.HIDDEN_ANIME && !window.HIDDEN_ANIME.has("mha")) ? ["mha"] : []), "op", "ds", "zenitsu"];
 
   const SYNTH_TRACKS = {
     menu: {
@@ -363,6 +363,7 @@
     playAnimeTheme(animeKey) { this.playBattleTheme(animeKey); }
 
     cycleTheme() {
+      const THEME_ORDER = getThemeOrder();
       const idx = THEME_ORDER.indexOf(this.currentThemeKey);
       const nextKey = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
       this.bgmEnabled = true;

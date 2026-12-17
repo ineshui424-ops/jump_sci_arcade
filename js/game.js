@@ -604,7 +604,7 @@
 
       // Build 7-Anime Grouped Fighter Roster Grid (Demon Slayer automatically spans 2 sub-columns)
       const rosterGrid = document.getElementById("roster-grid");
-      rosterGrid.style.gridTemplateColumns = "repeat(6, minmax(0, 1fr)) minmax(0, 1.85fr)";
+      rosterGrid.style.gridTemplateColumns = `repeat(${window.ANIME_GROUPS.length - 1}, minmax(0, 1fr)) minmax(0, 1.85fr)`;
       rosterGrid.style.gap = "4px";
       window.ANIME_GROUPS.forEach((group) => {
         const groupChars = window.CHARACTERS
@@ -865,7 +865,7 @@
       const renderMiniRoster = () => {
         if (!rosterMini) return;
         rosterMini.style.display = "grid";
-        rosterMini.style.gridTemplateColumns = "repeat(7, minmax(0, 1fr))";
+        rosterMini.style.gridTemplateColumns = `repeat(${window.ANIME_GROUPS.length}, minmax(0, 1fr))`;
         rosterMini.style.gap = "4px";
         rosterMini.style.width = "100%";
         rosterMini.style.minWidth = "0";

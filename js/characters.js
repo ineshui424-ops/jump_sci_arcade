@@ -711,9 +711,67 @@
     }
   }
 
-  window.ANIME_GROUPS = ANIME_GROUPS;
-  window.CHARACTERS = CHARACTERS;
+  // 隱藏嘅我英內容：只限 yshui 校內電郵登入 + 輸入密碼 2048 先解鎖
+  const MHA_UNLOCK_KEY = "anime_brawl_mha_unlock_v1";
+  const readIsYshui = () => {
+    try {
+      const u = JSON.parse(localStorage.getItem("anime_brawl_school_user_v1") || "null");
+      return !!(u && u.loggedIn && String(u.email || "").toLowerCase().split("@")[0] === "yshui");
+    } catch (e) { return false; }
+  };
+  const isYshui = readIsYshui();
+  const mhaUnlocked = isYshui && localStorage.getItem(MHA_UNLOCK_KEY) === "2048";
+  const HIDDEN_ANIME = new Set(mhaUnlocked ? [] : ["mha"]);
+  window.HIDDEN_ANIME = HIDDEN_ANIME;
+  window.MHA_GATE = {
+    isYshui, unlocked: mhaUnlocked,
+    tryUnlock() {
+      if (!readIsYshui()) return false;
+      const code = window.prompt("請輸入隱藏內容密碼：");
+      if (code === null) return false;
+      if (code.trim() === "2048") { localStorage.setItem(MHA_UNLOCK_KEY, "2048"); location.reload(); return true; }
+      window.alert("密碼錯誤");
+      return false;
+    },
+    lock() { localStorage.removeItem(MHA_UNLOCK_KEY); location.reload(); },
+  };
+  window.ANIME_GROUPS = ANIME_GROUPS.filter((g) => !HIDDEN_ANIME.has(g.key));
+  // 我英角色排喺最尾，等其他角色嘅編號（連機用）保持不變
+  window.CHARACTERS = CHARACTERS.filter((c) => c.animeKey !== "mha")
+    .concat(mhaUnlocked ? CHARACTERS.filter((c) => c.animeKey === "mha") : []);
   window.CHARACTER_SPRITES = SPRITES;
   window.CHARACTER_PORTRAITS = PORTRAITS;
   window.drawCharacterSprite = drawCharacterSprite;
+})();
+
+// 隱藏內容解鎖掣（只會喺 yshui 登入時出現，喺「🔑 老師」隔籬）
+(function () {
+  const setup = () => {
+    const admin = document.getElementById("btn-quiz-admin");
+    if (!admin || document.getElementById("btn-mha-gate")) return;
+    const btn = document.createElement("button");
+    btn.id = "btn-mha-gate";
+    btn.className = admin.className;
+    btn.style.display = "none";
+    admin.insertAdjacentElement("afterend", btn);
+    const sync = () => {
+      const g = window.MHA_GATE;
+      let show = false;
+      try {
+        const u = JSON.parse(localStorage.getItem("anime_brawl_school_user_v1") || "null");
+        show = !!(u && u.loggedIn && String(u.email || "").toLowerCase().split("@")[0] === "yshui");
+      } catch (e) {}
+      btn.style.display = show ? "" : "none";
+      btn.textContent = g && g.unlocked ? "🙈 收埋我英" : "🔐 隱藏內容";
+    };
+    btn.addEventListener("click", () => {
+      const g = window.MHA_GATE;
+      if (!g) return;
+      if (g.unlocked) g.lock(); else g.tryUnlock();
+    });
+    sync();
+    setInterval(sync, 1500);
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup);
+  else setup();
 })();
