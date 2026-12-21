@@ -823,7 +823,7 @@
       const applyConfig = (cfg, source) => {
         if (!cfg || !cfg.animations) return;
         const baseSrc = cfg.imageDataUrl || cfg.image || `assets/sheets/${sheetKey}.png`;
-        const cacheSrc = baseSrc.startsWith("data:") ? baseSrc : `${baseSrc}?v=hd82`;
+        const cacheSrc = baseSrc.startsWith("data:") ? baseSrc : `${baseSrc}?v=hd83`;
         let retries = 0;
         const loadImg = () => {
           const img = new Image();
@@ -844,7 +844,7 @@
               setTimeout(loadImg, 250 * retries);
             }
           };
-          img.src = retries > 0 ? `${baseSrc}?v=hd82&r=${retries}` : cacheSrc;
+          img.src = retries > 0 ? `${baseSrc}?v=hd83&r=${retries}` : cacheSrc;
         };
         loadImg();
       };
