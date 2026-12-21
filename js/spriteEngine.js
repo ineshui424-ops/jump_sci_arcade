@@ -59,7 +59,7 @@
       skin: "#f8bf92", skinSh: "#ce875a", skinHi: "#ffe0c2",
       top: "#f56a12", topSh: "#b53a05", topHi: "#ff9b42", under: "#153670", belt: "#18428a",
       pants: "#f56a12", pantsSh: "#b53a05", boot: "#184694", bootTrim: "#f2db9e",
-      eye: "#111", eyeAwk: "#00e5ff", aura: "#00e5ff", auraAwk: "#ffe600",
+      eye: "#111", eyeAwk: "#e8f4ff", aura: "#00e5ff", auraAwk: "#e8f4ff",
       hairStyle: "goku", outfitStyle: "gi",
     },
     vegeta: {

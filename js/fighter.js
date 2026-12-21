@@ -94,7 +94,16 @@
       if (this.awakenedTimer > 0) {
         this.awakenedTimer--;
         if (this.awakenedTimer === 0 && this.state !== "ko") {
-          window.Effects.spawnText(this.x, this.y - 205, "⚡ 爆發加成結束", "#cfd8dc", 0.85);
+          if (this.char.id === "ichigo") {
+            // Hollow Mask Shatter burst when awakening ends!
+            window.Sound && window.Sound.sfxSlash && window.Sound.sfxSlash();
+            window.Effects.spawnRing(this.x, this.y - 115, "#f5f7ff", 125, 6, 14);
+            window.Effects.spawnParticles(this.x, this.y - 125, "#fffef7", 20, 11, 5.5, 0.22);
+            window.Effects.spawnParticles(this.x, this.y - 125, "#ff1744", 10, 9, 4.0, 0.16);
+            window.Effects.spawnText(this.x, this.y - 210, "面具碎裂！", "#f5f7ff", 1.1);
+          } else {
+            window.Effects.spawnText(this.x, this.y - 205, "⚡ 爆發加成結束", "#cfd8dc", 0.85);
+          }
         }
       }
       if (this.comboWindow > 0) this.comboWindow--;

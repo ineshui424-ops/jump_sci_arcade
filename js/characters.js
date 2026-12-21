@@ -17,7 +17,7 @@
       id: "goku", animeKey: "db", name: "孫悟空", enName: "SON GOKU", anime: "龍珠 DRAGON BALL",
       style: "全能武道・氣功波強攻",
       spriteSrc: "assets/portraits/goku.jpg", portraitSrc: "assets/portraits/goku.jpg", isPortraitStandee: true,
-      targetHeight: 175, themeColor: "#ff7b00", accentColor: "#00e5ff", awakenedColor: "#ffe600",
+      targetHeight: 175, themeColor: "#ff7b00", accentColor: "#00e5ff", awakenedColor: "#dceeff", awakenedCore: "#ffffff",
       maxHp: 1000, speed: 7.8, jumpPower: 17.0, attackPower: 1.0,
       ultQuote: "「限界突破！！龜——派——氣——功——！！」",
       winQuote: "「你真係好強！打完好肚餓，下次再切磋過！」",
