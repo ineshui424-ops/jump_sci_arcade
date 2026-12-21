@@ -1,7 +1,30 @@
 // Supabase Cloud Leaderboard + Cross-Device Character Unlock Sync + Teacher Remote Reset
 (function () {
   const TABLE = "anime_brawl_profiles";
+  const LOG_TABLE = "anime_brawl_logs";
   const LOCAL_META_PREFIX = "anime_brawl_cloud_meta_v1_";
+
+  function formatHKT(date = new Date()) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Hong_Kong",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      }).formatToParts(date);
+      const map = {};
+      parts.forEach((p) => { map[p.type] = p.value; });
+      const hh = map.hour === "24" ? "00" : map.hour;
+      return `${map.year}-${map.month}-${map.day} ${hh}:${map.minute}:${map.second}`;
+    } catch (_) {
+      const d = new Date(date.getTime() + 8 * 3600 * 1000);
+      return d.toISOString().replace("T", " ").slice(0, 19);
+    }
+  }
 
   // Exact 36-student S4 Bio name -> class lookup (handles Supabase rows where Google Sheet only stored pure names without class_code!)
   const S4_CLASS_LOOKUP = [
@@ -29,6 +52,8 @@
       this.sb = null;
       this.profile = null;
       this.tableReady = true;
+      this.logTableReady = true;
+      this.loggedSessionKey = "";
       this.activeTab = "quiz"; // "quiz" | "online" | "battle"
       this.filterSubject = "all";
       this.filterClass = "all";
@@ -131,6 +156,10 @@
               }
             }
           }
+          if (this.loggedSessionKey !== meta.email) {
+            this.loggedSessionKey = meta.email;
+            this.logEvent("login", "登入遊戲");
+          }
           return data;
         } else {
           // First time seen in cloud -> create initial row
@@ -157,6 +186,10 @@
           const { data: inserted } = await sb.from(TABLE).upsert(row, { onConflict: "email" }).select().maybeSingle();
           this.profile = inserted || row;
           this.saveLocalMeta(meta.email, { resetVersion: 1 });
+          if (this.loggedSessionKey !== meta.email) {
+            this.loggedSessionKey = meta.email;
+            this.logEvent("login", "首次登入遊戲");
+          }
           return this.profile;
         }
       } catch (_) {
@@ -195,17 +228,44 @@
       } catch (_) {}
     }
 
+    async logEvent(eventType, detail = "") {
+      const sb = this.getClient();
+      const meta = this.getCurrentUserMeta();
+      if (!sb || !meta || meta.isTeacher || !this.logTableReady) return;
+      try {
+        const { error } = await sb.from(LOG_TABLE).insert({
+          hkt_time: formatHKT(),
+          email: meta.email,
+          display_name: meta.displayName,
+          class_code: meta.classCode,
+          subject_group: meta.subjectGroup,
+          event_type: String(eventType || "event"),
+          detail: String(detail || ""),
+        });
+        if (error && (String(error.message || "").includes("does not exist") || error.code === "42P01" || error.code === "PGRST205")) {
+          this.logTableReady = false;
+        }
+      } catch (_) {}
+    }
+
     async recordQuizCorrect(unlockedMap, progressMap) {
       const meta = this.getCurrentUserMeta();
       if (!meta || meta.isTeacher) return;
       const cur = this.profile || {};
+      const prevUnlocked = cur.unlocked_count || 0;
       const uCount = Object.keys(unlockedMap || {}).filter((k) => unlockedMap[k]).length;
+      const nextQuizTotal = (cur.quiz_correct || 0) + 1;
       await this.pushProfilePatch({
         unlocked_chars: { ...(unlockedMap || {}) },
         progress_chars: { ...(progressMap || {}) },
         unlocked_count: uCount,
-        quiz_correct: (cur.quiz_correct || 0) + 1,
+        quiz_correct: nextQuizTotal,
       });
+      if (uCount > prevUnlocked) {
+        this.logEvent("unlock", `解鎖至 ${uCount} 角（累計答對 ${nextQuizTotal} 題）`);
+      } else {
+        this.logEvent("quiz_correct", `答對（累計 ${nextQuizTotal} 題）`);
+      }
     }
 
     async recordMatchOutcome({ isOnline, won, maxCombo }) {
@@ -227,6 +287,7 @@
       } else if (nextCombo > (cur.max_combo || 0)) {
         await this.pushProfilePatch({ max_combo: nextCombo });
       }
+      this.logEvent("match_end", `${isOnline ? "連機" : "電腦戰"} · ${won ? "勝" : "負"} · 最高 ${Math.round(maxCombo || 0)} 連擊`);
     }
 
     async fetchLeaderboard({ subject = "all", tab = "quiz", classCode = "all" } = {}) {
