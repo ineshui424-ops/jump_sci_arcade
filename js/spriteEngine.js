@@ -239,6 +239,30 @@
       eye: "#9c27b0", eyeAwk: "#d500f9", aura: "#b388ff", auraAwk: "#d500f9",
       sword: "katana", hairStyle: "shinobu", outfitStyle: "shinobu",
     },
+    hinata: {
+      hair: "#ff6d00", hairSh: "#c43e00", hairHi: "#ffab40",
+      skin: "#fce0c4", skinSh: "#d1a37e", skinHi: "#fff2e5",
+      top: "#181a24", topSh: "#0c0e14", topHi: "#ff6f00", under: "#ff6f00", belt: "#ff6f00",
+      pants: "#181a24", pantsSh: "#0b0c12", boot: "#f5f5f5", bootTrim: "#ff6f00",
+      eye: "#e65100", eyeAwk: "#ffd600", aura: "#ff6f00", auraAwk: "#ff3d00",
+      hairStyle: "naruto", outfitStyle: "default",
+    },
+    kageyama: {
+      hair: "#12182b", hairSh: "#070a14", hairHi: "#2c3e6b",
+      skin: "#f8d8be", skinSh: "#c99b78", skinHi: "#fff0e0",
+      top: "#181a24", topSh: "#0b0c14", topHi: "#ff6f00", under: "#1e40af", belt: "#ff6f00",
+      pants: "#181a24", pantsSh: "#0b0c12", boot: "#111827", bootTrim: "#2962ff",
+      eye: "#1e40af", eyeAwk: "#00b0ff", aura: "#2962ff", auraAwk: "#00e5ff",
+      hairStyle: "sasuke", outfitStyle: "default",
+    },
+    oikawa: {
+      hair: "#6d4c41", hairSh: "#3e2723", hairHi: "#a1887f",
+      skin: "#fce4cc", skinSh: "#d4a882", skinHi: "#fff4e8",
+      top: "#f5f7fa", topSh: "#cfd8dc", topHi: "#00bcd4", under: "#00bcd4", belt: "#00bcd4",
+      pants: "#00838f", pantsSh: "#005662", boot: "#f5f7fa", bootTrim: "#00bcd4",
+      eye: "#4e342e", eyeAwk: "#00e5ff", aura: "#00bcd4", auraAwk: "#00e5ff",
+      hairStyle: "gojo", outfitStyle: "default",
+    },
   };
 
   function px(ctx, x, y, w, h, col) {
@@ -799,7 +823,7 @@
       const applyConfig = (cfg, source) => {
         if (!cfg || !cfg.animations) return;
         const baseSrc = cfg.imageDataUrl || cfg.image || `assets/sheets/${sheetKey}.png`;
-        const cacheSrc = baseSrc.startsWith("data:") ? baseSrc : `${baseSrc}?v=hd78`;
+        const cacheSrc = baseSrc.startsWith("data:") ? baseSrc : `${baseSrc}?v=hd82`;
         let retries = 0;
         const loadImg = () => {
           const img = new Image();
@@ -820,7 +844,7 @@
               setTimeout(loadImg, 250 * retries);
             }
           };
-          img.src = retries > 0 ? `${baseSrc}?v=hd78&r=${retries}` : cacheSrc;
+          img.src = retries > 0 ? `${baseSrc}?v=hd82&r=${retries}` : cacheSrc;
         };
         loadImg();
       };

@@ -8,6 +8,7 @@
     { key: "mha",    name: "我英",     color: "#00e676" },
     { key: "op",     name: "海賊王",   color: "linear-gradient(90deg, #e53935, #ffb300)" },
     { key: "ds",     name: "鬼滅之刃", color: "linear-gradient(90deg, #00b894, #ff5722)" },
+    { key: "hq",     name: "排球少年", color: "linear-gradient(90deg, #ff6f00, #00bcd4)" },
   ];
 
   const CHARACTERS = [
@@ -344,6 +345,50 @@
         s1: { name: "蝶之舞・戲弄", cost: 25, desc: "幻影輕身突進三連細劍突刺＋紫蝶毒霧" },
         s2: { name: "蜂牙之舞・真靡", cost: 40, desc: "極速閃電直線貫穿刺擊爆開紫藤毒環" },
         ult: { name: "蜈蚣之舞・百足蛇腹", cost: 100, desc: "紫藤蝶幕領域高速四向折返連刺毒爆" },
+      },
+    },
+
+    // ==================== 8. HAIKYUU!! (排球少年) ====================
+    {
+      id: "hinata", animeKey: "hq", name: "日向翔陽", enName: "SHOYO HINATA", anime: "排球少年 HAIKYU!!",
+      style: "小巨人彈跳・極速快攻誘餌",
+      spriteSrc: "assets/portraits/hinata.jpg?v=hd82", portraitSrc: "assets/portraits/hinata.jpg?v=hd82", isPortraitStandee: true,
+      targetHeight: 162, themeColor: "#ff6f00", accentColor: "#ffd600", auraColor: "#ff6f00", auraCore: "#ffe082", awakenedColor: "#ff3d00", awakenedCore: "#111111",
+      maxHp: 960, speed: 9.2, jumpPower: 19.2, attackPower: 1.05,
+      ultQuote: "「我看見頂端的風景！！新怪人快攻——！！」",
+      winQuote: "「再來一球！只要仲有網喺度，我都可以飛得更高！」",
+      moves: {
+        s1: { name: "快攻跳躍", cost: 25, desc: "超彈力飛衝空接扣殺（突進＋對空）" },
+        s2: { name: "怪人快攻", cost: 40, desc: "瞬步閃身至對手面前疾風扣殺" },
+        ult: { name: "新怪人快攻", cost: 100, desc: "黑屏特寫影山托球剪影，滯空半秒後最高點直線重扣破防轟飛全場" },
+      },
+    },
+    {
+      id: "kageyama", animeKey: "hq", name: "影山飛雄", enName: "TOBIO KAGEYAMA", anime: "排球少年 HAIKYU!!",
+      style: "精準托球・天才二傳手重炮",
+      spriteSrc: "assets/portraits/kageyama.jpg?v=hd82", portraitSrc: "assets/portraits/kageyama.jpg?v=hd82", isPortraitStandee: true,
+      targetHeight: 176, themeColor: "#1e40af", accentColor: "#ff6f00", auraColor: "#2962ff", auraCore: "#90caf9", awakenedColor: "#00b0ff", awakenedCore: "#111827",
+      maxHp: 1010, speed: 8.5, jumpPower: 17.8, attackPower: 1.07,
+      ultQuote: "「只要我在這裏，你就是最強的！王者・極限發球——！！」",
+      winQuote: "「再快一點、再高一點……只要你跟得上我的球。」",
+      moves: {
+        s1: { name: "精準托球", cost: 25, desc: "高速弧線托球彈精準壓制並震飛對手" },
+        s2: { name: "發球炮彈", cost: 40, desc: "超強力跳發球直線貫穿全場" },
+        ult: { name: "球場上的王者・極限發球", cost: 100, desc: "黑藍王冠氣場展開，超音速雷光殺球轟裂全場" },
+      },
+    },
+    {
+      id: "oikawa", animeKey: "hq", name: "及川徹", enName: "TOORU OIKAWA", anime: "排球少年 HAIKYU!!",
+      style: "大王控場・毀滅性跳發球",
+      spriteSrc: "assets/portraits/oikawa.jpg?v=hd82", portraitSrc: "assets/portraits/oikawa.jpg?v=hd82", isPortraitStandee: true,
+      targetHeight: 177, themeColor: "#00bcd4", accentColor: "#e0f7fa", auraColor: "#00bcd4", auraCore: "#e0f7fa", awakenedColor: "#00e5ff", awakenedCore: "#ffffff",
+      maxHp: 1000, speed: 8.6, jumpPower: 17.6, attackPower: 1.08,
+      ultQuote: "「才華是可以讓它開花的，球感是可以去磨練的！限界跳發——！！」",
+      winQuote: "「呀呼～唔好輸得咁難看吖，小飛雄！」",
+      moves: {
+        s1: { name: "精密托球・誘導", cost: 25, desc: "高速旋球牽制並拉近對手距離" },
+        s2: { name: "殺人跳發球", cost: 40, desc: "超遠距離高速青白重炮跳發強擊退" },
+        ult: { name: "才華是開花，球感是磨練・限界跳發", cost: 100, desc: "青白旋風蓄力特寫後轟出貫穿全場嘅毀滅性限界跳發" },
       },
     },
   ];

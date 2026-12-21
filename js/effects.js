@@ -2128,6 +2128,85 @@
           ctx.restore();
         }
         ctx.restore();
+      } else if (s.type === "hq_black_toss") {
+        // === HINATA ULTIMATE: BLACK-SCREEN KAGEYAMA TOSS SILHOUETTE & GOLDEN-ORANGE BALL ARC ===
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, alpha * 1.15);
+        const bx = s.x - s.facing * 260;
+        const by = s.y - 25;
+        // Dramatic glowing orange silhouette of setter Kageyama tossing up!
+        ctx.strokeStyle = "#ff6f00";
+        ctx.fillStyle = "#08080f";
+        ctx.lineWidth = 4;
+        // Torso & head silhouette
+        ctx.beginPath();
+        ctx.arc(bx, by - 118, 22, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(bx - 22, by - 92); ctx.lineTo(bx + 22, by - 92);
+        ctx.lineTo(bx + 18, by - 25); ctx.lineTo(bx - 20, by - 25);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Raised arms setting the volleyball
+        ctx.beginPath();
+        ctx.moveTo(bx - 16, by - 88); ctx.lineTo(bx - 8, by - 154);
+        ctx.moveTo(bx + 16, by - 88); ctx.lineTo(bx + 12, by - 154);
+        ctx.stroke();
+        // Blazing toss arc curve toward Hinata
+        ctx.globalCompositeOperation = "lighter";
+        ctx.strokeStyle = "#ffd600";
+        ctx.lineWidth = 6 * alpha;
+        ctx.beginPath();
+        ctx.moveTo(bx + 4, by - 162);
+        ctx.quadraticCurveTo(bx + s.facing * 140, by - 310, s.x, s.y - 210);
+        ctx.stroke();
+        // Rising volleyball glow at peak
+        const tp = Math.min(1, prog * 1.6);
+        const vx = bx + s.facing * (tp * 260);
+        const vy = by - 162 - Math.sin(tp * Math.PI * 0.72) * 125;
+        const vg = ctx.createRadialGradient(vx, vy, 2, vx, vy, 34);
+        vg.addColorStop(0, "#ffffff");
+        vg.addColorStop(0.4, "#ffd600");
+        vg.addColorStop(0.8, "#ff6f00");
+        vg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = vg;
+        ctx.beginPath(); ctx.arc(vx, vy, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (s.type === "hq_serve_cannon") {
+        // === HAIKYUU: HIGH-SPEED VOLLEYBALL SERVE SHOCKWAVE TUNNEL ===
+        const f = s.facing || 1;
+        const col = s.color || "#00e5ff";
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (let r = 0; r < 5; r++) {
+          const rx = s.x + f * (r * 135 + prog * 360);
+          const rad = 32 + r * 16 + prog * 38;
+          ctx.strokeStyle = r % 2 === 0 ? col : "#ffffff";
+          ctx.globalAlpha = 0.78 * alpha * (1 - r * 0.14);
+          ctx.lineWidth = 6 - r * 0.8;
+          ctx.beginPath();
+          ctx.ellipse(rx, s.y - 95, rad * 0.34, rad * 1.12, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (s.type === "hq_crow_wings") {
+        // === HINATA AWAKENED: KARASUNO CROW BLACK-AND-ORANGE FEATHER BURST ===
+        ctx.save();
+        for (let i = 0; i < 16; i++) {
+          const ang = (i / 16) * Math.PI * 2 + prog * 2.1;
+          const dist = 30 + prog * (150 + (i % 3) * 45);
+          const fx = s.x + Math.cos(ang) * dist;
+          const fy = s.y - 95 + Math.sin(ang) * dist * 0.78;
+          ctx.save();
+          ctx.translate(fx, fy);
+          ctx.rotate(ang);
+          ctx.globalAlpha = 0.85 * alpha;
+          ctx.fillStyle = i % 3 === 0 ? "#ff6f00" : "#111218";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 14, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
       }
 
       ctx.restore();

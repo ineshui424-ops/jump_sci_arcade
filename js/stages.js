@@ -89,6 +89,17 @@
       floorTint: "rgba(30, 12, 5, 0.36)",
       rimColor: "rgba(255, 179, 0, 0.32)",
     },
+    {
+      id: "haruko_arena",
+      name: "春高東京體育館",
+      tag: "排球・橘色主場",
+      imageSrc: "assets/stages/haruko_arena.jpg?v=hd82",
+      fallbackThumb: "linear-gradient(135deg, #1c1106, #d97706, #00bcd4)",
+      ambientType: "confetti",
+      ambientColor: "#ffb74d",
+      floorTint: "rgba(38, 22, 8, 0.30)",
+      rimColor: "rgba(255, 167, 38, 0.28)",
+    },
   ];
 
   // Preload all 3 stage images
@@ -642,6 +653,55 @@
           ctx.beginPath();
           ctx.ellipse(bx, by, 6, 3.2, time * 0.05 + b, 0, Math.PI * 2);
           ctx.fill();
+        }
+        ctx.restore();
+      } else if (dtype === "hq_quick") {
+        // HINATA ULTIMATE: Pitch-black dramatic spotlight with subtle orange court-speed streaks!
+        ctx.save();
+        ctx.fillStyle = "rgba(4, 4, 8, 0.78)";
+        ctx.fillRect(-padX, 0, width + padX * 2, height);
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = 0; i < 16; i++) {
+          const ly = 60 + ((i * 47) % (groundY - 60));
+          const lx = ((i * 211 + time * 26) % (width + 320)) - 160;
+          ctx.strokeStyle = i % 2 === 0 ? "rgba(255, 111, 0, 0.55)" : "rgba(255, 214, 0, 0.42)";
+          ctx.lineWidth = 2.6 + (i % 3);
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(lx + 150, ly);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (dtype === "hq_serve") {
+        // OIKAWA ULTIMATE: Cyan-white court wind vortex streams!
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = 0; i < 18; i++) {
+          const ly = 45 + ((i * 43) % (groundY - 40));
+          const lx = ((i * 197 + time * 28) % (width + 320)) - 160;
+          ctx.strokeStyle = i % 2 === 0 ? "rgba(0, 229, 255, 0.58)" : "rgba(224, 247, 250, 0.45)";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(lx + 170, ly);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (dtype === "hq_king") {
+        // KAGEYAMA ULTIMATE: Royal dark-blue & orange speed aura!
+        ctx.save();
+        ctx.fillStyle = "rgba(6, 12, 34, 0.65)";
+        ctx.fillRect(-padX, 0, width + padX * 2, height);
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = 0; i < 14; i++) {
+          const ly = 55 + ((i * 51) % (groundY - 50));
+          const lx = ((i * 223 + time * 24) % (width + 320)) - 160;
+          ctx.strokeStyle = i % 3 === 0 ? "rgba(255, 111, 0, 0.48)" : "rgba(41, 98, 255, 0.58)";
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(lx + 145, ly);
+          ctx.stroke();
         }
         ctx.restore();
       }

@@ -752,6 +752,59 @@
             }
           });
         });
+      } else if (id === "hinata") {
+        // 快攻跳躍 — High spring leap & aerial spike dive!
+        this.setState("skill1", 28, null);
+        this.vx = this.facing * 24;
+        this.vy = -12.5;
+        window.Sound.sfxDash();
+        window.Effects.spawnSummon({ type: "hq_crow_wings", x: this.x, y: this.y, facing: this.facing, life: 22 });
+        this.scheduleStep(10, () => {
+          if (opponent.state === "ko") return;
+          window.Sound.sfxExplosion();
+          this.vx = this.facing * 28;
+          this.vy = 9.5;
+          game.shake = 12;
+          window.Effects.spawnRing(this.x + this.facing * 42, this.y - 72, "#ff6f00", 140, 8, 14);
+          window.Effects.spawnSlash(this.x + this.facing * 52, this.y - 72, this.facing, "#ffd600", 185, 16);
+          if (Math.abs(opponent.x - this.x) < 195 && Math.abs(opponent.y - this.y) < 165) {
+            game.applyHit(this, opponent, {
+              damage: 112, knockbackX: this.facing * 18, knockbackY: -9,
+              hitstun: 26, heavy: true, color: "#ff6f00",
+              hitX: opponent.x, hitY: opponent.y - 88, isUlt: false, hitType: "skill",
+            });
+          }
+        });
+      } else if (id === "kageyama") {
+        // 精準托球 — Pinpoint high-arc volleyball bullet toss!
+        this.setState("skill1", 24, null);
+        this.vx = 0;
+        window.Sound.sfxChargeTick();
+        this.scheduleStep(7, () => {
+          window.Sound.sfxBeam();
+          window.Effects.spawnProjectile({
+            owner: this, x: this.x + this.facing * 46, y: this.y - 96,
+            vx: this.facing * 23, vy: -1.6, radius: 24, color: "#2962ff",
+            damage: 98, knockbackX: 16, knockbackY: -6.5, hitstun: 24,
+            kind: "ki", life: 42, isUlt: false,
+          });
+          window.Effects.spawnRing(this.x + this.facing * 46, this.y - 96, "#ff6f00", 90, 6, 12);
+        });
+      } else if (id === "oikawa") {
+        // 精密托球・誘導 — Spinning cyan volleyball that disrupts & pulls focus!
+        this.setState("skill1", 24, null);
+        this.vx = 0;
+        window.Sound.sfxChargeTick();
+        this.scheduleStep(7, () => {
+          window.Sound.sfxBeam();
+          window.Effects.spawnProjectile({
+            owner: this, x: this.x + this.facing * 46, y: this.y - 94,
+            vx: this.facing * 21, vy: -0.8, radius: 26, color: "#00bcd4",
+            damage: 94, knockbackX: -12, knockbackY: -4, hitstun: 26,
+            kind: "ki", life: 46, isUlt: false,
+          });
+          window.Effects.spawnRing(this.x + this.facing * 46, this.y - 94, "#e0f7fa", 96, 6, 12);
+        });
       }
     }
 
@@ -1184,6 +1237,65 @@
             activeStart: 22, activeEnd: 5, range: 175,
             damage: 162, knockbackX: 22, knockbackY: -9.5, hitstun: 32, heavy: true,
           };
+        });
+      } else if (id === "hinata") {
+        // 怪人快攻 — Instant flash step right in front of opponent + lightning-fast spike!
+        this.setState("skill2", 30, null);
+        this.invulnTimer = 14;
+        window.Sound.sfxDash();
+        window.Effects.spawnAfterimage(this, "#ff6f00");
+        this.scheduleStep(6, () => {
+          if (opponent.state === "ko") return;
+          this.x = Math.max(STAGE_LEFT + 35, Math.min(STAGE_RIGHT - 35, opponent.x - this.facing * 72));
+          this.facing = opponent.x >= this.x ? 1 : -1;
+          window.Sound.sfxExplosion();
+          game.shake = 16;
+          window.Effects.spawnSummon({ type: "hq_crow_wings", x: this.x, y: this.y, facing: this.facing, life: 24 });
+          window.Effects.spawnSlash(opponent.x, opponent.y - 88, this.facing, "#ff6f00", 230, 18);
+          window.Effects.spawnRing(opponent.x, opponent.y - 88, "#ffd600", 160, 8, 15);
+          if (Math.abs(opponent.x - this.x) < 185 && Math.abs(opponent.y - this.y) < 155) {
+            game.applyHit(this, opponent, {
+              damage: 162, knockbackX: this.facing * 24, knockbackY: -10,
+              hitstun: 32, heavy: true, color: "#ff6f00",
+              hitX: opponent.x, hitY: opponent.y - 88, isUlt: false, hitType: "skill",
+            });
+          }
+        });
+      } else if (id === "kageyama") {
+        // 發球炮彈 — High-powered jump serve cannon blasting across the court!
+        this.setState("skill2", 38, null);
+        this.vy = -8.5;
+        this.vx = 0;
+        window.Sound.sfxBurst();
+        this.scheduleStep(12, () => {
+          window.Sound.sfxBeam();
+          window.Sound.sfxExplosion();
+          game.shake = 16;
+          window.Effects.spawnSummon({ type: "hq_serve_cannon", x: this.x, y: this.y, facing: this.facing, color: "#2962ff", life: 26 });
+          window.Effects.spawnBeam({
+            owner: this, x: this.x + this.facing * 52, y: this.y - 92,
+            facing: this.facing, length: 90, maxLength: 980, height: 68,
+            color: "#2962ff", damagePerTick: 32, knockbackX: 20, knockbackY: -7,
+            hitCooldown: 0, life: 24, isUlt: false,
+          });
+        });
+      } else if (id === "oikawa") {
+        // 殺人跳發球 — Long-range killer jump serve with huge knockback!
+        this.setState("skill2", 40, null);
+        this.vy = -9.5;
+        this.vx = 0;
+        window.Sound.sfxBurst();
+        this.scheduleStep(13, () => {
+          window.Sound.sfxBeam();
+          window.Sound.sfxExplosion();
+          game.shake = 18;
+          window.Effects.spawnSummon({ type: "hq_serve_cannon", x: this.x, y: this.y, facing: this.facing, color: "#00bcd4", life: 28 });
+          window.Effects.spawnBeam({
+            owner: this, x: this.x + this.facing * 54, y: this.y - 94,
+            facing: this.facing, length: 100, maxLength: 1020, height: 74,
+            color: "#00e5ff", damagePerTick: 35, knockbackX: 24, knockbackY: -8,
+            hitCooldown: 0, life: 24, isUlt: false,
+          });
         });
       }
     }
@@ -1811,6 +1923,95 @@
             });
           });
         });
+      } else if (id === "hinata") {
+        // 「我看見頂端的風景！」・新怪人快攻 — Black-screen Kageyama toss silhouette, 0.5s mid-air hang, then guard-breaking full-screen spike!
+        this.setState("ult", 76, null);
+        this.invulnTimer = 64;
+        game.domainOverlay = { type: "hq_quick", timer: 74 };
+        window.Sound.sfxBurst();
+        window.Effects.spawnText(this.x, this.y - 235, "「我看見頂端的風景！」", "#ffd600", 1.32);
+        window.Effects.spawnSummon({ type: "hq_black_toss", x: opponent.x - this.facing * 60, y: this.groundY, facing: this.facing, life: 44 });
+        // Leap straight up to peak height and freeze/hang for ~0.5s (30 frames)
+        this.vy = -17.5;
+        this.vx = 0;
+        this.scheduleStep(12, () => {
+          this.x = Math.max(STAGE_LEFT + 60, Math.min(STAGE_RIGHT - 60, opponent.x - this.facing * 95));
+          this.y = this.groundY - 210;
+          this.vy = 0;
+          this.vx = 0;
+          this.facing = opponent.x >= this.x ? 1 : -1;
+          window.Effects.spawnSummon({ type: "hq_crow_wings", x: this.x, y: this.y + 80, facing: this.facing, life: 30 });
+        });
+        // Keep suspended during the dramatic half-second pause
+        [18, 24, 30, 36].forEach((st) => {
+          this.scheduleStep(st, () => {
+            this.vy = 0;
+            this.y = this.groundY - 210;
+          });
+        });
+        // Peak straight-line guard-breaking spike blasting opponent full-screen!
+        this.scheduleStep(42, () => {
+          if (opponent.state === "ko") return;
+          window.Sound.sfxBeam();
+          window.Sound.sfxExplosion();
+          game.shake = 42;
+          game.camZoomBoost = 0.28;
+          window.Effects.impactFlash = 10;
+          window.Effects.spawnSlash(opponent.x, opponent.y - 95, this.facing, "#ff6f00", 380, 26);
+          window.Effects.spawnRing(opponent.x, opponent.y - 95, "#ffd600", 360, 14, 24);
+          window.Effects.spawnCrater(opponent.x, this.groundY, 210);
+          window.Effects.spawnSummon({ type: "hq_serve_cannon", x: this.x, y: this.y + 85, facing: this.facing, color: "#ff6f00", life: 30 });
+          this.vy = 6.5;
+          game.applyHit(this, opponent, {
+            damage: 365, knockbackX: this.facing * 42, knockbackY: -18,
+            hitstun: 54, heavy: true, color: "#ff6f00",
+            hitX: opponent.x, hitY: opponent.y - 95, isUlt: true, hitType: "ult", guardBreak: true,
+          });
+        });
+      } else if (id === "kageyama") {
+        // 球場上的王者・極限發球 — Dark-blue crown aura + supersonic thunder spike across the court!
+        this.setState("ult", 68, null);
+        this.invulnTimer = 58;
+        game.domainOverlay = { type: "hq_king", timer: 64 };
+        this.vy = -12;
+        window.Sound.sfxBurst();
+        window.Effects.spawnText(this.x, this.y - 230, "球場上的王者・極限發球！", "#2962ff", 1.28);
+        this.scheduleStep(16, () => {
+          window.Sound.sfxBeam();
+          window.Sound.sfxExplosion();
+          game.shake = 34;
+          game.camZoomBoost = 0.24;
+          window.Effects.impactFlash = 8;
+          window.Effects.spawnSummon({ type: "hq_serve_cannon", x: this.x, y: this.y, facing: this.facing, color: "#2962ff", life: 36 });
+          window.Effects.spawnBeam({
+            owner: this, x: this.x + this.facing * 52, y: this.y - 90,
+            facing: this.facing, length: 120, maxLength: 1280, height: 112,
+            color: "#2962ff", damagePerTick: 48, knockbackX: 28, knockbackY: -12,
+            hitCooldown: 0, life: 36, isUlt: true,
+          });
+        });
+      } else if (id === "oikawa") {
+        // 才華是開花，球感是磨練・限界跳發 — Full-screen cyan vortex charge into devastating limit jump serve!
+        this.setState("ult", 70, null);
+        this.invulnTimer = 60;
+        game.domainOverlay = { type: "hq_serve", timer: 66 };
+        this.vy = -13.5;
+        window.Sound.sfxBurst();
+        window.Effects.spawnText(this.x, this.y - 232, "才華是開花，球感是磨練！", "#00e5ff", 1.28);
+        this.scheduleStep(18, () => {
+          window.Sound.sfxBeam();
+          window.Sound.sfxExplosion();
+          game.shake = 38;
+          game.camZoomBoost = 0.26;
+          window.Effects.impactFlash = 9;
+          window.Effects.spawnSummon({ type: "hq_serve_cannon", x: this.x, y: this.y, facing: this.facing, color: "#00e5ff", life: 38 });
+          window.Effects.spawnBeam({
+            owner: this, x: this.x + this.facing * 54, y: this.y - 92,
+            facing: this.facing, length: 130, maxLength: 1320, height: 126,
+            color: "#00e5ff", damagePerTick: 52, knockbackX: 34, knockbackY: -13,
+            hitCooldown: 0, life: 38, isUlt: true,
+          });
+        });
       }
     }
 
@@ -1862,7 +2063,12 @@
       const attackerDir = attacker.x >= this.x ? 1 : -1;
       const dmgJitterX = Math.round((Math.random() - 0.5) * 64);
       const dmgJitterY = Math.round((Math.random() - 0.5) * 28);
-      if (this.state === "guard") {
+      if (this.state === "guard" && hitInfo.guardBreak) {
+        this.facing = attackerDir;
+        window.Sound.sfxExplosion();
+        window.Effects.spawnRing(this.x, this.y - 90, "#ff6f00", 170, 10, 16);
+        window.Effects.spawnText(this.x + dmgJitterX, this.y - 210 + dmgJitterY, "破防！！", "#ff3d00", 1.35);
+      } else if (this.state === "guard") {
         // Omnidirectional Guard (Option A): auto-turn toward behind-the-back / teleport strikes so guard & perfect parry work cleanly from both sides!
         this.facing = attackerDir;
         if (hitInfo.isUlt) {

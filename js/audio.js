@@ -40,8 +40,12 @@
       key: "zenitsu", label: "善逸專屬主題曲",
       videoIds: ["E2zzrga_n_0", "fUdoFOMxQX4", "pmanD_s7G3U"],
     },
+    hq: {
+      key: "hq", label: "排球少年主題曲",
+      videoIds: ["attNJ5pluDE", "2NihzptRjto"],
+    },
   };
-  const getThemeOrder = () => ["db", "naruto", "bleach", "jjk", ...((window.HIDDEN_ANIME && !window.HIDDEN_ANIME.has("mha")) ? ["mha"] : []), "op", "ds", "zenitsu"];
+  const getThemeOrder = () => ["db", "naruto", "bleach", "jjk", ...((window.HIDDEN_ANIME && !window.HIDDEN_ANIME.has("mha")) ? ["mha"] : []), "op", "ds", "zenitsu", "hq"];
 
   const SYNTH_TRACKS = {
     menu: {
@@ -91,6 +95,12 @@
       // Lightning-fast Hirajoshi arpeggio for Zenitsu's solo theme fallback
       bass: [196, 0, 196, 220, 246.9, 0, 220, 196, 164.8, 0, 164.8, 196, 220, 246.9, 293.7, 246.9],
       lead: [784, 987.8, 1174.7, 0, 1318.5, 1174.7, 987.8, 784, 659.2, 784, 987.8, 1174.7, 1318.5, 1174.7, 987.8, 880],
+    },
+    hq: {
+      tempoMs: 96,
+      // Energetic rising court-battle rhythm for Haikyuu!! fallback
+      bass: [146.8, 146.8, 0, 185.0, 196.0, 0, 220.0, 196.0, 123.5, 123.5, 0, 146.8, 164.8, 185.0, 220.0, 196.0],
+      lead: [587.3, 659.2, 740.0, 880.0, 0, 987.8, 880.0, 740.0, 659.2, 740.0, 880.0, 1174.7, 0, 987.8, 880.0, 740.0],
     },
   };
 
