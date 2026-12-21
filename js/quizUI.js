@@ -59,11 +59,35 @@
       this.enforceSubjectPermissions();
     }
 
+    isS4BioEnglishOnly() {
+      if (!window.SchoolAuth || !window.SchoolAuth.isLoggedIn || !window.SchoolAuth.isLoggedIn()) return false;
+      const u = window.SchoolAuth.user || {};
+      const isTeacherOrDemo = Boolean(u.isDemo || u.noRank || u.role === "teacher");
+      if (isTeacherOrDemo || this.bypassTrial) return false;
+      const nm = String(u.name || "").trim();
+      const nmUp = nm.toUpperCase();
+      // Exact 10 S4D Bio EMI students (leaves 4D 14 李仲修 & 4D 26 庄文珺 free for Chinese!)
+      const enNums = new Set([1, 3, 4, 5, 9, 17, 18, 21, 23, 25]);
+      const mClassNum = nmUp.match(/\b4D\s*[-_()]?\s*0?(\d{1,2})\b/);
+      if (mClassNum && enNums.has(Number(mClassNum[1]))) return true;
+      const zhNames = [
+        "陳金雯", "陳諾熙", "陳新政", "陳梓媛", "方鍵峰",
+        "劉耀政", "羅嘉明", "徐上禮", "黃一嵐", "顏寶鎂",
+      ];
+      if (zhNames.some((z) => nm.includes(z))) return true;
+      const enNames = [
+        "CHAN KAM MAN", "CHAN NOK HEI", "CHAN SUN CHING", "CHAN TSZ WUN", "FONG KIN FUNG",
+        "LIU YAO ZHENG", "LO KA MING", "TSUI SHEUNG LAI", "WONG YAT LAAM", "YAN BAOMEI",
+      ];
+      return enNames.some((e) => nmUp.includes(e));
+    }
+
     isS2EnglishOnly() {
       if (!window.SchoolAuth || !window.SchoolAuth.isLoggedIn || !window.SchoolAuth.isLoggedIn()) return false;
       const u = window.SchoolAuth.user || {};
       const isTeacherOrDemo = Boolean(u.isDemo || u.noRank || u.role === "teacher");
       if (isTeacherOrDemo || this.bypassTrial) return false;
+      if (this.isS4BioEnglishOnly()) return true;
       const allowed = window.SchoolAuth.getAllowedSubjects();
       const nm = String(u.name || "").trim();
       return (allowed.length === 1 && allowed[0] === "sci2") || /^2[A-Za-z0-9]/.test(nm);
@@ -197,7 +221,7 @@
           b.disabled = lockedZh;
           b.style.opacity = lockedZh ? "0.35" : "1";
           b.style.cursor = lockedZh ? "not-allowed" : "pointer";
-          b.title = lockedZh ? "🔒 中二同學只限英文串字" : "";
+          b.title = lockedZh ? "🔒 此帳戶只限英文串字" : "";
           b.classList.toggle("active", b.dataset.lang === this.lang);
         });
         refreshUnitDropdown();

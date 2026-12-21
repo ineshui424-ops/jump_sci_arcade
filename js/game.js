@@ -624,7 +624,6 @@
           const card = document.createElement("div");
           card.className = "roster-card";
           card.dataset.idx = idx;
-          const hasJus = window.SpriteEngine && window.SpriteEngine.hasCustomSheet(char.id);
           card.dataset.charId = char.id;
           card.innerHTML = `
             <div class="card-badges"></div>
@@ -633,7 +632,6 @@
             <div class="card-gradient"></div>
             <div class="card-meta">
               <div class="card-name">${char.name}</div>
-              <div class="card-anime">${hasJus ? "✨ 高清像素" : "像素"}</div>
             </div>
           `;
           card.addEventListener("click", () => {
