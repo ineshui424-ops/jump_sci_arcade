@@ -324,8 +324,7 @@
       this.init();
       this._stopYouTube();
       this._stopLocalMp3();
-      if (this.bgmEnabled) this.startSynthBgm("menu");
-      else this.stopSynthBgm();
+      this.stopSynthBgm();
       this._notifyThemeUI(false);
     }
 
@@ -505,14 +504,9 @@
     sfxSelect() { this.init(); this.playTone("triangle", 580, 880, 0.08, 0.2); }
 
     startSynthBgm(trackKey = "menu") {
-      if (!this.bgmEnabled) return;
-      this.init();
-      if (!this.ctx) return;
-      if (this.bgmTimer && this.activeSynthKey === trackKey) return;
+      // Disabled per user request: no menu music and no synth fallback if YouTube BGM cannot play
       this.stopSynthBgm();
-      this.activeSynthKey = trackKey;
-      const track = SYNTH_TRACKS[trackKey] || SYNTH_TRACKS.menu;
-      this.bgmStep = 0;
+      return;
 
       this.bgmTimer = setInterval(() => {
         if (!this.ctx || !this.bgmEnabled || this.ctx.state !== "running") return;
