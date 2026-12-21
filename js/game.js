@@ -1259,11 +1259,14 @@
             mainMetric = `答對 ${r.quiz_correct || 0} 題`;
             subBadge = `解鎖 ${r.unlocked_count || 0}/${window.CHARACTERS.length} 角`;
           }
+          const clsBadge = r.class_code
+            ? `<span style="display:inline-block;padding:1px 6px;margin-right:6px;border-radius:4px;background:rgba(255,213,79,0.2);border:1px solid rgba(255,213,79,0.55);color:#ffd54f;font-size:11px;font-weight:900;vertical-align:middle;">${r.class_code}</span>`
+            : "";
           return `
             <div class="lb-row ${isMe ? "me" : ""}">
               <div class="lb-rank">${rankHtml}</div>
               <div>
-                <div class="lb-name">${r.display_name || r.email}${isMe ? "（你）" : ""}</div>
+                <div class="lb-name">${clsBadge}${r.display_name || r.email}${isMe ? "（你）" : ""}</div>
                 <div class="lb-sub">${r.class_code ? `${r.class_code} · ` : ""}${subjNames[r.subject_group] || "全科"}</div>
               </div>
               <span class="lb-badge-sm">${subBadge}</span>

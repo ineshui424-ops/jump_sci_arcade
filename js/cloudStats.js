@@ -3,6 +3,27 @@
   const TABLE = "anime_brawl_profiles";
   const LOCAL_META_PREFIX = "anime_brawl_cloud_meta_v1_";
 
+  // Exact 36-student S4 Bio name -> class lookup (handles Supabase rows where Google Sheet only stored pure names without class_code!)
+  const S4_CLASS_LOOKUP = [
+    ["4A", ["陳宇峰", "CHEN YU FENG", "符明明", "FU MING MING", "罗梓航", "羅梓航", "LUO ZIHANG"]],
+    ["4B", ["陳俊皓", "CHAN CHUN HO", "陳怡穎", "CHAN YEE WING", "陳穎詩", "CHAN WING SZE", "黎紫圓", "LAI TSZ YUEN", "李祖琳", "LEE CHO LAM", "蕭穎彤", "SIU WING TUNG"]],
+    ["4C", ["陳宇俊", "CHEN YU JUN", "卓庭萱", "CHEUK TING HUEN", "方峻熙", "FANG TSUN HEI", "何梓銳", "HO TSZ YUI", "黃煒城", "HUANG DANIEL", "黎焯琳", "LAI CHEUK LAM", "林靖軒", "LAM CHING HIN", "梁灝軒", "LEUNG HO HIN", "李浩邦", "LI HO BONG", "羅心柔", "LO SUM YAU MIFFY", "潘熙婷", "POON HEI TING", "韋思雁", "WAI SZE NGAN", "王愷", "WANG HOI", "黃嘉曦", "WONG KA HEI", "黃錦騫", "WONG KAM HIN"]],
+    ["4D", ["李仲修", "LI HUGH CHUNG SAU", "庄文珺", "莊文珺", "ZHUANG WINNIE", "陳金雯", "CHAN KAM MAN", "陳諾熙", "CHAN NOK HEI JAYDEN", "陳新政", "CHAN SUN CHING", "陳梓媛", "CHAN TSZ WUN", "方鍵峰", "FONG KIN FUNG", "劉耀政", "LIU YAO ZHENG", "羅嘉明", "LO KA MING", "徐上禮", "TSUI SHEUNG LAI", "黃一嵐", "WONG YAT LAAM", "顏寶鎂", "YAN BAOMEI"]],
+  ];
+
+  function inferClassCode(name, existingClassCode) {
+    const cc = String(existingClassCode || "").trim().toUpperCase();
+    if (cc) return cc;
+    const nm = String(name || "").trim();
+    const nmUp = nm.toUpperCase();
+    const m = nm.match(/\b([1-6][A-Za-z])\b/) || nm.match(/([1-6][A-Za-z])/);
+    if (m) return m[1].toUpperCase();
+    for (const [cls, names] of S4_CLASS_LOOKUP) {
+      if (names.some((k) => nm.includes(k) || nmUp.includes(k))) return cls;
+    }
+    return "";
+  }
+
   class CloudStatsManager {
     constructor() {
       this.sb = null;
@@ -28,8 +49,7 @@
       const email = String(u.email || "").trim().toLowerCase();
       if (!email) return null;
       const name = String(u.name || email.split("@")[0]).trim();
-      const classMatch = name.match(/^([1-6][A-Za-z])/);
-      const classCode = classMatch ? classMatch[1].toUpperCase() : "";
+      const classCode = inferClassCode(name, "");
       const allowed = window.SchoolAuth.getAllowedSubjects();
       const subjectGroup = allowed.length === 1 ? allowed[0] : "all";
       const isTeacher = Boolean(u.isDemo || u.noRank || u.role === "teacher");
@@ -214,10 +234,6 @@
       if (!sb) return { error: "尚未設定 Supabase 連線" };
       let q = sb.from(TABLE).select("*").eq("is_teacher", false);
       if (subject && subject !== "all") q = q.eq("subject_group", subject);
-      if (classCode && classCode !== "all") {
-        if (classCode === "S4") q = q.ilike("class_code", "4%");
-        else q = q.eq("class_code", classCode);
-      }
 
       if (tab === "online") {
         q = q.order("online_wins", { ascending: false }).order("quiz_correct", { ascending: false });
@@ -226,14 +242,26 @@
       } else {
         q = q.order("quiz_correct", { ascending: false }).order("unlocked_count", { ascending: false });
       }
-      const { data, error } = await q.limit(30);
+      const { data, error } = await q.limit(120);
       if (error) {
         if (String(error.message || "").includes("does not exist") || error.code === "42P01" || error.code === "PGRST205") {
           return { error: "尚未在 Supabase 執行建表 SQL（請先貼上 supabase_setup.sql 按 Run！）" };
         }
         return { error: error.message || "讀取排行榜失敗" };
       }
-      return { rows: data || [] };
+      let rows = (data || []).map((r) => ({
+        ...r,
+        class_code: inferClassCode(r.display_name, r.class_code),
+      }));
+      if (classCode && classCode !== "all") {
+        const want = String(classCode).toUpperCase();
+        rows = rows.filter((r) => {
+          const cc = String(r.class_code || "").trim().toUpperCase();
+          if (want === "S4") return cc.startsWith("4");
+          return cc === want || cc.startsWith(want);
+        });
+      }
+      return { rows: rows.slice(0, 30) };
     }
 
     async fetchAllStudentsForAdmin() {
