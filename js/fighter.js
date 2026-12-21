@@ -816,6 +816,65 @@
           });
           window.Effects.spawnRing(this.x + this.facing * 46, this.y - 94, "#e0f7fa", 96, 6, 12);
         });
+      } else if (id === "drdoom") {
+        // 等離子衝擊波 (Plasma Beam) — Straight emerald plasma blast!
+        this.setState("skill1", 28, null);
+        this.vx = 0;
+        window.Sound.sfxBurst();
+        this.scheduleStep(8, () => {
+          window.Sound.sfxBeam();
+          game.shake = 11;
+          window.Effects.spawnBeam({
+            owner: this, x: this.x + this.facing * 50, y: this.y - 92,
+            facing: this.facing, length: 90, maxLength: 880, height: 52,
+            color: "#00e676", damagePerTick: 32, knockbackX: 16, knockbackY: -5,
+            hitCooldown: 0, life: 20, isUlt: false,
+          });
+        });
+      } else if (id === "ironman") {
+        // 掌心脈衝炮 (Repulsor) — Double rapid blue-white palm repulsor blasts!
+        this.setState("skill1", 24, null);
+        this.vx = -this.facing * 2;
+        [5, 11].forEach((st) => {
+          this.scheduleStep(st, () => {
+            window.Sound.sfxBeam();
+            window.Effects.spawnProjectile({
+              owner: this, x: this.x + this.facing * 50, y: this.y - 94,
+              vx: this.facing * 26, vy: 0, radius: 22, color: "#00e5ff",
+              damage: 56, knockbackX: 10, knockbackY: -3, hitstun: 20,
+              hitsLeft: 1, hitCooldown: 0, heavy: false, explodeOnHit: true,
+              kind: "ki", life: 36, isUlt: false,
+            });
+          });
+        });
+      } else if (id === "spiderman") {
+        // 蛛絲拉近・飛踢 (Web Pull + Kick) — Fires web yank to pull foe close, then kicks!
+        this.setState("skill1", 28, null);
+        window.Sound.sfxDash();
+        window.Effects.spawnSummon({ type: "spiderman_web", x: this.x + this.facing * 120, y: this.y - 90, facing: this.facing, life: 18 });
+        this.scheduleStep(6, () => {
+          if (opponent.state === "ko") return;
+          window.Effects.spawnProjectile({
+            owner: this, x: this.x + this.facing * 42, y: this.y - 92,
+            vx: this.facing * 30, vy: 0, radius: 26, color: "#e53935",
+            damage: 62, knockbackX: -18, knockbackY: -4, hitstun: 26,
+            hitsLeft: 1, hitCooldown: 0, heavy: false,
+            kind: "ki", life: 28, isUlt: false,
+          });
+        });
+        this.scheduleStep(13, () => {
+          if (opponent.state === "ko") return;
+          this.vx = this.facing * 24;
+          window.Sound.sfxSlash();
+          window.Effects.spawnSlash(this.x + this.facing * 55, this.y - 86, this.facing, "#1e88e5", 165, 14);
+          if (Math.abs(opponent.x - this.x) < 195 && Math.abs(opponent.y - this.y) < 145) {
+            game.applyHit(this, opponent, {
+              damage: 58, knockbackX: this.facing * 14, knockbackY: -7,
+              hitstun: 22, heavy: true, color: "#e53935",
+              hitX: opponent.x, hitY: opponent.y - 86, isUlt: false, hitType: "skill",
+            });
+          }
+        });
       }
     }
 
@@ -1306,6 +1365,69 @@
             facing: this.facing, length: 100, maxLength: 1020, height: 74,
             color: "#00e5ff", damagePerTick: 35, knockbackX: 24, knockbackY: -8,
             hitCooldown: 0, life: 24, isUlt: false,
+          });
+        });
+      } else if (id === "drdoom") {
+        // 奧術力場・雷罰 — Brief invuln mystic forcefield burst + arcane emerald shockwave!
+        this.setState("skill2", 36, null);
+        this.vx = 0;
+        this.invulnTimer = 24;
+        window.Sound.sfxBurst();
+        window.Effects.spawnSummon({ type: "doom_magic_circle", x: this.x, y: this.y - 88, facing: this.facing, life: 32 });
+        [6, 14].forEach((st, idx) => {
+          this.scheduleStep(st, () => {
+            if (opponent.state === "ko") return;
+            window.Sound.sfxExplosion();
+            game.shake = idx === 1 ? 18 : 11;
+            window.Effects.spawnRing(this.x, this.y - 88, idx === 1 ? "#ffd600" : "#00e676", 250 + idx * 45, 10, 16);
+            if (Math.abs(opponent.x - this.x) < 280 && Math.abs(opponent.y - this.y) < 175) {
+              const outDir = opponent.x >= this.x ? 1 : -1;
+              game.applyHit(this, opponent, {
+                damage: idx === 1 ? 86 : 74, knockbackX: outDir * (idx === 1 ? 24 : 8), knockbackY: idx === 1 ? -11 : -4,
+                hitstun: 30, heavy: true, color: "#00e676",
+                hitX: opponent.x, hitY: opponent.y - 88, isUlt: false, hitType: "skill",
+              });
+            }
+          });
+        });
+      } else if (id === "ironman") {
+        // 追蹤導彈齊射 — Boost up & fire 3 homing explosive micro-missiles!
+        this.setState("skill2", 38, null);
+        this.vy = -8.5;
+        this.vx = -this.facing * 4;
+        window.Sound.sfxBurst();
+        [6, 12, 18].forEach((st, idx) => {
+          this.scheduleStep(st, () => {
+            window.Sound.sfxExplosion();
+            window.Effects.spawnProjectile({
+              owner: this, x: this.x + this.facing * 35, y: this.y - 125 + idx * 14,
+              vx: this.facing * 18, vy: -3.5 + idx * 2.0, radius: 22, color: "#ffd600",
+              damage: 58, knockbackX: 12, knockbackY: -6, hitstun: 22,
+              homing: 0.9, maxSpeed: 22, hitsLeft: 1, hitCooldown: 0, heavy: true, explodeOnHit: true,
+              kind: "ki", life: 60, isUlt: false,
+            });
+          });
+        });
+      } else if (id === "spiderman") {
+        // 擺盪瞬閃連擊 — High-speed web-swing ambush multi-kick!
+        this.setState("skill2", 32, null);
+        this.invulnTimer = 14;
+        window.Sound.sfxDash();
+        [5, 11, 17].forEach((st, idx) => {
+          this.scheduleStep(st, () => {
+            if (opponent.state === "ko") return;
+            window.Effects.spawnAfterimage(this, idx % 2 === 0 ? "#e53935" : "#1e88e5");
+            this.x = Math.max(STAGE_LEFT + 35, Math.min(STAGE_RIGHT - 35, opponent.x + (idx % 2 === 0 ? -82 : 82)));
+            this.facing = opponent.x >= this.x ? 1 : -1;
+            window.Sound.sfxSlash();
+            window.Effects.spawnSlash(opponent.x, opponent.y - 88, this.facing, idx === 2 ? "#ffd600" : "#e53935", 180, 14);
+            if (Math.abs(opponent.x - this.x) < 175 && Math.abs(opponent.y - this.y) < 155) {
+              game.applyHit(this, opponent, {
+                damage: idx === 2 ? 72 : 48, knockbackX: this.facing * (idx === 2 ? 18 : 4), knockbackY: idx === 2 ? -9 : -3,
+                hitstun: 24, heavy: idx === 2, color: "#1e88e5",
+                hitX: opponent.x, hitY: opponent.y - 88, isUlt: false, hitType: "skill",
+              });
+            }
           });
         });
       }
@@ -2022,6 +2144,100 @@
             facing: this.facing, length: 130, maxLength: 1320, height: 126,
             color: "#00e5ff", damagePerTick: 52, knockbackX: 34, knockbackY: -13,
             hitCooldown: 0, life: 38, isUlt: true,
+          });
+        });
+      } else if (id === "drdoom") {
+        // FOOT DIVE × 終焉審判 — Rise up, iconic diagonal Foot Dive stomp, then arcane emerald thunder judgment!
+        this.setState("ult", 74, null);
+        this.invulnTimer = 64;
+        game.domainOverlay = { type: "marvel_doom", timer: 72 };
+        window.Sound.sfxBurst();
+        window.Effects.spawnText(this.x, this.y - 235, "FOOT DIVE！！終焉審判！", "#00e676", 1.32);
+        this.vy = -15.5;
+        this.vx = 0;
+        this.scheduleStep(14, () => {
+          if (opponent.state === "ko") return;
+          this.x = Math.max(STAGE_LEFT + 50, Math.min(STAGE_RIGHT - 50, opponent.x - this.facing * 65));
+          this.y = Math.max(120, opponent.y - 180);
+          this.vy = 20;
+          this.vx = this.facing * 10;
+          window.Sound.sfxDash();
+          window.Effects.spawnSlash(opponent.x, opponent.y - 110, this.facing, "#00e676", 260, 20);
+        });
+        this.scheduleStep(24, () => {
+          if (opponent.state === "ko") return;
+          window.Sound.sfxExplosion();
+          game.shake = 34;
+          game.camZoomBoost = 0.25;
+          window.Effects.impactFlash = 8;
+          window.Effects.spawnCrater(opponent.x, this.groundY, 190);
+          window.Effects.spawnSummon({ type: "doom_magic_circle", x: opponent.x, y: opponent.y - 90, facing: this.facing, life: 42 });
+          game.applyHit(this, opponent, {
+            damage: 180, knockbackX: this.facing * 10, knockbackY: -6,
+            hitstun: 44, heavy: true, color: "#00e676",
+            hitX: opponent.x, hitY: opponent.y - 88, isUlt: true, hitType: "ult",
+          });
+        });
+        this.scheduleStep(40, () => {
+          if (opponent.state === "ko") return;
+          window.Sound.sfxBeam();
+          window.Sound.sfxExplosion();
+          game.shake = 42;
+          window.Effects.impactFlash = 10;
+          window.Effects.spawnRing(opponent.x, opponent.y - 95, "#ffd600", 390, 14, 24);
+          window.Effects.spawnRing(opponent.x, opponent.y - 95, "#00e676", 310, 12, 22);
+          game.applyHit(this, opponent, {
+            damage: 205, knockbackX: this.facing * 32, knockbackY: -18,
+            hitstun: 52, heavy: true, color: "#ffd600",
+            hitX: opponent.x, hitY: opponent.y - 95, isUlt: true, hitType: "ult",
+          });
+        });
+      } else if (id === "ironman") {
+        // 胸口聚能・質子重炮 (PROTON CANNON / UNIBEAM) — Massive full-screen blue-gold beam!
+        this.setState("ult", 68, null);
+        this.invulnTimer = 58;
+        window.Sound.sfxBurst();
+        window.Effects.spawnText(this.x, this.y - 230, "質子重炮・UNIBEAM！！", "#00e5ff", 1.3);
+        window.Effects.spawnRing(this.x, this.y - 92, "#ffd600", 210, 10, 18);
+        this.scheduleStep(16, () => {
+          window.Sound.sfxBeam();
+          window.Sound.sfxExplosion();
+          game.shake = 40;
+          game.camZoomBoost = 0.28;
+          window.Effects.impactFlash = 9;
+          window.Effects.spawnBeam({
+            owner: this, x: this.x + this.facing * 52, y: this.y - 92,
+            facing: this.facing, length: 140, maxLength: 1340, height: 155,
+            color: "#00e5ff", damagePerTick: 62, knockbackX: 30, knockbackY: -11,
+            hitCooldown: 0, life: 40, isUlt: true,
+          });
+        });
+      } else if (id === "spiderman") {
+        // 最大蛛網・全場空連 (MAXIMUM SPIDER) — 5-angle web-zip combo finish!
+        this.setState("ult", 74, null);
+        this.invulnTimer = 64;
+        game.domainOverlay = { type: "marvel_web", timer: 68 };
+        window.Sound.sfxBurst();
+        window.Effects.spawnSummon({ type: "spiderman_web", x: opponent.x, y: opponent.y - 90, facing: this.facing, life: 60 });
+        window.Effects.spawnText(opponent.x, opponent.y - 230, "MAXIMUM SPIDER！！", "#e53935", 1.32);
+        [10, 18, 26, 34, 44].forEach((st, idx) => {
+          this.scheduleStep(st, () => {
+            if (opponent.state === "ko") return;
+            window.Effects.spawnAfterimage(this, idx % 2 === 0 ? "#e53935" : "#1e88e5");
+            this.x = Math.max(STAGE_LEFT + 35, Math.min(STAGE_RIGHT - 35, opponent.x + (idx % 2 === 0 ? -92 : 92)));
+            this.facing = opponent.x >= this.x ? 1 : -1;
+            window.Sound.sfxSlash();
+            if (idx === 4) { window.Sound.sfxExplosion(); window.Effects.impactFlash = 9; }
+            game.shake = idx === 4 ? 36 : 15;
+            game.camZoomBoost = 0.25;
+            window.Effects.spawnSlash(opponent.x, opponent.y - 90, this.facing, idx === 4 ? "#ffd600" : "#e53935", idx === 4 ? 330 : 230, 18);
+            window.Effects.spawnRing(opponent.x, opponent.y - 90, "#1e88e5", 180 + idx * 35, 9, 17);
+            if (idx === 4) window.Effects.spawnCrater(opponent.x, this.groundY, 175);
+            game.applyHit(this, opponent, {
+              damage: idx === 4 ? 185 : 58, knockbackX: idx === 4 ? this.facing * 28 : this.facing * 4, knockbackY: idx === 4 ? -16 : -3,
+              hitstun: 44, heavy: true, color: "#e53935",
+              hitX: opponent.x, hitY: opponent.y - 90, isUlt: true, hitType: "ult",
+            });
           });
         });
       }

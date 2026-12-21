@@ -263,6 +263,30 @@
       eye: "#4e342e", eyeAwk: "#00e5ff", aura: "#00bcd4", auraAwk: "#00e5ff",
       hairStyle: "gojo", outfitStyle: "default",
     },
+    drdoom: {
+      hair: "#1b5e20", hairSh: "#0b2e10", hairHi: "#2e7d32",
+      skin: "#cfd8dc", skinSh: "#78909c", skinHi: "#eceff1",
+      top: "#1b5e20", topSh: "#0d3b14", topHi: "#00c853", under: "#90a4ae", belt: "#795548",
+      pants: "#78909c", pantsSh: "#455a64", boot: "#546e7a", bootTrim: "#00c853",
+      eye: "#00e676", eyeAwk: "#ffd600", aura: "#00c853", auraAwk: "#f8fafc",
+      hairStyle: "sasuke", outfitStyle: "default",
+    },
+    ironman: {
+      hair: "#b71c1c", hairSh: "#7f0000", hairHi: "#e53935",
+      skin: "#ffd600", skinSh: "#c79a00", skinHi: "#fff59d",
+      top: "#c62828", topSh: "#8e0000", topHi: "#ffd600", under: "#00e5ff", belt: "#ffd600",
+      pants: "#b71c1c", pantsSh: "#7f0000", boot: "#ffd600", bootTrim: "#00e5ff",
+      eye: "#00e5ff", eyeAwk: "#ffffff", aura: "#00e5ff", auraAwk: "#ffd600",
+      hairStyle: "gojo", outfitStyle: "default",
+    },
+    spiderman: {
+      hair: "#d32f2f", hairSh: "#8e0000", hairHi: "#ff5252",
+      skin: "#d32f2f", skinSh: "#8e0000", skinHi: "#ff5252",
+      top: "#d32f2f", topSh: "#1565c0", topHi: "#ff5252", under: "#1565c0", belt: "#1565c0",
+      pants: "#1565c0", pantsSh: "#0d47a1", boot: "#d32f2f", bootTrim: "#ffd600",
+      eye: "#ffffff", eyeAwk: "#ffd600", aura: "#1e88e5", auraAwk: "#ffd600",
+      hairStyle: "deku", outfitStyle: "default",
+    },
   };
 
   function px(ctx, x, y, w, h, col) {

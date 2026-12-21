@@ -9,6 +9,7 @@
     { key: "op",     name: "海賊王",   color: "linear-gradient(90deg, #e53935, #ffb300)" },
     { key: "ds",     name: "鬼滅之刃", color: "linear-gradient(90deg, #00b894, #ff5722)" },
     { key: "hq",     name: "排球少年", color: "linear-gradient(90deg, #ff6f00, #00bcd4)" },
+    { key: "marvel", name: "MARVEL",   color: "linear-gradient(90deg, #00c853, #e53935)" },
   ];
 
   const CHARACTERS = [
@@ -389,6 +390,50 @@
         s1: { name: "精密托球・誘導", cost: 25, desc: "高速旋球牽制並拉近對手距離" },
         s2: { name: "殺人跳發球", cost: 40, desc: "超遠距離高速青白重炮跳發強擊退" },
         ult: { name: "才華是開花，球感是磨練・限界跳發", cost: 100, desc: "青白旋風蓄力特寫後轟出貫穿全場嘅毀滅性限界跳發" },
+      },
+    },
+
+    // ==================== 9. MARVEL ====================
+    {
+      id: "drdoom", animeKey: "marvel", name: "末日博士", enName: "DOCTOR DOOM", anime: "MARVEL 漫威",
+      style: "拉托維利亞君主・科技×黑魔法雙修",
+      spriteSrc: "assets/portraits/drdoom.jpg?v=hd90", portraitSrc: "assets/portraits/drdoom.jpg?v=hd90", isPortraitStandee: true,
+      targetHeight: 180, themeColor: "#00c853", accentColor: "#cfd8dc", auraColor: "#00c853", auraCore: "#b9f6ca", awakenedColor: "#f8fafc", awakenedCore: "#ffd600",
+      maxHp: 1080, speed: 7.7, jumpPower: 16.8, attackPower: 1.12,
+      ultQuote: "「在毀滅（DOOM）面前跪下吧！！FOOT DIVE × 終焉審判——！！」",
+      winQuote: "「一切都喺杜姆嘅計算之中，冇人可以違抗拉托維利亞。」",
+      moves: {
+        s1: { name: "等離子衝擊波", cost: 25, desc: "掌心轟出高速翠綠電漿射線" },
+        s2: { name: "奧術力場・雷罰", cost: 40, desc: "展開魔法護盾短暫無敵並爆出綠紫奧術震波" },
+        ult: { name: "FOOT DIVE × 終焉審判", cost: 100, desc: "升空重踢壓地爆裂＋巨型奧術魔法陣綠雷轟滅全場" },
+      },
+    },
+    {
+      id: "ironman", animeKey: "marvel", name: "鐵甲奇俠", enName: "IRON MAN", anime: "MARVEL 漫威",
+      style: "奈米重裝火力・空戰光束炮",
+      spriteSrc: "assets/portraits/ironman.jpg?v=hd90", portraitSrc: "assets/portraits/ironman.jpg?v=hd90", isPortraitStandee: true,
+      targetHeight: 176, themeColor: "#e53935", accentColor: "#ffd600", auraColor: "#00e5ff", auraCore: "#e0f7fa", awakenedColor: "#00e5ff", awakenedCore: "#ffd600",
+      maxHp: 1020, speed: 8.6, jumpPower: 18.0, attackPower: 1.07,
+      ultQuote: "「Jarvis，反應爐推到極限！胸口聚能・質子重炮（UNIBEAM）！！」",
+      winQuote: "「I am Iron Man. 唔好再試圖挑戰科技極限啦。」",
+      moves: {
+        s1: { name: "掌心脈衝炮", cost: 25, desc: "雙掌連射高速藍白脈衝光彈" },
+        s2: { name: "追蹤導彈齊射", cost: 40, desc: "騰空推進並齊射多發爆裂導彈轟炸" },
+        ult: { name: "胸口聚能・質子重炮", cost: 100, desc: "全能量集中於胸口反應爐，超粗藍金光束貫穿全場" },
+      },
+    },
+    {
+      id: "spiderman", animeKey: "marvel", name: "蜘蛛俠", enName: "SPIDER-MAN", anime: "MARVEL 漫威",
+      style: "極速蛛絲連擊・雜技空中戰",
+      spriteSrc: "assets/portraits/spiderman.jpg?v=hd90", portraitSrc: "assets/portraits/spiderman.jpg?v=hd90", isPortraitStandee: true,
+      targetHeight: 168, themeColor: "#1e88e5", accentColor: "#e53935", auraColor: "#1e88e5", auraCore: "#ff5252", awakenedColor: "#ffd600", awakenedCore: "#e53935",
+      maxHp: 970, speed: 9.4, jumpPower: 19.0, attackPower: 1.05,
+      ultQuote: "「抱歉啦！我真係要認真起來——最大蛛網（MAXIMUM SPIDER）！！」",
+      winQuote: "「記住我係你哋嘅好鄰居蜘蛛俠！下次早啲投降啦～」",
+      moves: {
+        s1: { name: "蛛絲拉近・飛踢", cost: 25, desc: "遠距射出蛛絲將對手拉近並追擊飛踢" },
+        s2: { name: "擺盪瞬閃連擊", cost: 40, desc: "高速空中擺盪突襲進行多段旋風踢" },
+        ult: { name: "最大蛛網・全場空連", cost: 100, desc: "蛛網封鎖對手後四向高速折返連踢重壓終結" },
       },
     },
   ];

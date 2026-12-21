@@ -44,8 +44,12 @@
       key: "hq", label: "排球少年主題曲",
       videoIds: ["attNJ5pluDE", "2NihzptRjto"],
     },
+    marvel: {
+      key: "marvel", label: "MARVEL 主題曲",
+      videoIds: ["0LMSF4tbHQQ", "attNJ5pluDE"],
+    },
   };
-  const getThemeOrder = () => ["db", "naruto", "bleach", "jjk", ...((window.HIDDEN_ANIME && !window.HIDDEN_ANIME.has("mha")) ? ["mha"] : []), "op", "ds", "zenitsu", "hq"];
+  const getThemeOrder = () => ["db", "naruto", "bleach", "jjk", ...((window.HIDDEN_ANIME && !window.HIDDEN_ANIME.has("mha")) ? ["mha"] : []), "op", "ds", "zenitsu", "hq", "marvel"];
 
   const SYNTH_TRACKS = {
     menu: {
@@ -101,6 +105,12 @@
       // Energetic rising court-battle rhythm for Haikyuu!! fallback
       bass: [146.8, 146.8, 0, 185.0, 196.0, 0, 220.0, 196.0, 123.5, 123.5, 0, 146.8, 164.8, 185.0, 220.0, 196.0],
       lead: [587.3, 659.2, 740.0, 880.0, 0, 987.8, 880.0, 740.0, 659.2, 740.0, 880.0, 1174.7, 0, 987.8, 880.0, 740.0],
+    },
+    marvel: {
+      tempoMs: 112,
+      // Heroic brass-like heavy march rhythm for MARVEL fallback
+      bass: [98.0, 98.0, 0, 98.0, 116.5, 0, 130.8, 116.5, 98.0, 0, 146.8, 130.8, 116.5, 98.0, 87.3, 98.0],
+      lead: [392.0, 0, 587.3, 523.2, 466.2, 440.0, 392.0, 0, 392.0, 0, 587.3, 622.2, 587.3, 523.2, 466.2, 587.3],
     },
   };
 

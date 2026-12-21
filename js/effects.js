@@ -2233,6 +2233,48 @@
           ctx.restore();
         }
         ctx.restore();
+      } else if (s.type === "doom_magic_circle") {
+        // === DR DOOM: ROTATING EMERALD & GOLD ARCANE LATVERIAN SIGIL ===
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.age * 0.08);
+        const rad = 110 + prog * 95;
+        ctx.globalAlpha = 0.85 * alpha;
+        ctx.strokeStyle = "#00e676";
+        ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "#ffd600";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, rad * 0.72, 0, Math.PI * 2); ctx.stroke();
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2;
+          const a2 = ((k + 2) / 6) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * rad * 0.92, Math.sin(a) * rad * 0.92);
+          ctx.lineTo(Math.cos(a2) * rad * 0.92, Math.sin(a2) * rad * 0.92);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (s.type === "spiderman_web") {
+        // === SPIDER-MAN: RADIATING CRIMSON-WHITE SPIDERWEB TRAP ===
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.globalAlpha = 0.82 * alpha;
+        const rad = 95 + prog * 85;
+        ctx.strokeStyle = "#f5f7ff";
+        ctx.lineWidth = 2.6;
+        for (let r = 0.35; r <= 1.01; r += 0.3) {
+          ctx.beginPath(); ctx.arc(0, 0, rad * r, 0, Math.PI * 2); ctx.stroke();
+        }
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
       ctx.restore();

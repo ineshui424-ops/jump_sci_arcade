@@ -100,6 +100,17 @@
       floorTint: "rgba(38, 22, 8, 0.30)",
       rimColor: "rgba(255, 167, 38, 0.28)",
     },
+    {
+      id: "castle_doom",
+      name: "拉托維利亞城堡",
+      tag: "MARVEL・杜姆雕像雷堡",
+      imageSrc: "assets/stages/castle_doom.jpg?v=hd90",
+      fallbackThumb: "linear-gradient(135deg, #07150d, #1b5e20, #37474f)",
+      ambientType: "embers",
+      ambientColor: "#00e676",
+      floorTint: "rgba(8, 20, 14, 0.38)",
+      rimColor: "rgba(0, 230, 118, 0.30)",
+    },
   ];
 
   // Preload all 3 stage images
@@ -701,6 +712,38 @@
           ctx.beginPath();
           ctx.moveTo(lx, ly);
           ctx.lineTo(lx + 145, ly);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (dtype === "marvel_doom") {
+        // DR DOOM: Dark emerald arcane storm sky!
+        ctx.save();
+        ctx.fillStyle = "rgba(4, 16, 10, 0.72)";
+        ctx.fillRect(-padX, 0, width + padX * 2, height);
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = 0; i < 14; i++) {
+          const lx = ((i * 199 + time * 19) % (width + 200)) - 100;
+          ctx.strokeStyle = i % 2 === 0 ? "rgba(0, 230, 118, 0.55)" : "rgba(255, 214, 0, 0.35)";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(lx, 0);
+          ctx.lineTo(lx + Math.sin(time * 0.25 + i) * 55, groundY);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (dtype === "marvel_web") {
+        // SPIDER-MAN: Dynamic crimson-blue web grid speed flash!
+        ctx.save();
+        ctx.fillStyle = "rgba(8, 14, 28, 0.62)";
+        ctx.fillRect(-padX, 0, width + padX * 2, height);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.strokeStyle = "rgba(229, 57, 53, 0.42)";
+        ctx.lineWidth = 2.2;
+        for (let a = 0; a < 10; a++) {
+          const ang = (a / 10) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(width * 0.5, height * 0.45);
+          ctx.lineTo(width * 0.5 + Math.cos(ang) * width * 0.75, height * 0.45 + Math.sin(ang) * height * 0.75);
           ctx.stroke();
         }
         ctx.restore();
