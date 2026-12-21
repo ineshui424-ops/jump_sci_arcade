@@ -2420,7 +2420,7 @@
         window.SpriteEngine.sheets["ichigo_bankai_nomask"].isCustom;
       const renderCharId = isPostMaskBankai ? "ichigo_bankai_nomask" : this.char.id;
       const isAwakenedVisual = isPostMaskBankai ? false : !!(this.awakenedForm || this.awakenedTimer > 0);
-      const isAwakenedBuff = this.awakenedTimer > 0;
+      const isAwakenedBuff = this.awakenedTimer > 0 || (this.char.id === "ichigo" && this.ichigoBankaiMode);
       if (this.invulnTimer > 0 && this.invulnTimer % 4 < 2 && this.state !== "ult") {
         ctx.save();
         ctx.globalAlpha = 0.55;
