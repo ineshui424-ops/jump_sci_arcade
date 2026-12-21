@@ -23,6 +23,7 @@
       this.energy = 35;
       this.state = "idle";
       this.stateTimer = 0;
+      this.ichigoBankaiMode = false;
       this.stateDuration = 1;
       this.poseTag = null;
       this.animTick = 0;
@@ -95,12 +96,11 @@
         this.awakenedTimer--;
         if (this.awakenedTimer === 0 && this.state !== "ko") {
           if (this.char.id === "ichigo") {
-            // Hollow Mask Shatter burst when awakening ends!
+            // Subtle Hollow mask shatter burst without text
             window.Sound && window.Sound.sfxSlash && window.Sound.sfxSlash();
             window.Effects.spawnRing(this.x, this.y - 115, "#f5f7ff", 125, 6, 14);
             window.Effects.spawnParticles(this.x, this.y - 125, "#fffef7", 20, 11, 5.5, 0.22);
             window.Effects.spawnParticles(this.x, this.y - 125, "#ff1744", 10, 9, 4.0, 0.16);
-            window.Effects.spawnText(this.x, this.y - 210, "面具碎裂！", "#f5f7ff", 1.1);
           } else {
             window.Effects.spawnText(this.x, this.y - 205, "⚡ 爆發加成結束", "#cfd8dc", 0.85);
           }
@@ -909,7 +909,7 @@
           hitsLeft: 4, multiHitInterval: 8, hitCooldown: 0, life: 42,
         });
       } else if (id === "ichigo") {
-        const isBankai = this.awakenedTimer > 0;
+        const isBankai = this.awakenedTimer > 0 || this.ichigoBankaiMode;
         this.setState("skill2", 32, "ichigo_getsuga");
         this.vx = 0;
         window.Sound.sfxChargeTick();
@@ -1343,7 +1343,7 @@
       if (id === "goku") {
         this.setState("ult", 58, "kame_charge");
         window.Sound.sfxBurst();
-        window.Effects.spawnRing(this.x, this.y - 85, "#ffe600", 220, 10, 20);
+        window.Effects.spawnRing(this.x, this.y - 85, "#00e5ff", 220, 10, 20);
         this.scheduleStep(18, () => {
           this.poseTag = "kame_fire";
           window.Sound.sfxBeam(); window.Sound.sfxExplosion();
@@ -1351,7 +1351,7 @@
           window.Effects.spawnBeam({
             owner: this, x: this.x + this.facing * 58, y: this.y - 80,
             facing: this.facing, length: 100, maxLength: 1220, height: 158,
-            color: "#ffe600", damagePerTick: 64, knockbackX: 22, knockbackY: -9.5,
+            color: "#00e5ff", damagePerTick: 64, knockbackX: 22, knockbackY: -9.5,
             hitCooldown: 0, life: 38, isUlt: true,
           });
         });
@@ -1452,6 +1452,7 @@
           });
         });
       } else if (id === "ichigo") {
+        this.ichigoBankaiMode = true;
         this.setState("ult", 56, "ichigo_omnislash");
         this.invulnTimer = 54;
         [-1, 1, -1, 1, -1].forEach((side, idx) => {
