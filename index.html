@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&family=Noto+Serif+TC:wght@700;900&family=Yuji+Boku&family=Yuji+Mai&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=hd76" />
+  <link rel="stylesheet" href="style.css?v=hd85" />
 </head>
 <body>
   <div id="app">
@@ -121,18 +121,28 @@
         <!-- Center Roster Cards + Visual Stage Picker -->
         <div class="roster-center">
           <div class="quiz-filter-bar">
-            <div class="quiz-pill-group">
-              <button class="quiz-subj-btn active" data-subj="bio">🧬 生物</button>
-              <button class="quiz-subj-btn" data-subj="sci1">🧪 中一科學</button>
-              <button class="quiz-subj-btn" data-subj="sci2">⚡ 中二科學</button>
+            <div class="quiz-filter-row">
+              <span class="quiz-filter-label">科目</span>
+              <div class="quiz-pill-group">
+                <button class="quiz-subj-btn active" data-subj="bio">🧬 生物</button>
+                <button class="quiz-subj-btn" data-subj="sci1">🧪 中一科學</button>
+                <button class="quiz-subj-btn" data-subj="sci2">⚡ 中二科學</button>
+              </div>
+              <span class="quiz-filter-sep"></span>
+              <span class="quiz-filter-label">語言</span>
+              <div class="quiz-pill-group">
+                <button class="quiz-lang-btn active" data-lang="zh">🇭🇰 中文砌詞</button>
+                <button class="quiz-lang-btn" data-lang="en">🇬🇧 英文串字</button>
+              </div>
             </div>
-            <div class="quiz-pill-group">
-              <button class="quiz-lang-btn active" data-lang="zh">🇭🇰 中文砌詞</button>
-              <button class="quiz-lang-btn" data-lang="en">🇬🇧 英文串字</button>
+            <div class="quiz-filter-row quiz-filter-row-unit">
+              <span class="quiz-filter-label">單元</span>
+              <select id="quiz-unit-select" class="quiz-unit-select" title="選擇溫習單元"></select>
+              <div class="quiz-filter-admin">
+                <button id="btn-quiz-admin" class="btn-mini quiz-admin-btn" title="老師管理模式">🔑 老師</button>
+                <button id="btn-quiz-reset" class="btn-mini quiz-admin-btn hidden" title="老師雲端重設學生角色">↺ 雲端重設</button>
+              </div>
             </div>
-            <select id="quiz-unit-select" class="quiz-unit-select" title="選擇溫習單元"></select>
-            <button id="btn-quiz-admin" class="btn-mini quiz-admin-btn" title="老師管理模式">🔑 老師</button>
-            <button id="btn-quiz-reset" class="btn-mini quiz-admin-btn hidden" title="老師雲端重設學生角色">↺ 雲端重設</button>
           </div>
           <div id="roster-grid" class="roster-grid" style="grid-template-columns:repeat(6,1fr);gap:4px;"></div>
 
@@ -647,11 +657,11 @@
   <script src="js/characters.js?v=hd82"></script>
   <script src="js/quizBank.js?v=hd44"></script>
   <script src="js/authGate.js?v=hd52"></script>
-  <script src="js/quizUI.js?v=hd60"></script>
+  <script src="js/quizUI.js?v=hd85"></script>
   <script src="js/onlineNet.js?v=hd66"></script>
   <script src="js/cloudStats.js?v=hd52"></script>
   <script src="js/fighter.js?v=hd84"></script>
   <script src="js/ai.js?v=hd22"></script>
-  <script src="js/game.js?v=hd84"></script>
+  <script src="js/game.js?v=hd85"></script>
 </body>
 </html>
