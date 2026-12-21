@@ -7,9 +7,9 @@
     { key: "jjk",    name: "咒術迴戰", color: "#2979ff" },
     { key: "mha",    name: "我英",     color: "#00e676" },
     { key: "op",     name: "海賊王",   color: "linear-gradient(90deg, #e53935, #ffb300)" },
-    { key: "ds",     name: "鬼滅之刃", color: "linear-gradient(90deg, #00b894, #ff5722)" },
-    { key: "hq",     name: "排球少年", color: "linear-gradient(90deg, #ff6f00, #00bcd4)" },
-    { key: "marvel", name: "MARVEL",   color: "linear-gradient(90deg, #00c853, #e53935)" },
+    { key: "ds",     name: "鬼滅之刃", color: "#00897b" },
+    { key: "hq",     name: "排球少年", color: "#e65100" },
+    { key: "marvel", name: "MARVEL",   color: "#b71c1c" },
   ];
 
   const CHARACTERS = [

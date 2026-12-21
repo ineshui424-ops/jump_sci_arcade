@@ -629,10 +629,6 @@
             <div class="card-badges"></div>
             <div class="card-lock-seal"><span class="card-lock-stamp">🔒 0/5</span></div>
             <img class="card-portrait" src="${char.portraitSrc}" alt="${char.name}" />
-            <div class="card-gradient"></div>
-            <div class="card-meta">
-              <div class="card-name">${char.name}</div>
-            </div>
           `;
           card.addEventListener("click", () => {
             window.Sound.sfxSelect();

@@ -46,7 +46,7 @@
     },
     marvel: {
       key: "marvel", label: "MARVEL 主題曲",
-      videoIds: ["0LMSF4tbHQQ", "attNJ5pluDE"],
+      videoIds: ["eBlZbFQHtZc", "0LMSF4tbHQQ"],
     },
   };
   const getThemeOrder = () => ["db", "naruto", "bleach", "jjk", ...((window.HIDDEN_ANIME && !window.HIDDEN_ANIME.has("mha")) ? ["mha"] : []), "op", "ds", "zenitsu", "hq", "marvel"];
