@@ -784,9 +784,10 @@
           window.Sound.sfxBeam();
           window.Effects.spawnProjectile({
             owner: this, x: this.x + this.facing * 46, y: this.y - 96,
-            vx: this.facing * 23, vy: -1.6, radius: 24, color: "#2962ff",
-            damage: 98, knockbackX: 16, knockbackY: -6.5, hitstun: 24,
-            kind: "ki", life: 42, isUlt: false,
+            vx: this.facing * 23, vy: -1.4, radius: 26, color: "#2962ff",
+            damage: 98, knockbackX: 16, knockbackY: -6.5, hitstun: 26,
+            hitsLeft: 1, hitCooldown: 0, heavy: true, explodeOnHit: true,
+            style: "volleyball", spin: 0, life: 44, isUlt: false,
           });
           window.Effects.spawnRing(this.x + this.facing * 46, this.y - 96, "#ff6f00", 90, 6, 12);
         });
@@ -799,9 +800,10 @@
           window.Sound.sfxBeam();
           window.Effects.spawnProjectile({
             owner: this, x: this.x + this.facing * 46, y: this.y - 94,
-            vx: this.facing * 21, vy: -0.8, radius: 26, color: "#00bcd4",
-            damage: 94, knockbackX: -12, knockbackY: -4, hitstun: 26,
-            kind: "ki", life: 46, isUlt: false,
+            vx: this.facing * 21, vy: -0.6, radius: 28, color: "#00bcd4",
+            damage: 94, knockbackX: -14, knockbackY: -4.5, hitstun: 28,
+            hitsLeft: 1, hitCooldown: 0, heavy: true, explodeOnHit: true,
+            style: "volleyball", spin: 0, life: 48, isUlt: false,
           });
           window.Effects.spawnRing(this.x + this.facing * 46, this.y - 94, "#e0f7fa", 96, 6, 12);
         });
@@ -1930,7 +1932,7 @@
         game.domainOverlay = { type: "hq_quick", timer: 74 };
         window.Sound.sfxBurst();
         window.Effects.spawnText(this.x, this.y - 235, "「我看見頂端的風景！」", "#ffd600", 1.32);
-        window.Effects.spawnSummon({ type: "hq_black_toss", x: opponent.x - this.facing * 60, y: this.groundY, facing: this.facing, life: 44 });
+        window.Effects.spawnSummon({ type: "hq_black_toss", x: Math.max(STAGE_LEFT + 140, Math.min(STAGE_RIGHT - 140, opponent.x - this.facing * 60)), y: this.groundY, facing: this.facing, life: 46 });
         // Leap straight up to peak height and freeze/hang for ~0.5s (30 frames)
         this.vy = -17.5;
         this.vx = 0;

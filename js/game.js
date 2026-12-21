@@ -602,9 +602,13 @@
         });
       });
 
-      // Build 7-Anime Grouped Fighter Roster Grid (Demon Slayer automatically spans 2 sub-columns)
+      // Build Anime Grouped Fighter Roster Grid (auto-widen ANY group with >3 fighters, e.g. Demon Slayer!)
       const rosterGrid = document.getElementById("roster-grid");
-      rosterGrid.style.setProperty("grid-template-columns", `repeat(${window.ANIME_GROUPS.length - 1}, minmax(0, 1fr)) minmax(0, 1.85fr)`, "important");
+      const colTemplate = window.ANIME_GROUPS.map((group) => {
+        const count = window.CHARACTERS.filter((c) => c.animeKey === group.key).length;
+        return count > 3 ? "minmax(0, 1.85fr)" : "minmax(0, 1fr)";
+      }).join(" ");
+      rosterGrid.style.setProperty("grid-template-columns", colTemplate, "important");
       rosterGrid.style.gap = "4px";
       window.ANIME_GROUPS.forEach((group) => {
         const groupChars = window.CHARACTERS

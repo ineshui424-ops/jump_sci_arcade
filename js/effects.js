@@ -592,6 +592,31 @@
           ctx.restore();
           return;
         }
+        if (p.style === "volleyball") {
+          const r = p.radius || 26;
+          ctx.rotate(p.spin || 0);
+          // Outer speed aura
+          ctx.globalCompositeOperation = "lighter";
+          const ag = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.65);
+          ag.addColorStop(0, p.color || "#2962ff");
+          ag.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = ag;
+          ctx.beginPath(); ctx.arc(0, 0, r * 1.65, 0, Math.PI * 2); ctx.fill();
+          // Solid spinning anime volleyball panels
+          ctx.globalCompositeOperation = "source-over";
+          ctx.fillStyle = "#fffde7";
+          ctx.strokeStyle = "#111827";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.86, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Colored stripe bands (blue/gold or cyan/white)
+          ctx.strokeStyle = p.color || "#2962ff";
+          ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.62, -0.5, 1.5); ctx.stroke();
+          ctx.strokeStyle = p.color === "#00bcd4" ? "#00838f" : "#ff6f00";
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 2.2, 4.3); ctx.stroke();
+          ctx.restore();
+          return;
+        }
 
         ctx.globalCompositeOperation = "lighter";
         ctx.shadowBlur = glow(30);
@@ -2129,40 +2154,41 @@
         }
         ctx.restore();
       } else if (s.type === "hq_black_toss") {
-        // === HINATA ULTIMATE: BLACK-SCREEN KAGEYAMA TOSS SILHOUETTE & GOLDEN-ORANGE BALL ARC ===
+        // === HINATA ULTIMATE: DRAMATIC KAGEYAMA SETTING APPEARANCE + GOLDEN-ORANGE TOSS ARC ===
         ctx.save();
-        ctx.globalAlpha = Math.min(1, alpha * 1.15);
-        const bx = s.x - s.facing * 260;
-        const by = s.y - 25;
-        // Dramatic glowing orange silhouette of setter Kageyama tossing up!
-        ctx.strokeStyle = "#ff6f00";
-        ctx.fillStyle = "#08080f";
-        ctx.lineWidth = 4;
-        // Torso & head silhouette
-        ctx.beginPath();
-        ctx.arc(bx, by - 118, 22, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(bx - 22, by - 92); ctx.lineTo(bx + 22, by - 92);
-        ctx.lineTo(bx + 18, by - 25); ctx.lineTo(bx - 20, by - 25);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        // Raised arms setting the volleyball
-        ctx.beginPath();
-        ctx.moveTo(bx - 16, by - 88); ctx.lineTo(bx - 8, by - 154);
-        ctx.moveTo(bx + 16, by - 88); ctx.lineTo(bx + 12, by - 154);
-        ctx.stroke();
-        // Blazing toss arc curve toward Hinata
+        ctx.globalAlpha = Math.min(1, alpha * 1.25);
+        const f = s.facing || 1;
+        const bx = Math.max(150, Math.min(1130, s.x - f * 210));
+        const by = s.y - 6;
+        // Blazing orange & royal-blue spotlight halo behind Kageyama so he pops clearly on black backdrop!
+        ctx.globalCompositeOperation = "lighter";
+        const halo = ctx.createRadialGradient(bx, by - 110, 12, bx, by - 110, 175);
+        halo.addColorStop(0, "rgba(255, 171, 64, 0.85)");
+        halo.addColorStop(0.45, "rgba(41, 98, 255, 0.48)");
+        halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(bx, by - 110, 175, 0, Math.PI * 2); ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
+        // Draw REAL HD Kageyama pixel sprite in jumping/setting pose!
+        if (window.drawCharacterSprite) {
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.scale(1.18, 1.18);
+          window.drawCharacterSprite(ctx, "kageyama", 0, 0, f, "jump", s.age * 2, false, null, null, 0.96);
+          ctx.restore();
+        }
+        // Blazing toss arc curve connecting Kageyama straight to Hinata's peak!
         ctx.globalCompositeOperation = "lighter";
         ctx.strokeStyle = "#ffd600";
-        ctx.lineWidth = 6 * alpha;
+        ctx.lineWidth = 7 * alpha;
         ctx.beginPath();
-        ctx.moveTo(bx + 4, by - 162);
-        ctx.quadraticCurveTo(bx + s.facing * 140, by - 310, s.x, s.y - 210);
+        ctx.moveTo(bx + f * 18, by - 175);
+        ctx.quadraticCurveTo(bx + f * 135, by - 320, s.x, s.y - 210);
         ctx.stroke();
-        // Rising volleyball glow at peak
-        const tp = Math.min(1, prog * 1.6);
-        const vx = bx + s.facing * (tp * 260);
-        const vy = by - 162 - Math.sin(tp * Math.PI * 0.72) * 125;
+        // Rising glowing volleyball along the toss arc
+        const tp = Math.min(1, prog * 1.45);
+        const vx = bx + f * (18 + tp * ((s.x - bx) * f - 18));
+        const vy = by - 175 - Math.sin(tp * Math.PI * 0.78) * 120;
         const vg = ctx.createRadialGradient(vx, vy, 2, vx, vy, 34);
         vg.addColorStop(0, "#ffffff");
         vg.addColorStop(0.4, "#ffd600");
