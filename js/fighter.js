@@ -2415,15 +2415,19 @@
 
     draw(ctx) {
       const prog = this.getStateProgress();
-      const isAwakenedVisual = !!(this.awakenedForm || this.awakenedTimer > 0);
+      const isPostMaskBankai = this.char.id === "ichigo" && this.ichigoBankaiMode && this.awakenedTimer <= 0 &&
+        window.SpriteEngine && window.SpriteEngine.sheets && window.SpriteEngine.sheets["ichigo_bankai_nomask"] &&
+        window.SpriteEngine.sheets["ichigo_bankai_nomask"].isCustom;
+      const renderCharId = isPostMaskBankai ? "ichigo_bankai_nomask" : this.char.id;
+      const isAwakenedVisual = isPostMaskBankai ? false : !!(this.awakenedForm || this.awakenedTimer > 0);
       const isAwakenedBuff = this.awakenedTimer > 0;
       if (this.invulnTimer > 0 && this.invulnTimer % 4 < 2 && this.state !== "ult") {
         ctx.save();
         ctx.globalAlpha = 0.55;
-        window.drawCharacterSprite(ctx, this.char.id, this.x, this.y, this.facing, this.state, this.animTick, isAwakenedVisual, null, this.poseTag, prog, this.guardTimer, isAwakenedBuff);
+        window.drawCharacterSprite(ctx, renderCharId, this.x, this.y, this.facing, this.state, this.animTick, isAwakenedVisual, null, this.poseTag, prog, this.guardTimer, isAwakenedBuff);
         ctx.restore();
       } else {
-        window.drawCharacterSprite(ctx, this.char.id, this.x, this.y, this.facing, this.state, this.animTick, isAwakenedVisual, null, this.poseTag, prog, this.guardTimer, isAwakenedBuff);
+        window.drawCharacterSprite(ctx, renderCharId, this.x, this.y, this.facing, this.state, this.animTick, isAwakenedVisual, null, this.poseTag, prog, this.guardTimer, isAwakenedBuff);
       }
 
       const topY = this.y - (this.char.targetHeight || 175) - 18;
