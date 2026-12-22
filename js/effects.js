@@ -2275,6 +2275,26 @@
           ctx.stroke();
         }
         ctx.restore();
+      } else if (s.type === "doma_ice_lotus") {
+        // === DOMA: BLOOMING CRYSTAL ICE LOTUS & FROST PETALS ===
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.translate(s.x, s.y);
+        ctx.globalAlpha = 0.88 * alpha;
+        const rad = 68 + prog * 95;
+        for (let p = 0; p < 8; p++) {
+          ctx.save();
+          ctx.rotate((p / 8) * Math.PI * 2 + prog * 0.9);
+          ctx.fillStyle = p % 2 === 0 ? "rgba(224, 247, 250, 0.72)" : "rgba(244, 143, 177, 0.56)";
+          ctx.beginPath();
+          ctx.ellipse(0, -rad * 0.55, rad * 0.22, rad * 0.52, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.strokeStyle = "#e0f7fa";
+        ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.arc(0, 0, rad * 0.35, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
       }
 
       ctx.restore();

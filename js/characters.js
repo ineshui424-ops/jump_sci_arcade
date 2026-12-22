@@ -348,6 +348,20 @@
         ult: { name: "蜈蚣之舞・百足蛇腹", cost: 100, desc: "紫藤蝶幕領域高速四向折返連刺毒爆" },
       },
     },
+    {
+      id: "doma", animeKey: "ds", name: "童磨", enName: "DOMA", anime: "鬼滅之刃 DEMON SLAYER",
+      style: "上弦之貳・冰蓮華血鬼術",
+      spriteSrc: "assets/portraits/doma.jpg?v=hd98", portraitSrc: "assets/portraits/doma.jpg?v=hd98", isPortraitStandee: true,
+      targetHeight: 176, themeColor: "#80deea", accentColor: "#f48fb1", auraColor: "#80deea", auraCore: "#e0f7fa", awakenedColor: "#e0f7fa", awakenedCore: "#f48fb1",
+      maxHp: 1030, speed: 8.5, jumpPower: 17.5, attackPower: 1.07,
+      ultQuote: "「血鬼術・霧冰睡蓮菩薩！！幫你好好解脫吧～」",
+      winQuote: "「哎呀呀，真係好可惜呢～放心，我會幫你永遠記住嘅。」",
+      moves: {
+        s1: { name: "寒烈之白姬", cost: 25, desc: "金扇揮出極寒冰霧與銳利霜針突襲" },
+        s2: { name: "散蓮華", cost: 40, desc: "瞬身展扇爆開盛開冰蓮華與凍晶連刺" },
+        ult: { name: "霧冰睡蓮菩薩", cost: 100, desc: "冰霧領域展開，萬朵冰蓮華暴風雪凍結轟碎全場" },
+      },
+    },
 
     // ==================== 8. HAIKYUU!! (排球少年) ====================
     {

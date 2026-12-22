@@ -875,6 +875,24 @@
             });
           }
         });
+      } else if (id === "doma") {
+        // 血鬼術・寒烈之白姬 — Fan sweep launching twin sharp frost needles!
+        this.setState("skill1", 26, null);
+        this.vx = 0;
+        window.Sound.sfxSlash();
+        window.Effects.spawnSummon({ type: "doma_ice_lotus", x: this.x + this.facing * 68, y: this.y - 92, facing: this.facing, life: 22 });
+        [6, 12].forEach((st) => {
+          this.scheduleStep(st, () => {
+            window.Sound.sfxBeam();
+            window.Effects.spawnProjectile({
+              owner: this, x: this.x + this.facing * 52, y: this.y - 92,
+              vx: this.facing * 24, vy: 0, radius: 26, color: "#80deea",
+              damage: 58, knockbackX: 14, knockbackY: -5, hitstun: 22,
+              hitsLeft: 1, hitCooldown: 0, heavy: false, explodeOnHit: true,
+              kind: "ki", life: 40, isUlt: false,
+            });
+          });
+        });
       }
     }
 
@@ -1429,6 +1447,28 @@
               });
             }
           });
+        });
+      } else if (id === "doma") {
+        // 血鬼術・散蓮華 — Flash step forward erupting blooming ice lotus blossoms!
+        this.setState("skill2", 34, null);
+        this.invulnTimer = 14;
+        window.Sound.sfxDash();
+        window.Effects.spawnAfterimage(this, "#80deea");
+        this.scheduleStep(8, () => {
+          if (opponent.state === "ko") return;
+          this.x = Math.max(STAGE_LEFT + 40, Math.min(STAGE_RIGHT - 40, opponent.x - this.facing * 88));
+          this.facing = opponent.x >= this.x ? 1 : -1;
+          window.Sound.sfxExplosion();
+          game.shake = 16;
+          window.Effects.spawnSummon({ type: "doma_ice_lotus", x: opponent.x, y: opponent.y - 90, facing: this.facing, life: 34 });
+          window.Effects.spawnRing(opponent.x, opponent.y - 90, "#f48fb1", 210, 9, 16);
+          if (Math.abs(opponent.x - this.x) < 220 && Math.abs(opponent.y - this.y) < 165) {
+            game.applyHit(this, opponent, {
+              damage: 162, knockbackX: this.facing * 20, knockbackY: -10,
+              hitstun: 32, heavy: true, color: "#80deea",
+              hitX: opponent.x, hitY: opponent.y - 90, isUlt: false, hitType: "skill",
+            });
+          }
         });
       }
     }
@@ -2236,6 +2276,30 @@
             game.applyHit(this, opponent, {
               damage: idx === 4 ? 185 : 58, knockbackX: idx === 4 ? this.facing * 28 : this.facing * 4, knockbackY: idx === 4 ? -16 : -3,
               hitstun: 44, heavy: true, color: "#e53935",
+              hitX: opponent.x, hitY: opponent.y - 90, isUlt: true, hitType: "ult",
+            });
+          });
+        });
+      } else if (id === "doma") {
+        // 血鬼術・霧冰睡蓮菩薩 — Frost domain blizzard + multi-wave crystal lotus eruption!
+        this.setState("ult", 74, null);
+        this.invulnTimer = 64;
+        game.domainOverlay = { type: "doma_frost", timer: 72 };
+        window.Sound.sfxBeam();
+        window.Effects.spawnText(opponent.x, opponent.y - 232, "血鬼術・霧冰睡蓮菩薩！", "#e0f7fa", 1.3);
+        [10, 20, 30, 42].forEach((st, idx) => {
+          this.scheduleStep(st, () => {
+            if (opponent.state === "ko") return;
+            window.Sound.sfxExplosion();
+            if (idx === 3) window.Effects.impactFlash = 9;
+            game.shake = idx === 3 ? 38 : 15;
+            game.camZoomBoost = 0.24;
+            window.Effects.spawnSummon({ type: "doma_ice_lotus", x: opponent.x + (idx % 2 === 0 ? -24 : 24), y: opponent.y - 90, facing: this.facing, life: 36 });
+            window.Effects.spawnRing(opponent.x, opponent.y - 90, idx === 3 ? "#f48fb1" : "#80deea", 210 + idx * 45, 10, 18);
+            if (idx === 3) window.Effects.spawnCrater(opponent.x, this.groundY, 185);
+            game.applyHit(this, opponent, {
+              damage: idx === 3 ? 175 : 70, knockbackX: idx === 3 ? this.facing * 26 : 0, knockbackY: idx === 3 ? -15 : -3,
+              hitstun: 44, heavy: true, color: "#80deea",
               hitX: opponent.x, hitY: opponent.y - 90, isUlt: true, hitType: "ult",
             });
           });

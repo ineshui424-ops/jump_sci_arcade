@@ -666,6 +666,21 @@
           ctx.fill();
         }
         ctx.restore();
+      } else if (dtype === "doma_frost") {
+        // DOMA: FREEZING LOTUS BLIZZARD REALM
+        ctx.save();
+        ctx.fillStyle = "rgba(8, 22, 34, 0.62)";
+        ctx.fillRect(-padX, 0, width + padX * 2, height);
+        ctx.globalCompositeOperation = "lighter";
+        for (let b = 0; b < 22; b++) {
+          const bx = ((b * 127 + time * 4.5) % (width + 80)) - 40;
+          const by = ((b * 79 + time * 5.2) % (groundY - 10));
+          ctx.fillStyle = b % 3 === 0 ? "rgba(244, 143, 177, 0.52)" : "rgba(224, 247, 250, 0.62)";
+          ctx.beginPath();
+          ctx.arc(bx, by, 2.8 + (b % 3), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       } else if (dtype === "hq_quick") {
         // HINATA ULTIMATE: Pitch-black dramatic spotlight with subtle orange court-speed streaks!
         ctx.save();

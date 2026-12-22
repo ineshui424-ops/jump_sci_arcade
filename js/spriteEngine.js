@@ -239,6 +239,14 @@
       eye: "#9c27b0", eyeAwk: "#d500f9", aura: "#b388ff", auraAwk: "#d500f9",
       sword: "katana", hairStyle: "shinobu", outfitStyle: "shinobu",
     },
+    doma: {
+      hair: "#f5e6c8", hairSh: "#c9b28a", hairHi: "#fff9eb",
+      skin: "#f2e9e4", skinSh: "#cbbab0", skinHi: "#ffffff",
+      top: "#8e2430", topSh: "#58131b", topHi: "#e0f7fa", under: "#1c1b22", belt: "#f5f5f5",
+      pants: "#bdb7ab", pantsSh: "#8d867a", boot: "#212121", bootTrim: "#ffd54f",
+      eye: "#f48fb1", eyeAwk: "#00e5ff", aura: "#80deea", auraAwk: "#e0f7fa",
+      hairStyle: "gojo", outfitStyle: "default",
+    },
     hinata: {
       hair: "#ff6d00", hairSh: "#c43e00", hairHi: "#ffab40",
       skin: "#fce0c4", skinSh: "#d1a37e", skinHi: "#fff2e5",
@@ -848,7 +856,7 @@
       const applyConfig = (cfg, source) => {
         if (!cfg || !cfg.animations) return;
         const baseSrc = cfg.imageDataUrl || cfg.image || `assets/sheets/${sheetKey}.png`;
-        const cacheSrc = baseSrc.startsWith("data:") ? baseSrc : `${baseSrc}?v=hd97`;
+        const cacheSrc = baseSrc.startsWith("data:") ? baseSrc : `${baseSrc}?v=hd99`;
         let retries = 0;
         const loadImg = () => {
           const img = new Image();
@@ -869,7 +877,7 @@
               setTimeout(loadImg, 250 * retries);
             }
           };
-          img.src = retries > 0 ? `${baseSrc}?v=hd97&r=${retries}` : cacheSrc;
+          img.src = retries > 0 ? `${baseSrc}?v=hd99&r=${retries}` : cacheSrc;
         };
         loadImg();
       };
